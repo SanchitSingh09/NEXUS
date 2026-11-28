@@ -1,0 +1,340 @@
+{
+  "provider": "fake",
+  "dataset_size": 40,
+  "kappa": {
+    "domain": 0.9265,
+    "urgency": 0.7581
+  },
+  "variants": [
+    {
+      "variant": "zeroshot",
+      "n_items": 40,
+      "runs_per_item": 3,
+      "json_valid_after_repair_rate": 1.0,
+      "repair_rate": 0.0,
+      "domain_accuracy": 0.9,
+      "domain_accuracy_ci95": [
+        0.8,
+        0.975
+      ],
+      "sdg_micro_f1": 1.0,
+      "skill_f1": 1.0,
+      "skill_f1_ci95": [
+        1.0,
+        1.0
+      ],
+      "urgency_accuracy": 1.0,
+      "urgency_mae": 0.0,
+      "clarification_precision": 1.0,
+      "clarification_recall": 1.0,
+      "is_in_scope_accuracy": 1.0,
+      "stability_rate": 1.0,
+      "latency_mean_ms": 12,
+      "latency_p95_ms": 12,
+      "tokens_in_mean": 891.6,
+      "tokens_out_mean": 170.8,
+      "hard_domain_accuracy": 1.0,
+      "held_out_domain_accuracy": 0.8,
+      "worst_3": [
+        {
+          "problem_id": "prob-02",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": false,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "public-safety",
+          "gold_domain": "healthcare-access"
+        },
+        {
+          "problem_id": "prob-14",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": false,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "public-safety",
+          "gold_domain": "healthcare-access"
+        },
+        {
+          "problem_id": "prob-22",
+          "is_hard": false,
+          "split": "held_out",
+          "domain_ok": false,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "public-safety",
+          "gold_domain": "digital-inclusion"
+        }
+      ]
+    },
+    {
+      "variant": "fewshot",
+      "n_items": 40,
+      "runs_per_item": 3,
+      "json_valid_after_repair_rate": 1.0,
+      "repair_rate": 0.0,
+      "domain_accuracy": 1.0,
+      "domain_accuracy_ci95": [
+        1.0,
+        1.0
+      ],
+      "sdg_micro_f1": 1.0,
+      "skill_f1": 1.0,
+      "skill_f1_ci95": [
+        1.0,
+        1.0
+      ],
+      "urgency_accuracy": 1.0,
+      "urgency_mae": 0.0,
+      "clarification_precision": 1.0,
+      "clarification_recall": 1.0,
+      "is_in_scope_accuracy": 1.0,
+      "stability_rate": 1.0,
+      "latency_mean_ms": 12,
+      "latency_p95_ms": 12,
+      "tokens_in_mean": 2405.6,
+      "tokens_out_mean": 170.9,
+      "hard_domain_accuracy": 1.0,
+      "held_out_domain_accuracy": 1.0,
+      "worst_3": [
+        {
+          "problem_id": "prob-01",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": true,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "clean-water-sanitation",
+          "gold_domain": "clean-water-sanitation"
+        },
+        {
+          "problem_id": "prob-02",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": true,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "healthcare-access",
+          "gold_domain": "healthcare-access"
+        },
+        {
+          "problem_id": "prob-03",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": true,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "climate-resilience",
+          "gold_domain": "climate-resilience"
+        }
+      ]
+    },
+    {
+      "variant": "cot",
+      "n_items": 40,
+      "runs_per_item": 3,
+      "json_valid_after_repair_rate": 1.0,
+      "repair_rate": 0.0,
+      "domain_accuracy": 1.0,
+      "domain_accuracy_ci95": [
+        1.0,
+        1.0
+      ],
+      "sdg_micro_f1": 1.0,
+      "skill_f1": 1.0,
+      "skill_f1_ci95": [
+        1.0,
+        1.0
+      ],
+      "urgency_accuracy": 1.0,
+      "urgency_mae": 0.0,
+      "clarification_precision": 1.0,
+      "clarification_recall": 1.0,
+      "is_in_scope_accuracy": 1.0,
+      "stability_rate": 1.0,
+      "latency_mean_ms": 12,
+      "latency_p95_ms": 12,
+      "tokens_in_mean": 493.8,
+      "tokens_out_mean": 199.1,
+      "hard_domain_accuracy": 1.0,
+      "held_out_domain_accuracy": 1.0,
+      "worst_3": [
+        {
+          "problem_id": "prob-01",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": true,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "clean-water-sanitation",
+          "gold_domain": "clean-water-sanitation"
+        },
+        {
+          "problem_id": "prob-02",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": true,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "healthcare-access",
+          "gold_domain": "healthcare-access"
+        },
+        {
+          "problem_id": "prob-03",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": true,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "climate-resilience",
+          "gold_domain": "climate-resilience"
+        }
+      ]
+    },
+    {
+      "variant": "cot_twostep",
+      "n_items": 40,
+      "runs_per_item": 3,
+      "json_valid_after_repair_rate": 1.0,
+      "repair_rate": 0.0,
+      "domain_accuracy": 1.0,
+      "domain_accuracy_ci95": [
+        1.0,
+        1.0
+      ],
+      "sdg_micro_f1": 1.0,
+      "skill_f1": 1.0,
+      "skill_f1_ci95": [
+        1.0,
+        1.0
+      ],
+      "urgency_accuracy": 1.0,
+      "urgency_mae": 0.0,
+      "clarification_precision": 1.0,
+      "clarification_recall": 1.0,
+      "is_in_scope_accuracy": 1.0,
+      "stability_rate": 1.0,
+      "latency_mean_ms": 24,
+      "latency_p95_ms": 24,
+      "tokens_in_mean": 1277.5,
+      "tokens_out_mean": 202.9,
+      "hard_domain_accuracy": 1.0,
+      "held_out_domain_accuracy": 1.0,
+      "worst_3": [
+        {
+          "problem_id": "prob-01",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": true,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "clean-water-sanitation",
+          "gold_domain": "clean-water-sanitation"
+        },
+        {
+          "problem_id": "prob-02",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": true,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "healthcare-access",
+          "gold_domain": "healthcare-access"
+        },
+        {
+          "problem_id": "prob-03",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": true,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "climate-resilience",
+          "gold_domain": "climate-resilience"
+        }
+      ]
+    },
+    {
+      "variant": "selfconsistency",
+      "n_items": 40,
+      "runs_per_item": 3,
+      "json_valid_after_repair_rate": 1.0,
+      "repair_rate": 0.0,
+      "domain_accuracy": 1.0,
+      "domain_accuracy_ci95": [
+        1.0,
+        1.0
+      ],
+      "sdg_micro_f1": 1.0,
+      "skill_f1": 1.0,
+      "skill_f1_ci95": [
+        1.0,
+        1.0
+      ],
+      "urgency_accuracy": 1.0,
+      "urgency_mae": 0.0,
+      "clarification_precision": 1.0,
+      "clarification_recall": 1.0,
+      "is_in_scope_accuracy": 1.0,
+      "stability_rate": 1.0,
+      "latency_mean_ms": 36,
+      "latency_p95_ms": 36,
+      "tokens_in_mean": 1481.4,
+      "tokens_out_mean": 597.1,
+      "hard_domain_accuracy": 1.0,
+      "held_out_domain_accuracy": 1.0,
+      "worst_3": [
+        {
+          "problem_id": "prob-01",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": true,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "clean-water-sanitation",
+          "gold_domain": "clean-water-sanitation"
+        },
+        {
+          "problem_id": "prob-02",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": true,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "healthcare-access",
+          "gold_domain": "healthcare-access"
+        },
+        {
+          "problem_id": "prob-03",
+          "is_hard": false,
+          "split": "dev",
+          "domain_ok": true,
+          "urgency_ok": true,
+          "skill_f1": 1.0,
+          "sdg_f1": 1.0,
+          "pred_domain": "climate-resilience",
+          "gold_domain": "climate-resilience"
+        }
+      ]
+    }
+  ],
+  "robustness": {
+    "total": 25,
+    "passed": 25,
+    "pass_rate": 1.0
+  }
+}

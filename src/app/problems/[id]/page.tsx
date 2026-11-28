@@ -13,6 +13,10 @@ const HowNexusReadsPanel = dynamic(
   () => import("@/components/ai/HowNexusReadsPanel").then((m) => m.HowNexusReadsPanel),
   { ssr: false }
 );
+const ProblemBreakdownCard = dynamic(
+  () => import("@/components/ai/ProblemBreakdownCard").then((m) => m.ProblemBreakdownCard),
+  { ssr: false }
+);
 const AI_ENABLED = process.env.NEXT_PUBLIC_AI_FEATURES_ENABLED !== "false";
 
 type ProblemDetail = {
@@ -112,7 +116,16 @@ export default function ProblemDetailPage() {
             </GlassCard>
 
             {AI_ENABLED && user && (
-              <HowNexusReadsPanel text={`${p.title}\n\n${p.description}`} />
+              <>
+                <HowNexusReadsPanel text={`${p.title}\n\n${p.description}`} />
+                {(user.role === "citizen" || user.role === "admin") && (
+                  <ProblemBreakdownCard
+                    text={`${p.title}\n\n${p.description}`}
+                    title={p.title}
+                    domainSlug={p.domain?.slug}
+                  />
+                )}
+              </>
             )}
           </div>
         )}

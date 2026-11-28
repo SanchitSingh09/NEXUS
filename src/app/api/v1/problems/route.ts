@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { ProblemStatus, ProblemUrgency } from "@prisma/client";
+import { Prisma, ProblemStatus, ProblemUrgency } from "@prisma/client";
 import prisma from "@/lib/db";
 import { problemsRepository } from "@/lib/repositories/problems.repository";
 import { withApiHandler, apiSuccess, apiError, requireVerified } from "@/lib/api/handler";
@@ -23,6 +23,7 @@ const CreateProblemSchema = z
     visibility: z.enum(["public", "private"]).default("public"),
     status: z.enum(["draft", "submitted"]).default("submitted"),
     sdgNumbers: z.array(z.number().int().min(1).max(17)).max(17).default([]),
+    structured: z.record(z.string(), z.unknown()).optional(),
   })
   .strict();
 
@@ -74,7 +75,7 @@ export const POST = withApiHandler(
       return apiError("VALIDATION_ERROR", "Invalid problem data", 400, ctx.requestId, parsed.error.flatten());
     }
 
-    const { domainSlug, domainId: inputDomainId, ...rest } = parsed.data;
+    const { domainSlug, domainId: inputDomainId, structured, ...rest } = parsed.data;
     let domainId = inputDomainId;
     if (!domainId && domainSlug) {
       const domain = await prisma.domain.findUnique({ where: { slug: domainSlug } });
@@ -86,6 +87,7 @@ export const POST = withApiHandler(
 
     const created = await problemsRepository.create({
       ...rest,
+      structured: structured as Prisma.InputJsonValue | undefined,
       domainId,
       submitterId: session.sub,
     });

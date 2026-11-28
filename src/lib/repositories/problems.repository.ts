@@ -98,6 +98,7 @@ export const problemsRepository = {
     status: ProblemStatus;
     visibility: Visibility;
     sdgNumbers?: number[];
+    structured?: Prisma.InputJsonValue;
     attachments?: Prisma.InputJsonValue;
   }) {
     const { sdgNumbers = [], ...data } = input;

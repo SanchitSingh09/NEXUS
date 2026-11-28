@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { Sparkles, RotateCcw, X, HelpCircle, AlertTriangle } from "lucide-react";
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import { useApiQuery } from "@/hooks/useApi";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { GlassCard } from "@/components/ui/GlassPrimitives";
+import { GlassCard, StatusBadge } from "@/components/ui/GlassPrimitives";
 
 const HowNexusReadsPanel = dynamic(
   () => import("@/components/ai/HowNexusReadsPanel").then((m) => m.HowNexusReadsPanel),
@@ -16,6 +17,45 @@ const AI_ENABLED = process.env.NEXT_PUBLIC_AI_FEATURES_ENABLED !== "false";
 
 type Domain = { id: string; slug: string; name: string };
 type Sdg = { number: number; name: string };
+
+type StructureOutput = {
+  title_suggestion: string;
+  domain: string;
+  secondary_domains: string[];
+  subdomain: string;
+  sdg_tags: number[];
+  required_skills: string[];
+  stakeholders: string[];
+  affected_population: string | null;
+  geography: string | null;
+  urgency: "low" | "medium" | "high" | "critical";
+  urgency_reason: string;
+  desired_outcome: string | null;
+  needs_clarification: boolean;
+  clarification_questions: string[];
+  is_in_scope: boolean;
+  out_of_scope_reason: string | null;
+  confidence: number;
+};
+
+type StructureMeta = {
+  variant: string;
+  prompt_version: string;
+  model: string;
+  repaired: boolean;
+  latency_ms: number;
+  flags: string[];
+  error_code?: string | null;
+  skill_matches: Array<{ raw: string; canonical?: string; similarity: number; band: string }>;
+  domain_disagreement: boolean;
+  alternative_domain?: string | null;
+};
+
+const ANALYSIS_STAGES = [
+  "Reading your text",
+  "Identifying the domain",
+  "Finding the skills needed",
+];
 
 export default function SubmitProblemPage() {
   const router = useRouter();
@@ -32,10 +72,24 @@ export default function SubmitProblemPage() {
   const [urgency, setUrgency] = useState<"low" | "medium" | "high" | "critical">("medium");
   const [stakeholdersRaw, setStakeholdersRaw] = useState("");
   const [selectedSdgs, setSelectedSdgs] = useState<number[]>([]);
+  const [requiredSkills, setRequiredSkills] = useState<string[]>([]);
+  const [desiredOutcome, setDesiredOutcome] = useState("");
   const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // AI "Analyse my problem" state
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiStageIdx, setAiStageIdx] = useState(0);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiResult, setAiResult] = useState<{ structure: StructureOutput; meta: StructureMeta } | null>(null);
+  const [aiMarkers, setAiMarkers] = useState<Record<string, boolean>>({});
+  const [clarificationAnswers, setClarificationAnswers] = useState<Record<number, string>>({});
+  const [showHowDecided, setShowHowDecided] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const wordCount = description.trim() ? description.trim().split(/\s+/).length : 0;
+  const canAnalyze = wordCount >= 40;
   const isDirty = Boolean(title || description || geography || stakeholdersRaw);
 
   useEffect(() => {
@@ -49,7 +103,118 @@ export default function SubmitProblemPage() {
     return () => window.removeEventListener("beforeunload", handler);
   }, [isDirty, submitting]);
 
+  useEffect(() => {
+    if (!aiLoading) return;
+    const t1 = setTimeout(() => setAiStageIdx(1), 800);
+    const t2 = setTimeout(() => setAiStageIdx(2), 1800);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [aiLoading]);
+
+  const runAnalysis = async (textToAnalyze: string) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setAiLoading(true);
+    setAiStageIdx(0);
+    setAiError(null);
+
+    try {
+      const res = await apiClient.post<{ structure: StructureOutput; meta: StructureMeta }>(
+        "/ai/problems/structure",
+        { text: textToAnalyze, variant: "auto" }
+      );
+      if (controller.signal.aborted) return;
+
+      const { structure } = res.data;
+      setAiResult(res.data);
+      // Pre-fill editable fields without auto-submitting
+      setTitle(structure.title_suggestion);
+      setDomainSlug(structure.domain);
+      setSubdomain(structure.subdomain);
+      setGeography(structure.geography || "");
+      setUrgency(structure.urgency);
+      setStakeholdersRaw(structure.stakeholders.join(", "));
+      setSelectedSdgs(structure.sdg_tags);
+      setRequiredSkills(structure.required_skills);
+      setDesiredOutcome(structure.desired_outcome || "");
+      setAiMarkers({
+        title: true,
+        domain: true,
+        subdomain: true,
+        geography: Boolean(structure.geography),
+        urgency: true,
+        stakeholders: structure.stakeholders.length > 0,
+        sdgs: structure.sdg_tags.length > 0,
+        skills: structure.required_skills.length > 0,
+      });
+      showToast("AI analysis complete — please review pre-filled fields.", "success");
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setAiError(
+        err instanceof ApiClientError
+          ? err.message
+          : "AI analysis is unavailable right now. You can continue filling out the form manually."
+      );
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleReanalyseWithClarifications = () => {
+    const qaLines = (aiResult?.structure.clarification_questions || [])
+      .map((q, idx) => {
+        const ans = clarificationAnswers[idx]?.trim();
+        return ans ? `Q: ${q}\nA: ${ans}` : "";
+      })
+      .filter(Boolean)
+      .join("\n");
+    const updatedText = qaLines ? `${description}\n\nAdditional details:\n${qaLines}` : description;
+    setDescription(updatedText);
+    runAnalysis(updatedText);
+  };
+
+  const clearMarker = (field: string) => {
+    setAiMarkers((prev) => ({ ...prev, [field]: false }));
+  };
+
+  const resetField = (field: string) => {
+    if (!aiResult) return;
+    const s = aiResult.structure;
+    if (field === "title") setTitle(s.title_suggestion);
+    if (field === "domain") setDomainSlug(s.domain);
+    if (field === "subdomain") setSubdomain(s.subdomain);
+    if (field === "geography") setGeography(s.geography || "");
+    if (field === "urgency") setUrgency(s.urgency);
+    if (field === "stakeholders") setStakeholdersRaw(s.stakeholders.join(", "));
+    if (field === "sdgs") setSelectedSdgs(s.sdg_tags);
+    if (field === "skills") setRequiredSkills(s.required_skills);
+    setAiMarkers((prev) => ({ ...prev, [field]: true }));
+  };
+
+  const renderMarker = (field: string) => {
+    if (!aiResult) return null;
+    return aiMarkers[field] ? (
+      <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-500/40">
+        AI suggested
+      </span>
+    ) : (
+      <button
+        type="button"
+        onClick={() => resetField(field)}
+        className="ml-2 inline-flex items-center gap-1 text-[11px] text-cyan-300 hover:underline"
+      >
+        <RotateCcw className="w-3 h-3" aria-hidden="true" />
+        Reset to suggestion
+      </button>
+    );
+  };
+
   const toggleSdg = (num: number) => {
+    clearMarker("sdgs");
     setSelectedSdgs((prev) =>
       prev.includes(num) ? prev.filter((n) => n !== num) : [...prev, num]
     );
@@ -65,6 +230,31 @@ export default function SubmitProblemPage() {
         .map((s) => s.trim())
         .filter(Boolean);
 
+      const structuredPayload = aiResult
+        ? {
+            ai_suggestion: aiResult.structure,
+            meta: {
+              variant: aiResult.meta.variant,
+              prompt_version: aiResult.meta.prompt_version,
+              model: aiResult.meta.model,
+            },
+            suggestion_accepted: {
+              title: title === aiResult.structure.title_suggestion,
+              domain: domainSlug === aiResult.structure.domain,
+              subdomain: subdomain === aiResult.structure.subdomain,
+              geography: geography === (aiResult.structure.geography || ""),
+              urgency: urgency === aiResult.structure.urgency,
+              stakeholders: stakeholdersRaw === aiResult.structure.stakeholders.join(", "),
+              sdgs: JSON.stringify(selectedSdgs) === JSON.stringify(aiResult.structure.sdg_tags),
+              skills: JSON.stringify(requiredSkills) === JSON.stringify(aiResult.structure.required_skills),
+            },
+            final_values: {
+              required_skills: requiredSkills,
+              desired_outcome: desiredOutcome || null,
+            },
+          }
+        : undefined;
+
       const res = await apiClient.post<{ id: string }>("/problems", {
         title,
         description,
@@ -76,6 +266,7 @@ export default function SubmitProblemPage() {
         sdgNumbers: selectedSdgs,
         visibility,
         status: "submitted",
+        structured: structuredPayload,
       });
 
       showToast("Challenge submitted successfully!", "success");
@@ -100,6 +291,14 @@ export default function SubmitProblemPage() {
     );
   }
 
+  const confLevel = !aiResult
+    ? null
+    : aiResult.structure.confidence >= 0.75
+    ? "high"
+    : aiResult.structure.confidence >= 0.45
+    ? "medium"
+    : "low";
+
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
       <div>
@@ -118,25 +317,10 @@ export default function SubmitProblemPage() {
           {step === 1 && (
             <div className="space-y-4">
               <h2 className="text-lg font-semibold text-white">1. Core Challenge Brief</h2>
-              <div>
-                <label htmlFor="prob-title" className="block text-sm font-medium text-slate-200 mb-1.5">
-                  Challenge Title *
-                </label>
-                <input
-                  id="prob-title"
-                  type="text"
-                  required
-                  minLength={5}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Seasonal Fluoride Contamination in Village Handpumps"
-                  className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
-                />
-              </div>
 
               <div>
                 <label htmlFor="prob-desc" className="block text-sm font-medium text-slate-200 mb-1.5">
-                  Detailed Description * (context, affected population, constraints, desired outcome)
+                  Detailed Description * ({wordCount} words — write 40+ words to unlock AI analysis)
                 </label>
                 <textarea
                   id="prob-desc"
@@ -146,6 +330,165 @@ export default function SubmitProblemPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Describe the field context, who is affected, what has already been tried, and what success looks like..."
+                  className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
+                />
+              </div>
+
+              {AI_ENABLED && (
+                <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-900/60 border border-indigo-500/30">
+                  <div className="text-xs text-slate-300">
+                    {aiLoading ? (
+                      <span className="text-indigo-300 font-medium">
+                        {ANALYSIS_STAGES[aiStageIdx]}...
+                      </span>
+                    ) : (
+                      "Let NEXUS extract title, domain, SDGs, skills, and urgency for you to review."
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {aiLoading ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          abortRef.current?.abort();
+                          setAiLoading(false);
+                        }}
+                        className="px-3 py-1.5 rounded-lg border border-rose-500/50 text-xs text-rose-200 hover:bg-rose-950/60"
+                      >
+                        Cancel
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!canAnalyze}
+                        title={canAnalyze ? "Analyse my problem" : "Enter at least 40 words to enable AI analysis"}
+                        onClick={() => runAnalysis(description)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-medium transition-colors"
+                      >
+                        <Sparkles className="w-4 h-4" aria-hidden="true" />
+                        Analyse my problem
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {aiError && (
+                <div role="alert" className="p-3 rounded-xl bg-amber-950/60 border border-amber-500/40 text-xs text-amber-200 flex items-center justify-between gap-3">
+                  <span>{aiError}</span>
+                  <button
+                    type="button"
+                    onClick={() => runAnalysis(description)}
+                    className="px-2.5 py-1 rounded bg-amber-800/70 text-white shrink-0"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
+              {aiResult && (
+                <div className="p-4 rounded-xl bg-slate-900/70 border border-indigo-400/40 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <StatusBadge
+                        label={`Model confidence: ${confLevel} (${Math.round(aiResult.structure.confidence * 100)}%)`}
+                        variant={confLevel === "high" ? "success" : confLevel === "medium" ? "warning" : "danger"}
+                      />
+                      <span
+                        title="Confidence is the model's own estimate and may be wrong."
+                        className="text-slate-400 cursor-help"
+                      >
+                        <HelpCircle className="w-4 h-4" aria-label="Confidence is the model's own estimate and may be wrong." />
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowHowDecided((v) => !v)}
+                      className="text-xs text-indigo-300 hover:underline"
+                    >
+                      {showHowDecided ? "Hide details" : "How was this decided?"}
+                    </button>
+                  </div>
+
+                  {!aiResult.structure.is_in_scope && (
+                    <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 space-y-1">
+                      <div className="font-semibold flex items-center gap-1.5">
+                        <AlertTriangle className="w-4 h-4 text-rose-300" aria-hidden="true" />
+                        Possibly Out of Scope
+                      </div>
+                      <p>{aiResult.structure.out_of_scope_reason}</p>
+                      <p className="text-rose-300/90">
+                        You may edit your description and re-analyse, or still submit for human moderator review.
+                      </p>
+                    </div>
+                  )}
+
+                  {aiResult.structure.needs_clarification && aiResult.structure.clarification_questions.length > 0 && (
+                    <div className="p-3 rounded-xl bg-amber-950/50 border border-amber-500/40 space-y-2">
+                      <p className="text-xs font-semibold text-amber-200">
+                        A few details would help match you faster:
+                      </p>
+                      {aiResult.structure.clarification_questions.map((q, idx) => (
+                        <div key={idx} className="space-y-1">
+                          <label className="block text-xs text-amber-100">{q}</label>
+                          <input
+                            type="text"
+                            value={clarificationAnswers[idx] || ""}
+                            onChange={(e) =>
+                              setClarificationAnswers((prev) => ({ ...prev, [idx]: e.target.value }))
+                            }
+                            placeholder="Your answer..."
+                            className="glass-input w-full px-3 py-1.5 rounded-lg text-xs"
+                          />
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={handleReanalyseWithClarifications}
+                        className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-medium"
+                      >
+                        Re-analyse with these answers
+                      </button>
+                    </div>
+                  )}
+
+                  {showHowDecided && (
+                    <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-700/50 text-xs text-slate-300 space-y-2">
+                      <div>
+                        Variant: <code>{aiResult.meta.variant}</code> • Prompt: <code>{aiResult.meta.prompt_version}</code> • Model: <code>{aiResult.meta.model}</code>
+                      </div>
+                      {aiResult.meta.skill_matches.length > 0 && (
+                        <div>
+                          <span className="font-semibold text-slate-200">Skill catalogue matches:</span>
+                          <ul className="list-disc pl-5 mt-1 space-y-0.5">
+                            {aiResult.meta.skill_matches.map((m, i) => (
+                              <li key={i}>
+                                {m.raw} → {m.canonical || "(free text)"} ({m.band}, sim: {m.similarity.toFixed(2)})
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="prob-title" className="block text-sm font-medium text-slate-200 mb-1.5">
+                  Challenge Title * {renderMarker("title")}
+                </label>
+                <input
+                  id="prob-title"
+                  type="text"
+                  required
+                  minLength={5}
+                  value={title}
+                  onChange={(e) => {
+                    clearMarker("title");
+                    setTitle(e.target.value);
+                  }}
+                  placeholder="e.g., Seasonal Fluoride Contamination in Village Handpumps"
                   className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
                 />
               </div>
@@ -168,15 +511,37 @@ export default function SubmitProblemPage() {
           {step === 2 && (
             <div className="space-y-4">
               <h2 className="text-lg font-semibold text-white">2. Domain, Geography &amp; Urgency</h2>
+
+              {aiResult?.meta.domain_disagreement && aiResult.meta.alternative_domain && (
+                <div className="p-3 rounded-xl bg-amber-950/50 border border-amber-500/40 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Our language model and our search index suggest different domains. Please check the domain.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearMarker("domain");
+                      setDomainSlug(aiResult.meta.alternative_domain!);
+                    }}
+                    className="px-2.5 py-1 rounded bg-amber-700 text-white font-medium"
+                  >
+                    Use {aiResult.meta.alternative_domain}
+                  </button>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="prob-domain" className="block text-sm font-medium text-slate-200 mb-1.5">
-                    Primary Domain
+                    Primary Domain {renderMarker("domain")}
                   </label>
                   <select
                     id="prob-domain"
                     value={domainSlug}
-                    onChange={(e) => setDomainSlug(e.target.value)}
+                    onChange={(e) => {
+                      clearMarker("domain");
+                      setDomainSlug(e.target.value);
+                    }}
                     className="glass-input w-full px-3 py-2.5 rounded-xl text-sm"
                   >
                     <option value="">Select a domain</option>
@@ -188,12 +553,15 @@ export default function SubmitProblemPage() {
 
                 <div>
                   <label htmlFor="prob-urgency" className="block text-sm font-medium text-slate-200 mb-1.5">
-                    Urgency
+                    Urgency {renderMarker("urgency")}
                   </label>
                   <select
                     id="prob-urgency"
                     value={urgency}
-                    onChange={(e) => setUrgency(e.target.value as "low" | "medium" | "high" | "critical")}
+                    onChange={(e) => {
+                      clearMarker("urgency");
+                      setUrgency(e.target.value as "low" | "medium" | "high" | "critical");
+                    }}
                     className="glass-input w-full px-3 py-2.5 rounded-xl text-sm"
                   >
                     <option value="low">Low</option>
@@ -201,32 +569,41 @@ export default function SubmitProblemPage() {
                     <option value="high">High</option>
                     <option value="critical">Critical</option>
                   </select>
+                  {aiResult?.structure.urgency_reason && (
+                    <p className="text-xs text-slate-400 mt-1">{aiResult.structure.urgency_reason}</p>
+                  )}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="prob-geo" className="block text-sm font-medium text-slate-200 mb-1.5">
-                    Geography / Location
+                    Geography / Location {renderMarker("geography")}
                   </label>
                   <input
                     id="prob-geo"
                     type="text"
                     value={geography}
-                    onChange={(e) => setGeography(e.target.value)}
+                    onChange={(e) => {
+                      clearMarker("geography");
+                      setGeography(e.target.value);
+                    }}
                     placeholder="e.g., Nalgonda, Telangana, India"
                     className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
                   />
                 </div>
                 <div>
                   <label htmlFor="prob-subdomain" className="block text-sm font-medium text-slate-200 mb-1.5">
-                    Subdomain
+                    Subdomain {renderMarker("subdomain")}
                   </label>
                   <input
                     id="prob-subdomain"
                     type="text"
                     value={subdomain}
-                    onChange={(e) => setSubdomain(e.target.value)}
+                    onChange={(e) => {
+                      clearMarker("subdomain");
+                      setSubdomain(e.target.value);
+                    }}
                     placeholder="e.g., Drinking Water Quality"
                     className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
                   />
@@ -235,17 +612,57 @@ export default function SubmitProblemPage() {
 
               <div>
                 <label htmlFor="prob-stakeholders" className="block text-sm font-medium text-slate-200 mb-1.5">
-                  Stakeholders (comma-separated)
+                  Stakeholders (comma-separated) {renderMarker("stakeholders")}
                 </label>
                 <input
                   id="prob-stakeholders"
                   type="text"
                   value={stakeholdersRaw}
-                  onChange={(e) => setStakeholdersRaw(e.target.value)}
+                  onChange={(e) => {
+                    clearMarker("stakeholders");
+                    setStakeholdersRaw(e.target.value);
+                  }}
                   placeholder="Village Council, Primary Schools, District Water Board"
                   className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
                 />
               </div>
+
+              {requiredSkills.length > 0 && (
+                <div>
+                  <span className="block text-sm font-medium text-slate-200 mb-1.5">
+                    Required Skills {renderMarker("skills")}
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {requiredSkills.map((sk) => {
+                      const matchInfo = aiResult?.meta.skill_matches.find(
+                        (m) => (m.canonical?.toLowerCase() || m.raw.toLowerCase()) === sk.toLowerCase()
+                      );
+                      return (
+                        <span
+                          key={sk}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-indigo-950/80 border border-indigo-500/40 text-indigo-100"
+                        >
+                          {sk}
+                          {matchInfo && (
+                            <span className="text-[10px] opacity-75">({matchInfo.band})</span>
+                          )}
+                          <button
+                            type="button"
+                            aria-label={`Remove ${sk}`}
+                            onClick={() => {
+                              clearMarker("skills");
+                              setRequiredSkills((prev) => prev.filter((x) => x !== sk));
+                            }}
+                            className="hover:text-rose-300"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="flex justify-between">
                 <button type="button" onClick={() => setStep(1)} className="px-4 py-2 rounded-xl border border-slate-600 text-sm text-slate-200">
@@ -262,7 +679,9 @@ export default function SubmitProblemPage() {
             <div className="space-y-4">
               <h2 className="text-lg font-semibold text-white">3. UN SDGs &amp; Visibility</h2>
               <div>
-                <span className="block text-sm font-medium text-slate-200 mb-2">Select Relevant SDGs</span>
+                <span className="block text-sm font-medium text-slate-200 mb-2">
+                  Select Relevant SDGs {renderMarker("sdgs")}
+                </span>
                 <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto p-2 rounded-xl bg-slate-950/40 border border-slate-700/40">
                   {sdgs.data?.map((s) => {
                     const active = selectedSdgs.includes(s.number);

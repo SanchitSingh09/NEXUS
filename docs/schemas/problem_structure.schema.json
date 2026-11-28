@@ -1,0 +1,183 @@
+{
+  "properties": {
+    "title_suggestion": {
+      "maxLength": 140,
+      "minLength": 3,
+      "title": "Title Suggestion",
+      "type": "string"
+    },
+    "domain": {
+      "enum": [
+        "healthcare-access",
+        "clean-water-sanitation",
+        "sustainable-agriculture",
+        "climate-resilience",
+        "education-equity",
+        "urban-mobility",
+        "waste-management",
+        "renewable-energy",
+        "public-safety",
+        "financial-inclusion",
+        "disaster-response",
+        "digital-inclusion"
+      ],
+      "title": "Domain",
+      "type": "string"
+    },
+    "secondary_domains": {
+      "items": {
+        "enum": [
+          "healthcare-access",
+          "clean-water-sanitation",
+          "sustainable-agriculture",
+          "climate-resilience",
+          "education-equity",
+          "urban-mobility",
+          "waste-management",
+          "renewable-energy",
+          "public-safety",
+          "financial-inclusion",
+          "disaster-response",
+          "digital-inclusion"
+        ],
+        "type": "string"
+      },
+      "maxItems": 2,
+      "title": "Secondary Domains",
+      "type": "array"
+    },
+    "subdomain": {
+      "maxLength": 80,
+      "minLength": 2,
+      "title": "Subdomain",
+      "type": "string"
+    },
+    "sdg_tags": {
+      "items": {
+        "type": "integer"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Sdg Tags",
+      "type": "array"
+    },
+    "required_skills": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 10,
+      "minItems": 3,
+      "title": "Required Skills",
+      "type": "array"
+    },
+    "stakeholders": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 8,
+      "title": "Stakeholders",
+      "type": "array"
+    },
+    "affected_population": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Affected Population"
+    },
+    "geography": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Geography"
+    },
+    "urgency": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Urgency",
+      "type": "string"
+    },
+    "urgency_reason": {
+      "maxLength": 240,
+      "minLength": 3,
+      "title": "Urgency Reason",
+      "type": "string"
+    },
+    "desired_outcome": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Desired Outcome"
+    },
+    "needs_clarification": {
+      "title": "Needs Clarification",
+      "type": "boolean"
+    },
+    "clarification_questions": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 3,
+      "title": "Clarification Questions",
+      "type": "array"
+    },
+    "is_in_scope": {
+      "title": "Is In Scope",
+      "type": "boolean"
+    },
+    "out_of_scope_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Out Of Scope Reason"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    }
+  },
+  "required": [
+    "title_suggestion",
+    "domain",
+    "subdomain",
+    "sdg_tags",
+    "required_skills",
+    "urgency",
+    "urgency_reason",
+    "needs_clarification",
+    "is_in_scope",
+    "confidence"
+  ],
+  "title": "ProblemStructure",
+  "type": "object"
+}

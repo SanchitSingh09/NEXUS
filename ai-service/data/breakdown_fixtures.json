@@ -1,0 +1,62 @@
+[
+  {
+    "id": "bd-01",
+    "title": "Seasonal Fluoride Contamination in Village Handpumps Across Nalgonda",
+    "domain": "clean-water-sanitation",
+    "text": "Seasonal Fluoride Contamination in Village Handpumps Across Nalgonda. Across 14 gram panchayats in Nalgonda district, shallow handpumps show fluoride concentrations spiking above 3.2 mg/L during dry summer months between March and June. Approximately 18,500 residents depend on these handpumps because piped surface water only reaches the main road twice a week. Dental and early-stage skeletal fluorosis are already visible among school-going children and agricultural labourers. Previous reverse-osmosis plants installed five years ago have mostly shut down due to membrane fouling, lack of local technician training, and 40% reject-water wastage in a water-scarce area. The village council has space near each primary school and a modest maintenance fund collected from households, but needs a low-power, low-waste defluoridation system that local women's self-help groups can operate and regenerate safely without expensive proprietary cartridges."
+  },
+  {
+    "id": "bd-02",
+    "title": "Delayed Postpartum Haemorrhage Referrals in Rural Upper East Clinics",
+    "domain": "healthcare-access",
+    "text": "Delayed Postpartum Haemorrhage Referrals in Rural Upper East Clinics. Our district hospital receives late emergency referrals from 16 peripheral community health compounds located 25 to 60 km away on unpaved feeder roads. Over the past 18 months, 62% of severe postpartum haemorrhage cases arrived more than three hours after delivery because community health nurses lack standardised blood-loss estimation tools, reliable 3G connectivity to call the on-call obstetrician, and predictable ambulance dispatch. Paper partographs are frequently incomplete, and solar batteries at four compounds fail after sunset. We tried a WhatsApp group for referral alerts, but network dead zones drop messages at night. We want a simple offline-first triage and SMS-fallback alert protocol paired with low-cost uterine-tamponade training so peripheral nurses can stabilise mothers before transport and hospital teams are ready upon arrival."
+  },
+  {
+    "id": "bd-03",
+    "title": "Flash Flooding and Unmapped Drainage Bottlenecks in Peripheral Valpara\u00edso",
+    "domain": "climate-resilience",
+    "text": "Flash Flooding and Unmapped Drainage Bottlenecks in Peripheral Valpara\u00edso. Every winter storm between May and August triggers destructive runoff down three steep quebradas in our hillside municipality, damaging 400+ incremental homes and cutting off the sole bus staircase connecting 9,000 residents to clinics and workplaces. Municipal drainage maps date from 1998 and omit informal housing extensions, blocked culverts, and debris accumulation points. Emergency crews currently respond only after mudslides block the lower avenue. We have tried clearing main grates manually each April, which helps briefly until uphill construction rubble washes down. Our municipal engineering office needs an affordable terrain and culvert-bottleneck mapping approach\u2014combining drone or satellite elevation data with resident reporting\u2014plus nature-based retention check-dams that local masons can build on narrow hillside terraces."
+  },
+  {
+    "id": "bd-04",
+    "title": "Post-Harvest Tomato Spoilage at Rural Aggregation Centres in Kirinyaga",
+    "domain": "sustainable-agriculture",
+    "text": "Post-Harvest Tomato Spoilage at Rural Aggregation Centres in Kirinyaga. Smallholder horticultural farmers in our cooperative lose roughly 30% of harvested tomatoes and French beans within 48 hours of picking because brokers delay collection trucks and ambient temperatures exceed 31\u00b0C. Around 1,400 farmers sell through three roadside aggregation sheds that have no grid power connection and rely on expensive, smoky diesel generators only for lighting. Farmers previously tried wax-lined crates and night harvesting, which cut bruising slightly but could not prevent heat-induced rot during two-day market gluts. We want to pilot modular solar-powered evaporative or cold-storage rooms paired with a simple cooperative booking and credit-receipt system so farmers can hold produce for 5 to 10 days and negotiate fair wholesale prices without distressed dumping."
+  },
+  {
+    "id": "bd-05",
+    "title": "Unsafe Evening Commutes for Women Textile Workers in Gazipur",
+    "domain": "public-safety",
+    "text": "Unsafe Evening Commutes for Women Textile Workers in Gazipur. Over 35,000 women garment workers finish second-shift factory lines between 8:30 PM and 10:00 PM along poorly lit industrial feeder roads in Gazipur. Frequent harassment, unlit bus stops, and unregulated three-wheeler fare gouging force many workers either to walk in groups for 40 minutes or pay a third of their daily wage for safer transport. Factory management tried hiring two private shuttle buses last year, but rigid routes missed workers living in dense peripheral lanes. Local NGOs and worker committees want a participatory spatial safety audit identifying dark spots and crash risks, combined with a low-cost solar street-lighting plan and an employer-co-funded shared shuttle or vetted e-rickshaw dispatch model."
+  },
+  {
+    "id": "bd-06",
+    "title": "High Secondary School Dropout Among Adolescent Girls in Barmer",
+    "domain": "education-equity",
+    "text": "High Secondary School Dropout Among Adolescent Girls in Barmer. In 22 desert-block government secondary schools in Barmer, girls' enrolment drops by 44% between grade 8 and grade 10. Conversations with parents and teachers point to three compounding barriers: lack of functional private sanitation blocks, long walks without safe transport, and difficulty understanding Hindi-medium science textbooks when students speak Marwari at home. Mid-day meal incentives and free bicycles helped grade 8 transition, yet science exam failure rates still discourage families from keeping daughters enrolled. District education officers want bilingual visual STEM teaching aids for teachers alongside community-monitored sanitation maintenance and safe cluster-bus scheduling."
+  },
+  {
+    "id": "bd-07",
+    "title": "Diesel-Dependent Grain Milling and Clinic Outages in Off-Grid Turkana",
+    "domain": "renewable-energy",
+    "text": "Diesel-Dependent Grain Milling and Clinic Outages in Off-Grid Turkana. Four pastoralist settlements 90 km from the nearest national grid line rely on aging 15 kVA diesel generators to run maize mills, vaccine fridges, and water-borehole pumps. Fuel prices and seasonal road washouts regularly interrupt diesel deliveries for two weeks at a time, forcing clinics to discard spoiled vaccines and women to pound grain manually. A donor installed standalone 50 Wp solar home kits four years ago, but those cannot power motors or water pumps. Community elders have allocated two hectares of flat land and want a financially sustainable solar-battery mini-grid design anchored by commercial milling and water-pumping loads so tariffs remain affordable for low-income households."
+  },
+  {
+    "id": "bd-08",
+    "title": "Uncollected Organic Market Waste and Leachate Near Kumasi Riverbank",
+    "domain": "waste-management",
+    "text": "Uncollected Organic Market Waste and Leachate Near Kumasi Riverbank. Three open wholesale produce markets generate roughly 38 tonnes of rotting vegetable and fish waste daily, much of which overflows skip bins during rainy weeks and washes leachate into a tributary feeding downstream farms. Municipal compactor trucks reach the market only twice a week because narrow approach lanes stall during daytime congestion. A pilot composting pit inside the market failed due to odour complaints and unsorted plastic bags mixed with food scraps. The market traders' association and municipal waste department seek a decentralised source-segregation workflow\u2014potentially integrating informal waste pickers and black-soldier-fly or rapid-compost units\u2014that turns clean organics into soil amendment within 21 days."
+  },
+  {
+    "id": "bd-09",
+    "title": "Predatory Informal Credit Trapping Micro-Vendors in Peri-Urban Bengaluru",
+    "domain": "financial-inclusion",
+    "text": "Predatory Informal Credit Trapping Micro-Vendors in Peri-Urban Bengaluru. Over 2,000 street vegetable vendors, tailors, and small tiffin-stall owners in our ward borrow daily working capital from informal lenders at 10% weekly interest because they lack formal collateral, GST filings, or written ledgers. Although most vendors accept UPI QR payments daily, local cooperative banks reject their loan applications due to missing income statements. Financial literacy workshops held by a local NGO last year had high attendance but did not unlock actual credit lines. A community federation wants an ethical cash-flow scoring model built from consented UPI transaction histories paired with vernacular audio bookkeeping so micro-vendors can graduate to affordable working-capital loans."
+  },
+  {
+    "id": "bd-10",
+    "title": "Real-Time Landslide Early Warning for Mountain Villages in Uttarakhand",
+    "domain": "disaster-response",
+    "text": "Real-Time Landslide Early Warning for Mountain Villages in Uttarakhand. During intense monsoon cloudbursts, 11 hillside villages along a single narrow valley road face sudden debris flows that cut off road access and mobile towers for days. Currently, residents rely on district-level rainfall advisories issued 24 hours in advance, which cover too wide a region and lead to alert fatigue. Simple rain gauges installed by volunteers are checked manually only once each morning. The village disaster preparedness committee wants low-cost pore-water pressure and tilt sensors paired with battery-backed LoRa sirens and clear, pre-agreed evacuation triggers in Hindi and Garhwali so families move to high-ground shelters before slopes fail."
+  }
+]

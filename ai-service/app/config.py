@@ -19,6 +19,18 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     TORCH_NUM_THREADS: int = 4
 
+    # Phase 2: LLM settings
+    LLM_PROVIDER: str = "ollama"  # ollama | hosted
+    LLM_MODEL: str = "qwen2.5:3b-instruct"
+    LLM_BASE_URL: str = "http://localhost:11434"
+    LLM_API_KEY: str = ""
+    LLM_TIMEOUT_S: float = 60.0
+    LLM_MAX_CONCURRENCY: int = 2
+    WEB_API_BASE_URL: str = "http://localhost:3000"
+    SKILL_MATCH_HIGH_THRESHOLD: float = 0.78
+    SKILL_MATCH_LOW_THRESHOLD: float = 0.65
+    SDG_MIN_SIMILARITY: float = 0.15
+
     @property
     def allowed_origins_list(self) -> list[str]:
         return [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]

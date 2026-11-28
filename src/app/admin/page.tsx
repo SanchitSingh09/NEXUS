@@ -58,15 +58,34 @@ type AiStatusResponse = {
   };
 };
 
+type EvalReport = {
+  provider: string;
+  dataset_size: number;
+  kappa: { domain: number; urgency: number };
+  variants: Array<{
+    variant: string;
+    json_valid_after_repair_rate: number;
+    domain_accuracy: number;
+    skill_f1: number;
+    urgency_accuracy: number;
+    latency_p95_ms: number;
+  }>;
+};
+
 export default function AdminConsolePage() {
   const { user, showToast } = useAuth();
-  const [tab, setTab] = useState<"users" | "problems" | "audit" | "ai">("users");
+  const [tab, setTab] = useState<"users" | "problems" | "audit" | "ai" | "promptlab">("users");
+  const [labText, setLabText] = useState("Across 14 villages in Nalgonda, handpumps show fluoride above 3.2 mg/L in summer affecting 18,500 residents.");
+  const [labVariant, setLabVariant] = useState("fewshot");
+  const [labOutput, setLabOutput] = useState<unknown>(null);
+  const [labLoading, setLabLoading] = useState(false);
 
   const isAdmin = user?.role === "admin";
   const users = useApiQuery<AdminUser[]>(isAdmin && tab === "users" ? "/users?limit=30" : null);
   const problems = useApiQuery<AdminProblem[]>(isAdmin && tab === "problems" ? "/problems?limit=30" : null);
   const auditLogs = useApiQuery<AuditEntry[]>(isAdmin && tab === "audit" ? "/audit-log?limit=30" : null);
   const aiStatus = useApiQuery<AiStatusResponse>(isAdmin && tab === "ai" ? "/ai/status" : null);
+  const evalReport = useApiQuery<EvalReport>(isAdmin && tab === "promptlab" ? "/ai/eval" : null);
 
   if (!isAdmin) {
     return (
@@ -106,8 +125,8 @@ export default function AdminConsolePage() {
           <Shield className="w-7 h-7 text-amber-300" aria-hidden="true" />
           Admin Console
         </h1>
-        <div role="tablist" aria-label="Admin sections" className="flex gap-2">
-          {(["users", "problems", "audit", "ai"] as const).map((t) => (
+        <div role="tablist" aria-label="Admin sections" className="flex flex-wrap gap-2">
+          {(["users", "problems", "audit", "ai", "promptlab"] as const).map((t) => (
             <button
               key={t}
               role="tab"
@@ -119,7 +138,7 @@ export default function AdminConsolePage() {
                   : "border border-slate-600 text-slate-300 hover:bg-slate-800/60"
               }`}
             >
-              {t === "audit" ? "Audit Log" : t === "ai" ? "AI Status" : t}
+              {t === "audit" ? "Audit Log" : t === "ai" ? "AI Status" : t === "promptlab" ? "Prompt Lab" : t}
             </button>
           ))}
         </div>
@@ -319,6 +338,93 @@ export default function AdminConsolePage() {
             </div>
           )}
         </StateView>
+      )}
+      {tab === "promptlab" && (
+        <div className="space-y-6">
+          <GlassCard className="space-y-4">
+            <h2 className="text-lg font-semibold text-white">Prompt Lab — Variant Runner</h2>
+            <textarea
+              rows={4}
+              value={labText}
+              onChange={(e) => setLabText(e.target.value)}
+              className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
+            />
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                value={labVariant}
+                onChange={(e) => setLabVariant(e.target.value)}
+                className="glass-input px-3 py-2 rounded-xl text-sm"
+              >
+                <option value="zeroshot">extract_v1_zeroshot</option>
+                <option value="fewshot">extract_v1_fewshot</option>
+                <option value="cot">extract_v1_cot</option>
+                <option value="cot_twostep">extract_v1_cot_twostep</option>
+                <option value="selfconsistency">extract_v1_selfconsistency</option>
+              </select>
+              <button
+                type="button"
+                disabled={labLoading}
+                onClick={async () => {
+                  setLabLoading(true);
+                  try {
+                    const res = await apiClient.post("/ai/problems/structure", {
+                      text: labText,
+                      variant: labVariant,
+                    });
+                    setLabOutput(res.data);
+                  } catch (err) {
+                    showToast(err instanceof ApiClientError ? err.message : "Prompt Lab run failed.", "error");
+                  } finally {
+                    setLabLoading(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-medium"
+              >
+                {labLoading ? "Running..." : "Run Variant"}
+              </button>
+            </div>
+            {Boolean(labOutput) && (
+              <pre className="p-4 rounded-xl bg-slate-950/80 border border-slate-700/50 text-xs text-cyan-200 overflow-x-auto">
+                {JSON.stringify(labOutput, null, 2)}
+              </pre>
+            )}
+          </GlassCard>
+
+          <StateView loading={evalReport.loading} error={evalReport.error} data={evalReport.data} onRetry={evalReport.refetch}>
+            {(rep) => (
+              <GlassCard className="overflow-x-auto p-0">
+                <div className="p-4 border-b border-slate-700/60 flex justify-between items-center">
+                  <h2 className="font-semibold text-white">Latest Evaluation Summary ({rep.provider})</h2>
+                  <span className="text-xs text-slate-300">n={rep.dataset_size} • κ(domain)={rep.kappa.domain}</span>
+                </div>
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-slate-700/60 text-slate-300">
+                    <tr>
+                      <th className="p-4">Variant</th>
+                      <th className="p-4">Valid JSON</th>
+                      <th className="p-4">Domain Acc</th>
+                      <th className="p-4">Skill F1</th>
+                      <th className="p-4">Urgency Acc</th>
+                      <th className="p-4">p95 (ms)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800">
+                    {rep.variants.map((v) => (
+                      <tr key={v.variant}>
+                        <td className="p-4 font-mono text-indigo-300">{v.variant}</td>
+                        <td className="p-4">{(v.json_valid_after_repair_rate * 100).toFixed(1)}%</td>
+                        <td className="p-4">{(v.domain_accuracy * 100).toFixed(1)}%</td>
+                        <td className="p-4">{(v.skill_f1 * 100).toFixed(1)}%</td>
+                        <td className="p-4">{(v.urgency_accuracy * 100).toFixed(1)}%</td>
+                        <td className="p-4 font-mono">{v.latency_p95_ms}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </GlassCard>
+            )}
+          </StateView>
+        </div>
       )}
     </div>
   );
