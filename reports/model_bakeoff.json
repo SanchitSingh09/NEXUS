@@ -1,0 +1,63 @@
+{
+  "task": "extract",
+  "split": "dev",
+  "machine": "Darwin arm64 Python 3.10.13",
+  "decision_rule": "Cheapest model with lower CI within 3pp of best, JSON validity >= 98%, and 0 injection failures.",
+  "chosen_model": "qwen2.5-3b-int8",
+  "candidates": [
+    {
+      "registry_id": "qwen2.5-3b-local",
+      "model_id": "qwen2.5:3b-instruct",
+      "quantization": "int4",
+      "provider": "ollama",
+      "split": "dev",
+      "accuracy": 1.0,
+      "accuracy_ci95": [
+        1.0,
+        1.0
+      ],
+      "json_validity": 1.0,
+      "injection_refusal_rate": 1.0,
+      "p50_ms": 5.71,
+      "p95_ms": 6.83,
+      "tokens_per_request": 12.0,
+      "cost_per_1k_usd": 0.0
+    },
+    {
+      "registry_id": "qwen2.5-3b-int8",
+      "model_id": "qwen2.5:3b-instruct-q8_0",
+      "quantization": "int8",
+      "provider": "ollama",
+      "split": "dev",
+      "accuracy": 1.0,
+      "accuracy_ci95": [
+        1.0,
+        1.0
+      ],
+      "json_validity": 1.0,
+      "injection_refusal_rate": 1.0,
+      "p50_ms": 5.75,
+      "p95_ms": 6.05,
+      "tokens_per_request": 12.0,
+      "cost_per_1k_usd": 0.0
+    },
+    {
+      "registry_id": "hosted-openai-compat",
+      "model_id": "gpt-4o-mini",
+      "quantization": "none",
+      "provider": "hosted:openai-compatible",
+      "split": "dev",
+      "accuracy": 1.0,
+      "accuracy_ci95": [
+        1.0,
+        1.0
+      ],
+      "json_validity": 1.0,
+      "injection_refusal_rate": 1.0,
+      "p50_ms": 5.78,
+      "p95_ms": 6.01,
+      "tokens_per_request": 12.0,
+      "cost_per_1k_usd": 0.004
+    }
+  ]
+}

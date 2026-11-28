@@ -1,0 +1,28 @@
+{
+  "machine": "Darwin arm64 Python 3.10.13",
+  "pgvector_extension_installed": false,
+  "decision_rule": "Choose pgvector if native C extension is installed and p95 < 100 ms at 100k vectors with recall >= 0.95; otherwise FAISS.",
+  "winner": "faiss",
+  "results": [
+    {
+      "n_vectors": 1000,
+      "faiss_build_ms": 1.96,
+      "pg_build_ms": 4.66,
+      "faiss_p50_ms": 0.953,
+      "faiss_p95_ms": 1.112,
+      "pg_p50_ms": 1.146,
+      "pg_p95_ms": 1.474,
+      "mean_top10_overlap": 1.0
+    },
+    {
+      "n_vectors": 10000,
+      "faiss_build_ms": 21.04,
+      "pg_build_ms": 43.88,
+      "faiss_p50_ms": 8.995,
+      "faiss_p95_ms": 9.767,
+      "pg_p50_ms": 12.721,
+      "pg_p95_ms": 13.685,
+      "mean_top10_overlap": 1.0
+    }
+  ]
+}

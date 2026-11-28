@@ -184,6 +184,10 @@ model Institution {
   website     String?
   logoUrl     String?
   description String?
+  latitude    Float?
+  longitude   Float?
+  geoPrecision String?
+  geoSource   String?
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
 
@@ -215,6 +219,10 @@ model ResearcherProfile {
   indexStatus          IndexStatus  @default(pending)
   indexedAt            DateTime?
   contentHash          String?
+  latitude             Float?
+  longitude            Float?
+  geoPrecision         String?
+  geoSource            String?
   createdAt            DateTime     @default(now())
   updatedAt            DateTime     @updatedAt
 
@@ -245,6 +253,10 @@ model ExpertProfile {
   indexStatus         IndexStatus  @default(pending)
   indexedAt           DateTime?
   contentHash         String?
+  latitude            Float?
+  longitude           Float?
+  geoPrecision        String?
+  geoSource           String?
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
 
@@ -358,6 +370,10 @@ model Problem {
   domain        Domain?        @relation(fields: [domainId], references: [id], onDelete: SetNull)
   subdomain     String?
   geography     String?
+  latitude      Float?
+  longitude     Float?
+  geoPrecision  String?
+  geoSource     String?
   urgency       ProblemUrgency @default(medium)
   stakeholders  String[]
   status        ProblemStatus  @default(draft)
@@ -632,23 +648,37 @@ model Notification {
 }
 
 model AiRequest {
-  id             String   @id @default(uuid())
-  endpoint       String
-  model          String
-  promptVersion  String?
-  latencyMs      Int?
-  tokensIn       Int?
-  tokensOut      Int?
-  status         String
-  error          String?
-  guardrailFlags Json?
-  userId         String?
-  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id                  String   @id @default(uuid())
+  callId              String?  @unique
+  task                String?
+  endpoint            String
+  model               String
+  modelRegistryId     String?
+  promptVersion       String?
+  promptVersionId     String?
+  routeArm            String?
+  latencyMs           Int?
+  timeToFirstTokenMs  Int?
+  tokensIn            Int?
+  tokensOut           Int?
+  costEstimate        Float?
+  status              String
+  error               String?
+  errorCode           String?
+  guardrailFlags      Json?
+  cacheHit            Boolean  @default(false)
+  requestId           String?
+  traceId             String?
+  userHash            String?
+  userId              String?
+  user                User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   @@index([userId])
   @@index([endpoint])
+  @@index([task])
+  @@index([traceId])
   @@map("ai_requests")
 }
 
@@ -1444,4 +1474,395 @@ model TranslationReview {
 
   @@index([translationId])
   @@map("translation_reviews")
+}
+
+
+// ─────────────────────────── PHASE 12: MODEL, DATA, API & INTEGRATIONS ───────────────────────────
+
+model ModelRegistry {
+  id                  String   @id @default(uuid())
+  kind                String
+  name                String
+  provider            String
+  modelId             String
+  revision            String?
+  versionLabel        String
+  parameters          String?
+  contextLength       Int?
+  embeddingDim        Int?
+  languages           String[]
+  modalities          String[]
+  licence             String
+  licenceRestrictions String?
+  sourceUrl           String?
+  checksum            String
+  quantization        String   @default("none")
+  hardwareRequirements Json?
+  costModel           Json?
+  rateLimits          Json?
+  dataPolicy          Json?
+  status              String   @default("active")
+  approvedBy          String?
+  notes               String?
+  createdAt           DateTime @default(now())
+
+  @@unique([provider, modelId, versionLabel])
+  @@index([kind, status])
+  @@map("model_registry")
+}
+
+model TaskRoute {
+  id             String   @id @default(uuid())
+  task           String   @unique
+  primaryModelId String
+  fallbackChain  String[]
+  params         Json?
+  promptVersion  String?
+  canaryPercent  Int      @default(0)
+  canaryModelId  String?
+  effectiveFrom  DateTime @default(now())
+  setBy          String?
+
+  @@map("task_routes")
+}
+
+model ModelUsageDaily {
+  id           String   @id @default(uuid())
+  date         String
+  modelId      String
+  task         String
+  requests     Int      @default(0)
+  tokensIn     Int      @default(0)
+  tokensOut    Int      @default(0)
+  audioSeconds Float    @default(0)
+  costEstimate Float    @default(0)
+  errors       Int      @default(0)
+  p50Ms        Int      @default(0)
+  p95Ms        Int      @default(0)
+
+  @@unique([date, modelId, task])
+  @@index([date])
+  @@map("model_usage_daily")
+}
+
+model PromptVersion {
+  id           String   @id @default(uuid())
+  name         String
+  version      String
+  task         String
+  templateHash String
+  schemaRef    String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+  status       String   @default("active")
+  evalRunId    String?
+  notes        String?
+
+  @@unique([name, version])
+  @@index([task, status])
+  @@map("prompt_versions")
+}
+
+model AiArtifact {
+  id           String   @id @default(uuid())
+  kind         String
+  name         String
+  version      String
+  checksum     String
+  createdAt    DateTime @default(now())
+  createdBy    String?
+  dependsOn    Json?
+  releaseNotes String?
+
+  @@unique([kind, name, version])
+  @@index([kind])
+  @@map("ai_artifacts")
+}
+
+model ExtractionRecord {
+  id              String   @id @default(uuid())
+  problemId       String
+  structure       Json
+  modelId         String?
+  promptVersionId String?
+  repaired        Boolean  @default(false)
+  flags           Json?
+  isCurrent       Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  @@index([problemId, isCurrent])
+  @@map("extractions")
+}
+
+model ContentFile {
+  id               String    @id @default(uuid())
+  ownerId          String
+  entityType       String
+  entityId         String
+  objectKey        String    @unique
+  originalNameHash String
+  mimeType         String
+  sizeBytes        Int
+  sha256           String
+  scanStatus       String    @default("pending")
+  ocrStatus        String    @default("pending")
+  extractedTextRef String?
+  visibility       String    @default("private")
+  createdAt        DateTime  @default(now())
+  deletedAt        DateTime?
+
+  @@index([ownerId])
+  @@index([entityType, entityId])
+  @@map("content_files")
+}
+
+model ExternalSource {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  baseUrl     String
+  licence     String
+  rateLimit   String?
+  attribution String
+  enabled     Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+
+  @@map("external_sources")
+}
+
+model ExternalRecord {
+  id              String   @id @default(uuid())
+  source          String
+  externalId      String
+  entityType      String
+  entityId        String?
+  payloadHash     String
+  licence         String
+  attributionText String
+  retrievedAt     DateTime @default(now())
+  etag            String?
+  status          String   @default("linked")
+
+  @@unique([source, externalId, entityType])
+  @@index([entityType, entityId])
+  @@index([status])
+  @@map("external_records")
+}
+
+model ImportJob {
+  id         String    @id @default(uuid())
+  source     String
+  type       String
+  params     Json?
+  status     String    @default("queued")
+  counters   Json?
+  startedAt  DateTime?
+  finishedAt DateTime?
+  error      String?
+  createdAt  DateTime  @default(now())
+
+  @@index([source, status])
+  @@map("import_jobs")
+}
+
+model EntityLink {
+  id                String   @id @default(uuid())
+  internalProfileId String
+  externalSource    String
+  externalId        String
+  linkStatus        String   @default("suggested")
+  confidence        Float    @default(0.0)
+  confirmedBy       String?
+  createdAt         DateTime @default(now())
+
+  @@unique([internalProfileId, externalSource, externalId])
+  @@index([internalProfileId, linkStatus])
+  @@map("entity_links")
+}
+
+model GeocodeCache {
+  id          String   @id @default(uuid())
+  queryHash   String   @unique
+  result      Json
+  provider    String
+  retrievedAt DateTime @default(now())
+
+  @@index([retrievedAt])
+  @@map("geocode_cache")
+}
+
+model NotificationsOutbox {
+  id                String   @id @default(uuid())
+  userId            String
+  channel           String
+  templateKey       String
+  locale            String   @default("en")
+  payload           Json?
+  status            String   @default("queued")
+  attempts          Int      @default(0)
+  providerMessageId String?
+  sendAfter         DateTime @default(now())
+  createdAt         DateTime @default(now())
+
+  @@index([status, sendAfter])
+  @@index([userId])
+  @@map("notifications_outbox")
+}
+
+model NotificationPreference {
+  id         String  @id @default(uuid())
+  userId     String
+  channel    String
+  eventType  String
+  enabled    Boolean @default(true)
+  quietHours Json?
+
+  @@unique([userId, channel, eventType])
+  @@map("notification_preferences")
+}
+
+model ChannelIdentity {
+  id             String    @id @default(uuid())
+  userId         String
+  channel        String
+  externalIdHash String
+  encryptedExtId String?
+  verifiedAt     DateTime?
+  locale         String    @default("en")
+  consentAt      DateTime?
+  revokedAt      DateTime?
+
+  @@unique([channel, externalIdHash])
+  @@index([userId])
+  @@map("channel_identities")
+}
+
+model CalendarEvent {
+  id             String   @id @default(uuid())
+  teamId         String?
+  organiserId    String
+  title          String
+  startsAt       DateTime
+  endsAt         DateTime
+  timezone       String   @default("Asia/Kolkata")
+  locationOrLink String?
+  icsUid         String   @unique
+  status         String   @default("CONFIRMED")
+  createdAt      DateTime @default(now())
+
+  @@index([organiserId])
+  @@index([teamId])
+  @@map("calendar_events")
+}
+
+model VoiceSession {
+  id         String   @id @default(uuid())
+  userId     String?
+  startedAt  DateTime @default(now())
+  durationMs Int
+  language   String
+  engine     String
+  werFlag    Boolean?
+
+  @@index([userId])
+  @@map("voice_sessions")
+}
+
+model GraphNode {
+  id    String @id @default(uuid())
+  type  String
+  refId String
+  props Json?
+
+  @@unique([type, refId])
+  @@index([type])
+  @@map("graph_nodes")
+}
+
+model GraphEdge {
+  id     String @id @default(uuid())
+  src    String
+  dst    String
+  type   String
+  weight Float  @default(1.0)
+  props  Json?
+  source String
+
+  @@index([src, type])
+  @@index([dst, type])
+  @@map("graph_edges")
+}
+
+model ApiKey {
+  id         String    @id @default(uuid())
+  name       String
+  prefix     String    @unique
+  keyHash    String    @unique
+  scopes     String[]
+  dailyQuota Int       @default(1000)
+  isSandbox  Boolean   @default(false)
+  ownerId    String?
+  expiresAt  DateTime?
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@map("api_keys")
+}
+
+model WebhookEndpoint {
+  id         String   @id @default(uuid())
+  url        String
+  secretHash String
+  events     String[]
+  active     Boolean  @default(true)
+  ownerId    String?
+  createdAt  DateTime @default(now())
+
+  deliveries WebhookDelivery[]
+
+  @@map("webhooks")
+}
+
+model WebhookDelivery {
+  id           String          @id @default(uuid())
+  webhookId    String
+  webhook      WebhookEndpoint @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  eventType    String
+  payload      Json
+  status       String          @default("queued")
+  attempts     Int             @default(0)
+  responseCode Int?
+  lastError    String?
+  createdAt    DateTime        @default(now())
+
+  @@index([webhookId, status])
+  @@map("webhook_deliveries")
+}
+
+model IndicatorValue {
+  id        String   @id @default(uuid())
+  indicator String
+  region    String
+  year      Int
+  value     Float
+  unit      String
+  source    String
+  licence   String
+  createdAt DateTime @default(now())
+
+  @@unique([indicator, region, year, source])
+  @@index([region])
+  @@map("indicator_values")
+}
+
+model DeletionLedger {
+  id         String   @id @default(uuid())
+  entityType String
+  entityId   String
+  stores     String[]
+  reason     String?
+  deletedAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@map("deletion_ledger")
 }
