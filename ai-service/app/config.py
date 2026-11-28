@@ -78,6 +78,12 @@ class Settings(BaseSettings):
     TEAM_SCORING_CONFIG_PATH: str = "./config/team_scoring.yaml"
     TEAM_PIPELINE_VERSION: str = "v6.0"
 
+    # Phase 7: Learning from Feedback
+    LEARNED_RANKER: str = "off"  # off | shadow | interleave | on
+    EXPLORATION_ENABLED: bool = False
+    EXPLORATION_EPSILON: float = 0.05
+    LEARNING_CONFIG_PATH: str = "./config/learning.yaml"
+
     @property
     def allowed_origins_list(self) -> list[str]:
         return [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]

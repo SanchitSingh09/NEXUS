@@ -1,0 +1,17 @@
+sample_gates:
+  min_problems: 40
+  min_labelled_pairs: 300
+  min_positives: 60
+
+promotion_gates:
+  min_ndcg5_delta: 0.01
+  min_improved_or_tied_share: 0.60
+  max_slice_drop: 0.05
+  max_latency_ms_30_cands: 20.0
+  max_concentration_increase: 0.05
+
+exploration:
+  epsilon: 0.05
+  min_rank: 4
+  max_rank: 8
+  target_rank: 3

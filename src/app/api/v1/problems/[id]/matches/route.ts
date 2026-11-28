@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import crypto from "crypto";
 import prisma from "@/lib/db";
 import { withApiHandler, apiSuccess, apiError, requireRole } from "@/lib/api/handler";
 
@@ -87,5 +88,29 @@ export const GET = withApiHandler(async (request: NextRequest, ctx, routeParams)
     })
     .filter(Boolean);
 
-  return apiSuccess({ items, total, page, limit }, ctx.requestId);
+  let impressionId: string | null = null;
+  if (items.length > 0) {
+    const userHash = crypto.createHash("sha256").update(`imp:${session.sub}`).digest("hex").slice(0, 16);
+    const imp = await prisma.rankingImpression.create({
+      data: {
+        problemId: id,
+        userHash,
+        runId: ctx.requestId,
+        surface: "matches_tab",
+        rankerVersion: (items[0] as { pipelineVersion?: string | null })?.pipelineVersion ?? "baseline_v1.0",
+        source: "real",
+        items: items.map((it, idx) => ({
+          profile_id: (it as { profileId: string }).profileId,
+          profile_type: (it as { profileType: string }).profileType,
+          position: idx + 1,
+          baseline_score: (it as { score: number }).score,
+          features: ((it as { scoreBreakdown?: { components?: Record<string, unknown> } }).scoreBreakdown?.components ?? {}) as object,
+          exploration_flag: false,
+        })),
+      },
+    });
+    impressionId = imp.id;
+  }
+
+  return apiSuccess({ items, total, page, limit, impressionId }, ctx.requestId);
 });
