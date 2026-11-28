@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from "react";
 import { LOCALE_META, MessageKey, SupportedUiLocale, translateMessage } from "@/lib/i18n";
 
 type I18nCtx = {
@@ -15,7 +15,9 @@ const Ctx = createContext<I18nCtx>({
   t: (k, p) => translateMessage("en", k, p),
 });
 
-function readInitialLocale(): SupportedUiLocale {
+const LOCALE_EVENT = "nexus-locale-change";
+
+function readLocaleCookie(): SupportedUiLocale {
   if (typeof document === "undefined") return "en";
   const m = document.cookie.match(/(?:^|;\s*)nexus_locale=([^;]+)/);
   if (m && (m[1] === "en" || m[1] === "hi" || m[1] === "pa" || m[1] === "pseudo")) {
@@ -24,18 +26,28 @@ function readInitialLocale(): SupportedUiLocale {
   return "en";
 }
 
+function subscribeLocale(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(LOCALE_EVENT, callback);
+  return () => window.removeEventListener(LOCALE_EVENT, callback);
+}
+
+function getServerLocale(): SupportedUiLocale {
+  return "en";
+}
+
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<SupportedUiLocale>(readInitialLocale);
+  const locale = useSyncExternalStore(subscribeLocale, readLocaleCookie, getServerLocale);
 
   useEffect(() => {
     document.documentElement.lang = locale === "pseudo" ? "en" : locale;
     document.documentElement.dir = LOCALE_META[locale].dir;
   }, [locale]);
 
-  const setLocale = (loc: SupportedUiLocale) => {
-    setLocaleState(loc);
+  const setLocale = useCallback((loc: SupportedUiLocale) => {
     document.cookie = `nexus_locale=${loc}; path=/; max-age=31536000; SameSite=Lax`;
-  };
+    window.dispatchEvent(new Event(LOCALE_EVENT));
+  }, []);
 
   return (
     <Ctx.Provider value={{ locale, setLocale, t: (k, p) => translateMessage(locale, k, p) }}>
