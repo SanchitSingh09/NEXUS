@@ -1,0 +1,9 @@
+version: "v1.0"
+weights:
+  score_sum: 1.00
+  skill_coverage_bonus: 0.25
+  cross_sector_bonus: 0.15
+  concentration_penalty: 0.10
+  low_evidence_penalty: 0.10
+  continuity_bonus: 0.08
+  spread_load_penalty: 0.05

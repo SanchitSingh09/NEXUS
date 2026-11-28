@@ -69,6 +69,15 @@ class Settings(BaseSettings):
     TRACE_FULL: bool = False
     AGENT_PIPELINE_VERSION: str = "v5.0"
 
+    # Phase 6: Multi-Agent Team Assembly
+    MULTI_AGENT_ENABLED: bool = True
+    TEAM_ALLOCATOR: str = "greedy_repair"  # greedy | hungarian | ilp | greedy_repair
+    TEAM_MAX_ROUNDS: int = 3
+    TEAM_MAX_MESSAGES: int = 200
+    TEAM_RUN_TIMEOUT_S: float = 90.0
+    TEAM_SCORING_CONFIG_PATH: str = "./config/team_scoring.yaml"
+    TEAM_PIPELINE_VERSION: str = "v6.0"
+
     @property
     def allowed_origins_list(self) -> list[str]:
         return [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
