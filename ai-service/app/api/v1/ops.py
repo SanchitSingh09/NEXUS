@@ -86,15 +86,15 @@ async def list_jobs() -> dict[str, Any]:
                 )
                 rows = [
                     {
-                        "id": r[0],
-                        "queue_name": r[1],
-                        "job_type": r[2],
-                        "status": r[3],
-                        "attempts": r[4],
-                        "max_attempts": r[5],
-                        "progress": r[6],
-                        "last_error": r[7],
-                        "created_at": r[8].isoformat() if r[8] else None,
+                        "id": r["id"],
+                        "queue_name": r["queue_name"],
+                        "job_type": r["job_type"],
+                        "status": r["status"],
+                        "attempts": r["attempts"],
+                        "max_attempts": r["max_attempts"],
+                        "progress": r["progress"],
+                        "last_error": r["last_error"],
+                        "created_at": r["created_at"].isoformat() if r["created_at"] else None,
                     }
                     for r in cur.fetchall()
                 ]

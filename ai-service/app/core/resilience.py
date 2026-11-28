@@ -175,7 +175,7 @@ class MicroBatcher:
                 await self._flush_locked()
 
     async def _flush_locked(self) -> None:
-        batch = []
+        batch: list[tuple[Any, asyncio.Future[Any]]] = []
         while self._queue and len(batch) < self.max_batch_size:
             batch.append(self._queue.popleft())
         if not batch:

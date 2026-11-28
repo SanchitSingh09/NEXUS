@@ -1,0 +1,62 @@
+{
+  "host": "arm64 / 8 cores",
+  "llm_backend": "fake",
+  "stages": [
+    {
+      "scenario": "baseline",
+      "vus": 5,
+      "duration_s": 2.01,
+      "total_requests": 2544,
+      "rps": 1268.38,
+      "error_rate": 0.0,
+      "latency_ms": {
+        "p50": 3.19,
+        "p95": 5.9,
+        "p99": 6.3
+      }
+    },
+    {
+      "scenario": "target_load",
+      "vus": 20,
+      "duration_s": 3.02,
+      "total_requests": 3260,
+      "rps": 1079.11,
+      "error_rate": 0.0,
+      "latency_ms": {
+        "p50": 12.41,
+        "p95": 29.86,
+        "p99": 120.46
+      }
+    },
+    {
+      "scenario": "stress",
+      "vus": 50,
+      "duration_s": 2.04,
+      "total_requests": 1650,
+      "rps": 810.75,
+      "error_rate": 0.0,
+      "latency_ms": {
+        "p50": 37.97,
+        "p95": 165.48,
+        "p99": 205.15
+      }
+    },
+    {
+      "scenario": "spike_5x",
+      "vus": 100,
+      "duration_s": 2.29,
+      "total_requests": 1700,
+      "rps": 742.67,
+      "error_rate": 0.0,
+      "latency_ms": {
+        "p50": 105.42,
+        "p95": 297.7,
+        "p99": 310.34
+      }
+    }
+  ],
+  "fair_queue": {
+    "heavy_user_shed": 0,
+    "normal_user_succeeded": 3
+  }
+}

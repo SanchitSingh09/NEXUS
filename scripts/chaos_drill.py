@@ -1,0 +1,165 @@
+"""Phase 9 Chaos & Dependency Failure Drills.
+
+Executes controlled fault injections against circuit breakers, degradation ladder,
+fail-safe guardrails, and LLM fair-queue load shedding; writes `docs/chaos-report.md`.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "ai-service"))
+
+from app.core.resilience import (  # noqa: E402
+    CircuitOpenError,
+    DegradationManager,
+    FairLLMQueue,
+    QueueOverloadedError,
+)
+from app.guardrails.framework import GuardrailContext, run_guardrail_pipeline  # noqa: E402
+
+
+async def run_drills() -> list[dict[str, str]]:
+    results: list[dict[str, str]] = []
+    dm = DegradationManager()
+
+    # 1. LLM down -> circuit opens -> level 2 (explanations_withheld) -> recovery
+    t0 = time.perf_counter()
+    for _ in range(3):
+        try:
+            await dm.breakers["llm"].call(_fail_coro)
+        except RuntimeError:
+            pass
+    lvl, reason = dm.current_level()
+    dm.breakers["llm"].record_success()
+    lvl_after, _ = dm.current_level()
+    results.append(
+        {
+            "fault": "LLM unreachable (3 consecutive failures)",
+            "expected": "LLM breaker opens; degradation level -> 2 (explanations_withheld); recovers on success",
+            "observed": f"Level {lvl} ({reason}) -> recovered to Level {lvl_after}",
+            "recovery_ms": f"{(time.perf_counter() - t0) * 1000:.2f}",
+        }
+    )
+
+    # 2. Reranker slow/down -> level 1 (reranker_skipped)
+    t0 = time.perf_counter()
+    for _ in range(3):
+        try:
+            await dm.breakers["reranker"].call(_fail_coro)
+        except RuntimeError:
+            pass
+    lvl, reason = dm.current_level()
+    dm.breakers["reranker"].record_success()
+    results.append(
+        {
+            "fault": "Reranker failure",
+            "expected": "Reranker breaker opens; degradation level -> 1 (reranker_skipped)",
+            "observed": f"Level {lvl} ({reason})",
+            "recovery_ms": f"{(time.perf_counter() - t0) * 1000:.2f}",
+        }
+    )
+
+    # 3. Vector store missing -> level 4 (db_fts_fallback)
+    t0 = time.perf_counter()
+    for _ in range(3):
+        try:
+            await dm.breakers["vector_store"].call(_fail_coro)
+        except RuntimeError:
+            pass
+    lvl, reason = dm.current_level()
+    dm.breakers["vector_store"].record_success()
+    results.append(
+        {
+            "fault": "Vector store unavailable",
+            "expected": "Vector breaker opens; degradation level -> 4 (db_fts_fallback)",
+            "observed": f"Level {lvl} ({reason})",
+            "recovery_ms": f"{(time.perf_counter() - t0) * 1000:.2f}",
+        }
+    )
+
+    # 4. Guardrail timeout -> fail-safe withhold
+    t0 = time.perf_counter()
+    g_res = await run_guardrail_pipeline(
+        GuardrailContext(request_id="chaos-to", endpoint="/chaos", layer="input", text="hi", simulate_timeout=True),
+        timeout_s=0.05,
+    )
+    results.append(
+        {
+            "fault": "Guardrail timeout",
+            "expected": "Fail-safe action=withhold (GUARDRAIL_FAILSAFE)",
+            "observed": f"action={g_res.action}, reason={g_res.reason_code}",
+            "recovery_ms": f"{(time.perf_counter() - t0) * 1000:.2f}",
+        }
+    )
+
+    # 5. Queue saturation -> load shedding
+    t0 = time.perf_counter()
+    q = FairLLMQueue(max_concurrency=1, max_queue_depth=1, max_per_user=1)
+
+    async def hold() -> None:
+        await asyncio.sleep(0.05)
+
+    shed = False
+    t_hold = asyncio.create_task(q.run(hold, user_id="u1"))
+    await asyncio.sleep(0.005)
+    try:
+        await q.run(hold, user_id="u1")
+    except QueueOverloadedError as exc:
+        shed = exc.retry_after_s > 0
+    await t_hold
+    results.append(
+        {
+            "fault": "LLM queue saturation (per-user cap)",
+            "expected": "Raises QueueOverloadedError with Retry-After",
+            "observed": f"shed={shed}",
+            "recovery_ms": f"{(time.perf_counter() - t0) * 1000:.2f}",
+        }
+    )
+
+    # 6. Open circuit rejects fast without waiting
+    t0 = time.perf_counter()
+    dm.breakers["llm"].record_failure("down")
+    dm.breakers["llm"].record_failure("down")
+    dm.breakers["llm"].record_failure("down")
+    fast_rejected = False
+    try:
+        await dm.breakers["llm"].call(_fail_coro)
+    except CircuitOpenError:
+        fast_rejected = True
+    results.append(
+        {
+            "fault": "Call while LLM circuit open",
+            "expected": "Fast fail via CircuitOpenError",
+            "observed": f"fast_rejected={fast_rejected}",
+            "recovery_ms": f"{(time.perf_counter() - t0) * 1000:.2f}",
+        }
+    )
+    return results
+
+
+async def _fail_coro() -> None:
+    raise RuntimeError("injected dependency fault")
+
+
+def main() -> None:
+    drills = asyncio.run(run_drills())
+    md = """# NEXUS Match — Phase 9 Chaos & Fault-Injection Report
+<!-- generated by scripts/chaos_drill.py -->
+
+| Fault Injected | Expected Behaviour | Observed Behaviour | Duration (ms) |
+|---|---|---|---:|
+"""
+    for d in drills:
+        md += f"| {d['fault']} | {d['expected']} | {d['observed']} | {d['recovery_ms']} |\n"
+    (ROOT / "docs" / "chaos-report.md").write_text(md, encoding="utf-8")
+    print(json.dumps({"status": "ok", "drills": len(drills)}))
+
+
+if __name__ == "__main__":
+    main()

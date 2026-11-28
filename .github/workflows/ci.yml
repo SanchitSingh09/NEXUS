@@ -1,10 +1,12 @@
-name: NEXUS Match CI
+name: NEXUS Match CI/CD
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "0 2 * * *"
 
 jobs:
   nextjs:
@@ -30,3 +32,13 @@ jobs:
       - run: pip install -r ai-service/requirements.txt
       - run: cd ai-service && ruff check app && mypy app && pytest -v
       - run: PYTHONPATH=. pytest labs/practical10_hallucination_and_guardrails/test_lab.py -v
+      - run: python3 docs/check_claims.py
+
+  release-staging:
+    needs: [nextjs, ai-service]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose --profile core config -q
+      - run: echo "Tagging release with SHA ${{ github.sha }}"

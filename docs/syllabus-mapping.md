@@ -53,3 +53,10 @@
 - **Unit VI (Explainability of autonomous decisions):** 3-level "Why was I matched?" explainer with deterministic counterfactual hints, abstention gate, and faithfulness score (`ai-service/app/rag/why_matched.py`, `src/components/safety/WhyMatchedDrawer.tsx`).
 - **Unit VI (Ethical considerations & responsible AI):** Counterfactual fairness audit (`ai-service/app/eval/fairness.py`), contestability & moderation workflows (`/api/v1/contests`, `/api/v1/reports`, `/api/v1/admin/moderation`), Safe Mode kill switch, `/ai-transparency`, and Responsible AI documentation (`docs/responsible-ai.md`, `docs/risk-register.md`, `docs/privacy-impact-assessment.md`).
 - **Practical 10:** Standalone hallucination mitigation & safety guardrails lab (`labs/practical10_hallucination_and_guardrails/`).
+
+
+## Phase 9 Mapping (CSE473)
+- **Unit VI (Scalable serving frameworks):** Process/worker sizing, `MicroBatcher`, `FairLLMQueue` (per-user fair queueing + priority shedding), Postgres `SKIP LOCKED` job queue (`ai-service/app/jobs/worker.py`), LLM serving & load-test measurements (`docs/serving-report.md`, `docs/load-report.md`).
+- **Unit VI (Monitoring systems):** Prometheus `/metrics` with bounded cardinality, structured log redaction (`ai-service/app/core/observability.py`), OTel/request-id tracing, Grafana dashboard (`infra/grafana/dashboards/nexus-overview.json`), SLOs & burn-rate alerts (`docs/slo.md`, `infra/alerts.yml`), Operations console (`src/components/ops/AdminOperationsPanel.tsx`).
+- **Unit VI (Principles for deploying reliable LLM & agentic systems):** Timeouts, jittered retries, circuit breakers, bulkheads, 6-level degradation ladder (`ai-service/app/core/resilience.py`), chaos drills (`docs/chaos-report.md`), backup/restore (`docs/dr-report.md`), and gated CI/CD (`scripts/release_ai_artifact.py`).
+- **Unit III (Quantization for deployment):** Q4_K_M vs Q8_0 vs GPU/hosted serving trade-off table in `docs/serving-report.md`.

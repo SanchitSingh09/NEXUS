@@ -67,7 +67,7 @@ def enqueue_job(
                 )
                 existing = cur.fetchone()
                 if existing:
-                    return {"id": existing[0], "status": existing[1], "deduplicated": True}
+                    return {"id": existing["id"], "status": existing["status"], "deduplicated": True}
             cur.execute(
                 """
                 INSERT INTO background_jobs (id, queue_name, job_type, payload, idempotency_key, max_attempts)
@@ -99,10 +99,16 @@ def claim_next_job(queue_name: str = "interactive") -> dict[str, Any] | None:
                 return None
             cur.execute(
                 "UPDATE background_jobs SET status = 'running', attempts = attempts + 1, updated_at = NOW() WHERE id = %s",
-                (row[0],),
+                (row["id"],),
             )
         conn.commit()
-    return {"id": row[0], "job_type": row[1], "payload": row[2], "attempts": row[3] + 1, "max_attempts": row[4]}
+    return {
+        "id": row["id"],
+        "job_type": row["job_type"],
+        "payload": row["payload"],
+        "attempts": int(row["attempts"]) + 1,
+        "max_attempts": int(row["max_attempts"]),
+    }
 
 
 def complete_job(job_id: str) -> None:
