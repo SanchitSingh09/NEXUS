@@ -11,6 +11,7 @@ from app.api.v1.health import router as health_router
 from app.api.v1.learning import router as learning_router
 from app.api.v1.match import router as match_router
 from app.api.v1.problems import router as problems_router
+from app.api.v1.safety import router as safety_router
 from app.api.v1.search import router as search_router
 from app.api.v1.teams import router as teams_router
 from app.config import get_settings
@@ -81,6 +82,7 @@ def create_app() -> FastAPI:
     app.include_router(agent_router)
     app.include_router(teams_router)
     app.include_router(learning_router)
+    app.include_router(safety_router)
 
     return app
 
