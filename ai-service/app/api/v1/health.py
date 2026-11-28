@@ -7,6 +7,19 @@ from app.retrieval.indexer import index_manager
 router = APIRouter(tags=["Health"])
 
 
+@router.get("/")
+async def root():
+    return {
+        "service": "nexus-ai-service",
+        "status": "ok",
+        "docs": "/docs",
+        "health": "/health",
+        "ready": "/ready",
+        "metrics": "/metrics",
+        "web_ui": "http://localhost:3000",
+    }
+
+
 @router.get("/health")
 async def health():
     return {"status": "ok", "service": "nexus-ai-service"}
