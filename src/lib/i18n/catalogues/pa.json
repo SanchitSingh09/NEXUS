@@ -1,0 +1,18 @@
+{
+  "nav.domains": "ਖੇਤਰ",
+  "nav.problems": "ਸਮੱਸਿਆਵਾਂ",
+  "nav.researchers": "ਖੋਜਕਰਤਾ",
+  "nav.experts": "ਮਾਹਰ",
+  "nav.signin": "ਸਾਈਨ ਇਨ",
+  "nav.getStarted": "ਸ਼ੁਰੂ ਕਰੋ",
+  "lang.label": "ਭਾਸ਼ਾ",
+  "lang.experimentalBadge": "ਪ੍ਰਯੋਗਾਤਮਕ",
+  "translation.machineLabel": "ਮਸ਼ੀਨ ਦੁਆਰਾ ਅਨੁਵਾਦਿਤ",
+  "translation.showOriginal": "ਮੂਲ ਲਿਖਤ ਵੇਖੋ",
+  "translation.showTranslation": "ਅਨੁਵਾਦ ਵੇਖੋ",
+  "translation.lowConfidence": "ਇਹ ਅਨੁਵਾਦ ਅਧੂਰਾ ਹੋ ਸਕਦਾ ਹੈ; ਕਿਰਪਾ ਕਰਕੇ ਮੂਲ ਸਬੂਤ ਵੇਖੋ।",
+  "match.whyMatched": "ਇਹ ਮੇਲ ਕਿਉਂ ਹੋਇਆ?",
+  "match.notEnoughEvidence": "ਇਸ ਮੇਲ ਦੀ ਭਰੋਸੇਯੋਗ ਵਿਆਖਿਆ ਕਰਨ ਲਈ ਲੋੜੀਂਦੇ ਸਬੂਤ ਉਪਲਬਧ ਨਹੀਂ ਹਨ।",
+  "problem.detectedLang": "ਪਛਾਣੀ ਗਈ ਭਾਸ਼ਾ: {lang}",
+  "error.generic": "ਕੁਝ ਗਲਤ ਹੋ ਗਿਆ (ਬੇਨਤੀ {requestId})।"
+}

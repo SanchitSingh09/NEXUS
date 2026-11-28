@@ -60,3 +60,10 @@
 - **Unit VI (Monitoring systems):** Prometheus `/metrics` with bounded cardinality, structured log redaction (`ai-service/app/core/observability.py`), OTel/request-id tracing, Grafana dashboard (`infra/grafana/dashboards/nexus-overview.json`), SLOs & burn-rate alerts (`docs/slo.md`, `infra/alerts.yml`), Operations console (`src/components/ops/AdminOperationsPanel.tsx`).
 - **Unit VI (Principles for deploying reliable LLM & agentic systems):** Timeouts, jittered retries, circuit breakers, bulkheads, 6-level degradation ladder (`ai-service/app/core/resilience.py`), chaos drills (`docs/chaos-report.md`), backup/restore (`docs/dr-report.md`), and gated CI/CD (`scripts/release_ai_artifact.py`).
 - **Unit III (Quantization for deployment):** Q4_K_M vs Q8_0 vs GPU/hosted serving trade-off table in `docs/serving-report.md`.
+
+
+## Phase 11 Mapping (CSE473)
+- **Unit I (Tokenization & LLMs):** Token-fertility analysis across `en`, `hi`, `pa`, `hi-Latn` (`ai-service/app/core/language.py`, `docs/perf-phase11.md`).
+- **Unit II (Prompting & structured output):** Multilingual extraction approaches (`A_direct` vs `B_pivot_en`) with canonical keys (`docs/multilingual-extraction-report.md`).
+- **Unit IV (Cross-lingual embeddings, chunking & RAG):** Cross-lingual retrieval strategies (`S1`–`S4`) + Jaccard fairness guard (`docs/crosslingual-retrieval-report.md`) and pivot-verified RAG (`ai-service/app/translation/client.py`).
+- **Unit VI (Evaluation, guardrails & responsible AI):** Multilingual red-teaming (homoglyph, RTL-override, Indic-numeral PII), `language_equity.json`, native-reviewer tier gates (`docs/language-equity-report.md`).

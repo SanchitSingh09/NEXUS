@@ -1,0 +1,18 @@
+{
+  "nav.domains": "क्षेत्र",
+  "nav.problems": "समस्याएं",
+  "nav.researchers": "शोधकर्ता",
+  "nav.experts": "विशेषज्ञ",
+  "nav.signin": "साइन इन करें",
+  "nav.getStarted": "शुरू करें",
+  "lang.label": "भाषा",
+  "lang.experimentalBadge": "प्रायोगिक",
+  "translation.machineLabel": "मशीन द्वारा अनुवादित",
+  "translation.showOriginal": "मूल पाठ देखें",
+  "translation.showTranslation": "अनुवाद देखें",
+  "translation.lowConfidence": "यह अनुवाद अपूर्ण हो सकता है; कृपया मूल प्रमाण जांचें।",
+  "match.whyMatched": "यह मिलान क्यों हुआ?",
+  "match.notEnoughEvidence": "इस मिलान को विश्वसनीय रूप से समझाने के लिए पर्याप्त प्रमाण उपलब्ध नहीं हैं।",
+  "problem.detectedLang": "पहचानी गई भाषा: {lang}",
+  "error.generic": "कुछ गलत हो गया (अनुरोध {requestId})।"
+}

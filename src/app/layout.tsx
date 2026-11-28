@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { I18nProvider } from "@/components/i18n/I18nProvider";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { GlobalErrorBoundary } from "@/components/layout/ErrorBoundary";
@@ -53,13 +54,15 @@ export default function RootLayout({
           </div>
         )}
         <GlobalErrorBoundary>
-          <AuthProvider>
-            <Navbar />
-            <main id="main-content" className="flex-1">
-              {children}
-            </main>
-            <Footer />
-          </AuthProvider>
+          <I18nProvider>
+            <AuthProvider>
+              <Navbar />
+              <main id="main-content" className="flex-1">
+                {children}
+              </main>
+              <Footer />
+            </AuthProvider>
+          </I18nProvider>
         </GlobalErrorBoundary>
       </body>
     </html>

@@ -1,0 +1,288 @@
+{
+  "n_problems": 18,
+  "strategies": {
+    "S1_direct_char": {
+      "en": {
+        "recall_at_10": {
+          "mean": 0.8704,
+          "ci_low": 0.7963,
+          "ci_high": 0.9444
+        },
+        "ndcg_at_10": {
+          "mean": 0.754,
+          "ci_low": 0.7079,
+          "ci_high": 0.7943
+        },
+        "latency_ms": {
+          "p50": 0.28,
+          "p95": 0.31,
+          "p99": 0.31
+        }
+      },
+      "hi": {
+        "recall_at_10": {
+          "mean": 0.6296,
+          "ci_low": 0.4259,
+          "ci_high": 0.8333
+        },
+        "ndcg_at_10": {
+          "mean": 0.3877,
+          "ci_low": 0.2344,
+          "ci_high": 0.5568
+        },
+        "latency_ms": {
+          "p50": 0.26,
+          "p95": 0.3,
+          "p99": 0.3
+        }
+      },
+      "pa": {
+        "recall_at_10": {
+          "mean": 0.6296,
+          "ci_low": 0.4259,
+          "ci_high": 0.8333
+        },
+        "ndcg_at_10": {
+          "mean": 0.3877,
+          "ci_low": 0.2344,
+          "ci_high": 0.5568
+        },
+        "latency_ms": {
+          "p50": 0.24,
+          "p95": 0.28,
+          "p99": 0.28
+        }
+      },
+      "hi-Latn": {
+        "recall_at_10": {
+          "mean": 0.6667,
+          "ci_low": 0.6667,
+          "ci_high": 0.6667
+        },
+        "ndcg_at_10": {
+          "mean": 0.6414,
+          "ci_low": 0.6175,
+          "ci_high": 0.6699
+        },
+        "latency_ms": {
+          "p50": 0.23,
+          "p95": 0.28,
+          "p99": 0.28
+        }
+      },
+      "pa-Latn": {
+        "recall_at_10": {
+          "mean": 0.7963,
+          "ci_low": 0.7222,
+          "ci_high": 0.8704
+        },
+        "ndcg_at_10": {
+          "mean": 0.697,
+          "ci_low": 0.6484,
+          "ci_high": 0.7519
+        },
+        "latency_ms": {
+          "p50": 0.23,
+          "p95": 0.26,
+          "p99": 0.26
+        }
+      }
+    },
+    "S2_query_pivot_en": {
+      "en": {
+        "recall_at_10": {
+          "mean": 0.8704,
+          "ci_low": 0.7963,
+          "ci_high": 0.9444
+        },
+        "ndcg_at_10": {
+          "mean": 0.754,
+          "ci_low": 0.7079,
+          "ci_high": 0.7943
+        },
+        "latency_ms": {
+          "p50": 0.29,
+          "p95": 0.36,
+          "p99": 0.36
+        }
+      },
+      "hi": {
+        "recall_at_10": {
+          "mean": 0.6296,
+          "ci_low": 0.4259,
+          "ci_high": 0.8333
+        },
+        "ndcg_at_10": {
+          "mean": 0.4078,
+          "ci_low": 0.2787,
+          "ci_high": 0.5499
+        },
+        "latency_ms": {
+          "p50": 3.27,
+          "p95": 4.23,
+          "p99": 4.23
+        }
+      },
+      "pa": {
+        "recall_at_10": {
+          "mean": 0.6296,
+          "ci_low": 0.4259,
+          "ci_high": 0.8333
+        },
+        "ndcg_at_10": {
+          "mean": 0.4078,
+          "ci_low": 0.2787,
+          "ci_high": 0.5499
+        },
+        "latency_ms": {
+          "p50": 3.22,
+          "p95": 3.73,
+          "p99": 3.73
+        }
+      },
+      "hi-Latn": {
+        "recall_at_10": {
+          "mean": 0.6667,
+          "ci_low": 0.6667,
+          "ci_high": 0.6667
+        },
+        "ndcg_at_10": {
+          "mean": 0.6414,
+          "ci_low": 0.6175,
+          "ci_high": 0.6699
+        },
+        "latency_ms": {
+          "p50": 3.1,
+          "p95": 3.38,
+          "p99": 3.38
+        }
+      },
+      "pa-Latn": {
+        "recall_at_10": {
+          "mean": 0.7963,
+          "ci_low": 0.7222,
+          "ci_high": 0.8704
+        },
+        "ndcg_at_10": {
+          "mean": 0.697,
+          "ci_low": 0.6484,
+          "ci_high": 0.7519
+        },
+        "latency_ms": {
+          "p50": 3.06,
+          "p95": 3.33,
+          "p99": 3.33
+        }
+      }
+    },
+    "S4_hybrid_pivot_translit": {
+      "en": {
+        "recall_at_10": {
+          "mean": 0.7963,
+          "ci_low": 0.7222,
+          "ci_high": 0.8704
+        },
+        "ndcg_at_10": {
+          "mean": 0.7239,
+          "ci_low": 0.686,
+          "ci_high": 0.7605
+        },
+        "latency_ms": {
+          "p50": 0.45,
+          "p95": 0.51,
+          "p99": 0.51
+        }
+      },
+      "hi": {
+        "recall_at_10": {
+          "mean": 0.6296,
+          "ci_low": 0.4259,
+          "ci_high": 0.8333
+        },
+        "ndcg_at_10": {
+          "mean": 0.3975,
+          "ci_low": 0.2753,
+          "ci_high": 0.5302
+        },
+        "latency_ms": {
+          "p50": 0.4,
+          "p95": 0.51,
+          "p99": 0.51
+        }
+      },
+      "pa": {
+        "recall_at_10": {
+          "mean": 0.6296,
+          "ci_low": 0.4259,
+          "ci_high": 0.8333
+        },
+        "ndcg_at_10": {
+          "mean": 0.3975,
+          "ci_low": 0.2753,
+          "ci_high": 0.5302
+        },
+        "latency_ms": {
+          "p50": 0.38,
+          "p95": 0.42,
+          "p99": 0.42
+        }
+      },
+      "hi-Latn": {
+        "recall_at_10": {
+          "mean": 0.6667,
+          "ci_low": 0.6667,
+          "ci_high": 0.6667
+        },
+        "ndcg_at_10": {
+          "mean": 0.6414,
+          "ci_low": 0.6175,
+          "ci_high": 0.6699
+        },
+        "latency_ms": {
+          "p50": 0.62,
+          "p95": 0.74,
+          "p99": 0.74
+        }
+      },
+      "pa-Latn": {
+        "recall_at_10": {
+          "mean": 0.7963,
+          "ci_low": 0.7222,
+          "ci_high": 0.8704
+        },
+        "ndcg_at_10": {
+          "mean": 0.697,
+          "ci_low": 0.6484,
+          "ci_high": 0.7519
+        },
+        "latency_ms": {
+          "p50": 0.58,
+          "p95": 0.72,
+          "p99": 0.72
+        }
+      }
+    }
+  },
+  "jaccard_overlap_vs_en_s4": {
+    "hi": {
+      "mean": 0.6408,
+      "ci_low": 0.559,
+      "ci_high": 0.7318
+    },
+    "pa": {
+      "mean": 0.6408,
+      "ci_low": 0.559,
+      "ci_high": 0.7318
+    },
+    "hi-Latn": {
+      "mean": 0.4866,
+      "ci_low": 0.4479,
+      "ci_high": 0.5334
+    },
+    "pa-Latn": {
+      "mean": 0.5892,
+      "ci_low": 0.5316,
+      "ci_high": 0.6526
+    }
+  }
+}

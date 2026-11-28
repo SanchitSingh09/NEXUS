@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, X, Bell, Shield, LogOut, User, PlusCircle } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 
 export function Navbar() {
   const { user, loading, logout } = useAuth();
@@ -70,6 +71,7 @@ export function Navbar() {
         </div>
 
         <div className="hidden md:flex items-center gap-3">
+          <LanguageSwitcher />
           {!loading && user ? (
             <>
               <Link

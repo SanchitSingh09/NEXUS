@@ -1,0 +1,18 @@
+{
+  "nav.domains": "[~~ Dømäîñs ~~]",
+  "nav.problems": "[~~ Prøblëms ~~]",
+  "nav.researchers": "[~~ Rësëärchërs ~~]",
+  "nav.experts": "[~~ Expërts ~~]",
+  "nav.signin": "[~~ Sîgñ Îñ ~~]",
+  "nav.getStarted": "[~~ Gët Stärtëd ~~]",
+  "lang.label": "[~~ Läñgüägë ~~]",
+  "lang.experimentalBadge": "[~~ Expërîmëñtäl ~~]",
+  "translation.machineLabel": "[~~ Träñslätëd by mächîñë ~~]",
+  "translation.showOriginal": "[~~ Shøw örîgîñäl ~~]",
+  "translation.showTranslation": "[~~ Shøw träñslätîøñ ~~]",
+  "translation.lowConfidence": "[~~ Thîs träñslätîøñ mäy bë împlërfëct ~~]",
+  "match.whyMatched": "[~~ Why wäs Î mätchëd? ~~]",
+  "match.notEnoughEvidence": "[~~ Ñøt ëñøügh ëvîdëñcë ~~]",
+  "problem.detectedLang": "[~~ Dëtëctëd: {lang} ~~]",
+  "error.generic": "[~~ Errør ({requestId}) ~~]"
+}

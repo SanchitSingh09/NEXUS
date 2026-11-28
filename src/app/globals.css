@@ -74,3 +74,13 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Phase 11: Indic typography & bidirectional user-generated text */
+[lang="hi"],
+[lang="pa"] {
+  line-height: 1.65;
+}
+
+.bidi-plaintext {
+  unicode-bidi: plaintext;
+}

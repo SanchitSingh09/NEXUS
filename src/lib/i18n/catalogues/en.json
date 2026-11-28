@@ -1,0 +1,18 @@
+{
+  "nav.domains": "Domains",
+  "nav.problems": "Problems",
+  "nav.researchers": "Researchers",
+  "nav.experts": "Experts",
+  "nav.signin": "Sign In",
+  "nav.getStarted": "Get Started",
+  "lang.label": "Language",
+  "lang.experimentalBadge": "Experimental",
+  "translation.machineLabel": "Translated by machine",
+  "translation.showOriginal": "Show original",
+  "translation.showTranslation": "Show translation",
+  "translation.lowConfidence": "This translation may be imperfect; please check the evidence.",
+  "match.whyMatched": "Why was I matched?",
+  "match.notEnoughEvidence": "Not enough verified evidence to explain this match reliably.",
+  "problem.detectedLang": "Detected language: {lang}",
+  "error.generic": "Something went wrong (request {requestId})."
+}
