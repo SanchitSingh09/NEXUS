@@ -1197,3 +1197,113 @@ model ExplanationPair {
 
   @@map("explanation_pairs")
 }
+
+
+model GuardrailEvent {
+  id         String   @id @default(uuid())
+  requestId  String
+  endpoint   String
+  layer      String   // input | context | tool | output
+  checkName  String
+  action     String   // allow | mask | block | flag | withhold
+  severity   String   @default("low") // info | low | medium | high
+  reasonCode String
+  details    Json?    // no raw text; hashes, spans, scores only
+  userId     String?
+  createdAt  DateTime @default(now())
+
+  @@index([checkName, createdAt])
+  @@index([action])
+  @@map("guardrail_events")
+}
+
+model ModerationItem {
+  id         String    @id @default(uuid())
+  entityType String    // problem | profile | message | match | team_proposal
+  entityId   String
+  reasonCode String
+  source     String    // guardrail | user_report | admin
+  status     String    @default("open") // open | in_review | resolved | dismissed
+  assignedTo String?
+  resolution String?   // approved | edited | removed | warned | suspended
+  notes      String?
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+
+  @@index([status, createdAt])
+  @@map("moderation_queue")
+}
+
+model UserReport {
+  id          String   @id @default(uuid())
+  reporterId  String
+  entityType  String
+  entityId    String
+  category    String   // inaccurate_match | harmful_content | privacy | bias | other
+  description String
+  createdAt   DateTime @default(now())
+
+  @@index([reporterId])
+  @@map("user_reports")
+}
+
+model MatchContest {
+  id             String    @id @default(uuid())
+  matchId        String?
+  teamProposalId String?
+  userId         String
+  reasonCode     String
+  description    String
+  status         String    @default("open") // open | reviewed | upheld | overturned
+  reviewerId     String?
+  reviewerNote   String?
+  outcomeEffect  Json?
+  createdAt      DateTime  @default(now())
+  resolvedAt     DateTime?
+
+  @@index([userId])
+  @@index([status])
+  @@map("match_contests")
+}
+
+model EvalRun {
+  id              String    @id @default(uuid())
+  suite           String
+  gitCommit       String
+  configHash      String
+  datasetVersions Json
+  metrics         Json
+  startedAt       DateTime  @default(now())
+  finishedAt      DateTime?
+  status          String    @default("done")
+  notes           String?
+
+  @@index([suite, startedAt])
+  @@map("eval_runs")
+}
+
+model EvalBaseline {
+  id        String   @id @default(uuid())
+  suite     String
+  metric    String
+  value     Float
+  ciLow     Float?
+  ciHigh    Float?
+  tolerance Float    @default(0.03)
+  setAt     DateTime @default(now())
+  setBy     String   @default("system")
+
+  @@unique([suite, metric])
+  @@map("eval_baselines")
+}
+
+model PolicyVersion {
+  id            String   @id @default(uuid())
+  name          String   // acceptable_use | privacy | ai_transparency | moderation
+  version       String
+  effectiveFrom DateTime @default(now())
+  textHash      String
+
+  @@unique([name, version])
+  @@map("policy_versions")
+}
