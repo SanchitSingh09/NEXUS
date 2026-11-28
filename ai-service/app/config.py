@@ -59,6 +59,16 @@ class Settings(BaseSettings):
     MATCH_TOTAL_BUDGET_S: float = 30.0
     SCORING_CONFIG_PATH: str = "./config/scoring.yaml"
 
+    # Phase 5: Match Assistant Agent
+    AGENT_ENABLED: bool = True
+    AGENT_IMPL: str = "custom"  # custom | langchain
+    AGENT_MAX_STEPS: int = 8
+    AGENT_MAX_TOOL_CALLS: int = 12
+    AGENT_TIMEOUT_S: float = 60.0
+    AGENT_CONTEXT_TOKEN_BUDGET: int = 3000
+    TRACE_FULL: bool = False
+    AGENT_PIPELINE_VERSION: str = "v5.0"
+
     @property
     def allowed_origins_list(self) -> list[str]:
         return [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
