@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useApiQuery } from "@/hooks/useApi";
 import { useI18n } from "@/components/i18n/I18nProvider";
-import { localiseDomain } from "@/lib/i18n/domain-labels";
-import { TranslationToggle } from "@/components/i18n/TranslationToggle";
+import { localiseDomain, localiseDomainDescription } from "@/lib/i18n/domain-labels";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
 
 type Domain = {
@@ -20,7 +19,6 @@ export default function DomainsPage() {
   const { t, locale } = useI18n();
   const { data, loading, error, refetch } = useApiQuery<Domain[]>("/domains?limit=50");
   const isIndic = locale === "hi" || locale === "pa";
-  const indicLocale = locale as "hi" | "pa";
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -59,17 +57,9 @@ export default function DomainsPage() {
                     {localiseDomain(domain.slug, domain.name, t)}
                   </h2>
                   {domain.description && (
-                    <div>
-                      <p className="text-sm text-slate-300">{domain.description}</p>
-                      {isIndic && (
-                        <TranslationToggle
-                          originalText={domain.description}
-                          targetLocale={indicLocale}
-                          variant="compact"
-                          className="mt-1.5"
-                        />
-                      )}
-                    </div>
+                    <p className="text-sm text-slate-300">
+                      {localiseDomainDescription(domain.slug, domain.description, t)}
+                    </p>
                   )}
                 </GlassCard>
               </Link>

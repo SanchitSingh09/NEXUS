@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Globe2, Microscope, Briefcase, Building2, FileText } from "lucide-react";
 import { useApiQuery } from "@/hooks/useApi";
 import { useI18n } from "@/components/i18n/I18nProvider";
-import { localiseDomain, localiseUrgency } from "@/lib/i18n/domain-labels";
+import { localiseDomain, localiseDomainDescription, localiseUrgency } from "@/lib/i18n/domain-labels";
 import { TranslationToggle } from "@/components/i18n/TranslationToggle";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
 
@@ -151,17 +151,9 @@ export default function HomePage() {
                       {localiseDomain(domain.slug, domain.name, t)}
                     </h3>
                     {domain.description && (
-                      <div>
-                        <p className="text-sm text-slate-300 line-clamp-2">{domain.description}</p>
-                        {isIndic && (
-                          <TranslationToggle
-                            originalText={domain.description}
-                            targetLocale={indicLocale}
-                            variant="compact"
-                            className="mt-1.5"
-                          />
-                        )}
-                      </div>
+                      <p className="text-sm text-slate-300 line-clamp-2">
+                        {localiseDomainDescription(domain.slug, domain.description, t)}
+                      </p>
                     )}
                   </GlassCard>
                 </Link>

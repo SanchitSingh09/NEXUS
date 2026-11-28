@@ -7,6 +7,7 @@ import { useApiQuery } from "@/hooks/useApi";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
 import { TranslationToggle } from "@/components/i18n/TranslationToggle";
+import { localiseDomain } from "@/lib/i18n/domain-labels";
 import type { MessageKey } from "@/lib/i18n";
 
 type Problem = {
@@ -21,21 +22,6 @@ type Problem = {
 };
 
 type Domain = { slug: string; name: string };
-
-const DOMAIN_KEY_MAP: Record<string, MessageKey> = {
-  "clean-water-sanitation": "domain.clean-water-sanitation",
-  "sustainable-agriculture": "domain.sustainable-agriculture",
-  "public-health": "domain.public-health",
-  "renewable-energy": "domain.renewable-energy",
-  "education-access": "domain.education-access",
-  "urban-planning": "domain.urban-planning",
-  "waste-management": "domain.waste-management",
-  "digital-inclusion": "domain.digital-inclusion",
-  "biodiversity-conservation": "domain.biodiversity-conservation",
-  "food-security": "domain.food-security",
-  "climate-adaptation": "domain.climate-adaptation",
-  "gender-equality": "domain.gender-equality",
-};
 
 export default function ProblemsPage() {
   const { t, locale } = useI18n();
@@ -114,10 +100,8 @@ export default function ProblemsPage() {
     return keyMap[s] ? t(keyMap[s]) : s.replace("_", " ");
   };
 
-  const localDomainName = (slug: string, fallback: string): string => {
-    const key = DOMAIN_KEY_MAP[slug];
-    return key ? t(key) : fallback;
-  };
+  const localDomainName = (slug: string, fallback: string): string =>
+    localiseDomain(slug, fallback, t);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
