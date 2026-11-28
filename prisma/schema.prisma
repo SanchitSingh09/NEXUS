@@ -145,6 +145,7 @@ model User {
   lockedUntil        DateTime?
   avatarUrl          String?
   locale             String    @default("en")
+  feedbackOptOut     Boolean   @default(false)
   deletedAt          DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
@@ -515,23 +516,32 @@ model ShortlistItem {
 }
 
 model FeedbackEvent {
-  id              String   @id @default(uuid())
-  matchId         String
-  match           Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  id              String       @id @default(uuid())
+  matchId         String?
+  match           Match?       @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  problemId       String?
+  profileId       String?
+  profileType     ProfileType?
   userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   eventType       String
   rating          Int?
   reason          String?
   comment         String?
   rankingPosition Int?
   scoreSnapshot   Json?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  surface         String       @default("matches_tab")
+  rankerVersion   String?
+  shownInRunId    String?
+  source          String       @default("real")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   @@index([matchId])
   @@index([userId])
+  @@index([problemId, createdAt])
   @@index([eventType])
+  @@index([source])
   @@map("feedback_events")
 }
 
@@ -1093,4 +1103,97 @@ model AllocationCandidate {
 
   @@index([teamRunId, subProblemId])
   @@map("allocation_candidates")
+}
+
+
+model RankingImpression {
+  id            String   @id @default(uuid())
+  problemId     String
+  userHash      String?
+  runId         String
+  surface       String   @default("matches_tab")
+  rankerVersion String   @default("baseline_v1.0")
+  shownAt       DateTime @default(now())
+  items         Json
+  source        String   @default("real")
+
+  @@index([problemId, shownAt])
+  @@index([runId])
+  @@index([source])
+  @@map("ranking_impressions")
+}
+
+model RankerModel {
+  id                String   @id @default(uuid())
+  name              String
+  version           String
+  algorithm         String
+  status            String   @default("candidate")
+  trainedAt         DateTime @default(now())
+  trainingDatasetId String?
+  featureList       Json
+  hyperparams       Json
+  metrics           Json
+  artifactPath      String
+  checksum          String
+  createdBy         String   @default("system")
+  notes             String?
+
+  @@index([status])
+  @@map("ranker_models")
+}
+
+model TrainingDataset {
+  id                   String   @id @default(uuid())
+  createdAt            DateTime @default(now())
+  sourceMix            Json
+  nProblems            Int
+  nPairs               Int
+  timeRange            Json
+  splitSpec            Json
+  labelSchemeVersion   String
+  featureSchemaVersion String
+  checksum             String
+  path                 String
+
+  @@map("training_datasets")
+}
+
+model RankerExperiment {
+  id        String    @id @default(uuid())
+  name      String
+  type      String
+  modelA    String
+  modelB    String
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+  status    String    @default("running")
+  config    Json
+  results   Json?
+
+  @@map("ranker_experiments")
+}
+
+model SyntheticRun {
+  id               String   @id @default(uuid())
+  generatorVersion String
+  params           Json
+  seed             Int
+  createdAt        DateTime @default(now())
+  nEvents          Int
+
+  @@map("synthetic_runs")
+}
+
+model ExplanationPair {
+  id         String   @id @default(uuid())
+  matchId    String
+  chosen     Json
+  rejected   Json
+  reasonCode String?
+  raterHash  String
+  raterType  String   @default("admin")
+  createdAt  DateTime @default(now())
+
+  @@map("explanation_pairs")
 }
