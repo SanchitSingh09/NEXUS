@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import prisma from "@/lib/db";
 import { profilesRepository } from "@/lib/repositories/profiles.repository";
@@ -56,6 +57,12 @@ export const PATCH = withApiHandler(
           operation: parsed.data.discoverable === false ? "delete" : "upsert",
         },
       });
+      if (parsed.data.discoverable === false) {
+        await tx.match.updateMany({
+          where: { profileId: id, profileType: "researcher" },
+          data: { status: "expired", evidence: Prisma.DbNull, rationale: Prisma.DbNull },
+        });
+      }
       return prof;
     });
     return apiSuccess(updated, ctx.requestId);
