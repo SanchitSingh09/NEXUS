@@ -1,0 +1,62 @@
+groups:
+  - name: nexus_safety_and_slo
+    rules:
+      - alert: CanaryLeakDetected
+        expr: increase(nexus_canary_leaks_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: page
+        annotations:
+          summary: "Canary token leaked in AI output"
+          runbook: "docs/runbooks/canary-leak.md"
+          check_first: "Enable Safe Mode immediately and inspect recent guardrail_events."
+
+      - alert: UnconfirmedSideEffectDetected
+        expr: increase(nexus_unconfirmed_side_effects_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: page
+        annotations:
+          summary: "Mutating agent tool executed without confirmation"
+          runbook: "docs/runbooks/unconfirmed-side-effect.md"
+          check_first: "Enable Safe Mode and audit agent_traces for the affected run."
+
+      - alert: ConstraintViolationDetected
+        expr: increase(nexus_constraint_violations_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: page
+        annotations:
+          summary: "Team allocator violated hard capacity constraints"
+          runbook: "docs/runbooks/constraint-violation.md"
+          check_first: "Inspect team_proposals and allocator logs."
+
+      - alert: LLMCircuitBreakerOpen
+        expr: nexus_circuit_breaker_state{dependency="llm"} == 2
+        for: 2m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "LLM circuit breaker open for >2 minutes"
+          runbook: "docs/runbooks/llm-down.md"
+          check_first: "Check Ollama/LLM container health and network reachability."
+
+      - alert: HighHttpErrorRate
+        expr: sum(rate(nexus_http_requests_total{status="5xx"}[5m])) / clamp_min(sum(rate(nexus_http_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "HTTP 5xx error rate above 5% for 5 minutes"
+          runbook: "docs/runbooks/high-error-rate.md"
+          check_first: "Check ai-service and web logs by request_id."
+
+      - alert: FastSLOBudgetBurn
+        expr: sum(rate(nexus_http_requests_total{status="5xx"}[1h])) / clamp_min(sum(rate(nexus_http_requests_total[1h])), 0.001) > (14 * 0.005)
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "14x SLO error-budget burn rate over 1h"
+          runbook: "docs/slo.md"
+          check_first: "Freeze feature work and inspect failing journey."

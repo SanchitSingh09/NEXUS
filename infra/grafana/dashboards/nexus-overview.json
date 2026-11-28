@@ -1,0 +1,34 @@
+{
+  "title": "NEXUS Match — Overview & Safety",
+  "uid": "nexus-overview",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Degradation Level (0=Normal)",
+      "targets": [{"expr": "nexus_degradation_level"}]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Canary Leaks (Must be 0)",
+      "targets": [{"expr": "nexus_canary_leaks_total"}]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "HTTP Requests by Status",
+      "targets": [{"expr": "sum by (status) (rate(nexus_http_requests_total[1m]))"}]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "LLM Queue Depth & Sheds",
+      "targets": [
+        {"expr": "nexus_llm_queue_depth"},
+        {"expr": "rate(nexus_llm_load_shed_total[5m])"}
+      ]
+    }
+  ]
+}

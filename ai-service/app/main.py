@@ -10,6 +10,7 @@ from app.api.v1.analyze import router as analyze_router
 from app.api.v1.health import router as health_router
 from app.api.v1.learning import router as learning_router
 from app.api.v1.match import router as match_router
+from app.api.v1.ops import router as ops_router
 from app.api.v1.problems import router as problems_router
 from app.api.v1.safety import router as safety_router
 from app.api.v1.search import router as search_router
@@ -17,6 +18,7 @@ from app.api.v1.teams import router as teams_router
 from app.config import get_settings
 from app.core.errors import AIServiceError, ai_error_handler, unhandled_error_handler
 from app.core.logging import configure_logging, get_logger
+from app.core.observability import metrics_registry
 from app.models.loader import load_all_models
 from app.retrieval.indexer import index_manager
 
@@ -66,9 +68,14 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def request_id_middleware(request: Request, call_next):
         req_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+        trace_id = request.headers.get("X-Trace-ID") or req_id
         request.state.request_id = req_id
+        request.state.trace_id = trace_id
         response = await call_next(request)
         response.headers["X-Request-ID"] = req_id
+        response.headers["X-Trace-ID"] = trace_id
+        status_cls = f"{response.status_code // 100}xx"
+        metrics_registry.record_http(request.url.path, status_cls)
         return response
 
     app.add_exception_handler(AIServiceError, ai_error_handler)
@@ -83,6 +90,7 @@ def create_app() -> FastAPI:
     app.include_router(teams_router)
     app.include_router(learning_router)
     app.include_router(safety_router)
+    app.include_router(ops_router)
 
     return app
 
