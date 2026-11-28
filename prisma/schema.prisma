@@ -368,6 +368,9 @@ model Problem {
   matchRuns     MatchRun[]
   shortlists    Shortlist[]
   teams         Team[]
+  subProblems   SubProblem[]
+  teamRuns      TeamRun[]
+  teamProposals TeamProposal[]
   agentSessions AgentSession[]
   agentMemories AgentMemory[]
 
@@ -548,18 +551,26 @@ model Team {
 }
 
 model TeamMember {
-  id              String           @id @default(uuid())
-  teamId          String
-  team            Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  profileId       String
-  profileType     ProfileType
-  subProblemLabel String?
-  role            String?
-  status          TeamMemberStatus @default(invited)
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  id               String           @id @default(uuid())
+  teamId           String
+  team             Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  profileId        String
+  profileType      ProfileType
+  subProblemId     String?
+  subProblem       SubProblem?      @relation(fields: [subProblemId], references: [id], onDelete: SetNull)
+  subProblemLabel  String?
+  role             String?
+  hoursPerWeek     Int              @default(8)
+  startWeek        Int              @default(1)
+  endWeek          Int              @default(4)
+  assignmentReason Json?
+  proposedByRunId  String?
+  status           TeamMemberStatus @default(invited)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
 
   @@index([teamId])
+  @@index([profileId])
   @@map("team_members")
 }
 
@@ -928,4 +939,158 @@ model AgentFeedback {
 
   @@index([runId])
   @@map("agent_feedback")
+}
+
+
+enum SubProblemSource {
+  ai_suggested
+  user_defined
+}
+
+enum TeamRunStatus {
+  queued
+  running
+  awaiting_review
+  done
+  partial
+  failed
+  cancelled
+}
+
+enum TeamProposalStatus {
+  proposed
+  approved
+  rejected
+  superseded
+  needs_review
+}
+
+enum MaMessageType {
+  TaskAnnouncement
+  Bid
+  NoBid
+  Conflict
+  Counter
+  Assignment
+  Revision
+  Accept
+  Reject
+  Info
+  Error
+}
+
+model ProfileCapacity {
+  id                       String      @id @default(uuid())
+  profileId                String
+  profileType              ProfileType
+  weeklyHoursTotal         Int         @default(16)
+  weeklyHoursCommitted     Int         @default(0)
+  availableFrom            DateTime?
+  maxConcurrentAssignments Int         @default(2)
+  updatedAt                DateTime    @updatedAt
+
+  @@unique([profileId, profileType])
+  @@map("profile_capacity")
+}
+
+model SubProblem {
+  id                   String           @id @default(uuid())
+  problemId            String
+  problem              Problem          @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  label                String
+  description          String
+  requiredSkills       String[]
+  estimatedEffortWeeks Int              @default(4)
+  hoursPerWeek         Int              @default(8)
+  priority             Int              @default(1)
+  dependsOn            String[]
+  source               SubProblemSource @default(ai_suggested)
+  createdAt            DateTime         @default(now())
+
+  teamMembers TeamMember[]
+
+  @@index([problemId])
+  @@map("sub_problems")
+}
+
+model TeamRun {
+  id             String        @id @default(uuid())
+  problemId      String
+  problem        Problem       @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  requestedBy    String
+  status         TeamRunStatus @default(queued)
+  idempotencyKey String?
+  params         Json?
+  startedAt      DateTime      @default(now())
+  finishedAt     DateTime?
+  stats          Json?
+  error          String?
+
+  proposals  TeamProposal[]
+  messages   MaMessage[]
+  candidates AllocationCandidate[]
+
+  @@unique([problemId, idempotencyKey])
+  @@index([problemId, startedAt])
+  @@map("team_runs")
+}
+
+model TeamProposal {
+  id                 String             @id @default(uuid())
+  teamRunId          String
+  teamRun            TeamRun            @relation(fields: [teamRunId], references: [id], onDelete: Cascade)
+  problemId          String
+  problem            Problem            @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  version            Int                @default(1)
+  status             TeamProposalStatus @default(proposed)
+  totalScore         Float              @default(0)
+  coverage           Json
+  risks              Json
+  timeline           Json
+  members            Json
+  subProblems        Json
+  load               Json
+  summary            String?
+  allocatorUsed      String             @default("greedy_repair")
+  negotiationRounds  Int                @default(0)
+  relaxationsApplied String[]
+  weightsVersion     String             @default("v1.0")
+  pipelineVersion    String             @default("v6.0")
+  createdAt          DateTime           @default(now())
+
+  @@index([problemId, version])
+  @@map("team_proposals")
+}
+
+model MaMessage {
+  id        String        @id @default(uuid())
+  teamRunId String
+  teamRun   TeamRun       @relation(fields: [teamRunId], references: [id], onDelete: Cascade)
+  seq       Int
+  sender    String
+  receiver  String
+  type      MaMessageType
+  round     Int           @default(0)
+  payload   Json
+  createdAt DateTime      @default(now())
+
+  @@index([teamRunId, seq])
+  @@map("ma_messages")
+}
+
+model AllocationCandidate {
+  id           String      @id @default(uuid())
+  teamRunId    String
+  teamRun      TeamRun     @relation(fields: [teamRunId], references: [id], onDelete: Cascade)
+  subProblemId String
+  profileId    String
+  profileType  ProfileType
+  score        Float
+  components   Json
+  costHours    Int         @default(8)
+  selected     Boolean     @default(false)
+  rank         Int         @default(1)
+
+  @@index([teamRunId, subProblemId])
+  @@map("allocation_candidates")
 }
