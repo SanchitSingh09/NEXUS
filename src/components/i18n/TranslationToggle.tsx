@@ -83,9 +83,9 @@ export function TranslationToggle({
     <div className={`space-y-1.5 ${className}`}>
       {showTranslation && (
         <div className="rounded-lg bg-indigo-950/50 border border-indigo-500/25 px-3 py-2 text-xs">
-          {loading && !translated && (
+          {!translated && !error && (
             <span className="text-slate-400 animate-pulse">
-              {t("translation.showTranslation")}…
+              {loading ? `${t("translation.showTranslation")}…` : "…"}
             </span>
           )}
           {error && (
