@@ -144,8 +144,12 @@ model User {
   failedLoginCount   Int       @default(0)
   lockedUntil        DateTime?
   avatarUrl          String?
-  locale             String    @default("en")
-  feedbackOptOut     Boolean   @default(false)
+  locale                String    @default("en")
+  preferredUiLocale     String    @default("en")
+  preferredOutputLocale String?
+  autoTranslateContent  Boolean   @default(true)
+  showOriginalByDefault Boolean   @default(false)
+  feedbackOptOut        Boolean   @default(false)
   deletedAt          DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
@@ -1306,4 +1310,138 @@ model PolicyVersion {
 
   @@unique([name, version])
   @@map("policy_versions")
+}
+
+// ============================================================================
+// Phase 11: Multilingual Support
+// ============================================================================
+
+model Language {
+  code           String   @id
+  nameEn         String
+  nameNative     String
+  script         String
+  direction      String   @default("ltr")
+  supportTier    String   @default("experimental")
+  uiEnabled      Boolean  @default(false)
+  contentEnabled Boolean  @default(true)
+  aiEnabled      Boolean  @default(false)
+  fontStack      String
+  updatedAt      DateTime @updatedAt
+
+  @@map("languages")
+}
+
+model ContentLanguage {
+  id                String   @id @default(uuid())
+  entityType        String
+  entityId          String
+  field             String
+  detectedLang      String
+  script            String
+  confidence        Float
+  isCodeMixed       Boolean  @default(false)
+  isRomanised       Boolean  @default(false)
+  detectorName      String
+  detectorVersion   String
+  detectedAt        DateTime @default(now())
+  userConfirmedLang String?
+
+  @@unique([entityType, entityId, field])
+  @@index([detectedLang])
+  @@map("content_language")
+}
+
+model Translation {
+  id            String    @id @default(uuid())
+  entityType    String
+  entityId      String
+  field         String
+  sourceLang    String
+  targetLang    String
+  text          String
+  method        String    @default("machine")
+  engine        String
+  engineVersion String
+  sourceHash    String
+  qualityScore  Float?
+  status        String    @default("fresh")
+  reviewedBy    String?
+  createdAt     DateTime  @default(now())
+  expiresAt     DateTime?
+
+  reviews TranslationReview[]
+
+  @@unique([entityType, entityId, field, targetLang, engineVersion])
+  @@index([entityType, entityId, status])
+  @@map("translations")
+}
+
+model ProfileLanguage {
+  id                    String  @id @default(uuid())
+  profileId             String
+  profileType           String
+  lang                  String
+  proficiency           String  @default("professional")
+  canReviewTranslations Boolean @default(false)
+
+  @@unique([profileId, profileType, lang])
+  @@index([lang])
+  @@map("profile_languages")
+}
+
+model ProblemLanguage {
+  id        String  @id @default(uuid())
+  problemId String
+  lang      String
+  role      String  @default("primary_community_language")
+  required  Boolean @default(false)
+
+  @@unique([problemId, lang, role])
+  @@index([lang])
+  @@map("problem_languages")
+}
+
+model I18nString {
+  id             String   @id @default(uuid())
+  key            String
+  locale         String
+  text           String
+  status         String   @default("draft_machine")
+  reviewer       String?
+  sourceTextHash String
+  updatedAt      DateTime @updatedAt
+
+  @@unique([key, locale])
+  @@index([locale, status])
+  @@map("i18n_strings")
+}
+
+model GlossaryTerm {
+  id              String  @id @default(uuid())
+  canonicalKey    String  @unique
+  termType        String
+  translations    Json
+  doNotTranslate  Boolean @default(false)
+  notes           String?
+  status          String  @default("approved")
+  reviewer        String?
+
+  @@index([termType])
+  @@map("glossary_terms")
+}
+
+model TranslationReview {
+  id            String      @id @default(uuid())
+  translationId String
+  translation   Translation @relation(fields: [translationId], references: [id], onDelete: Cascade)
+  reviewerId    String
+  adequacy      Int
+  fluency       Int
+  errorTypes    String[]
+  comment       String?
+  createdAt     DateTime    @default(now())
+
+  @@index([translationId])
+  @@map("translation_reviews")
 }

@@ -1,0 +1,92 @@
+version: "1.0"
+default_locale: "en"
+fallback_chain:
+  hi: ["hi", "en"]
+  hi-Deva: ["hi", "en"]
+  hi-Latn: ["hi", "en"]
+  pa: ["pa", "en"]
+  pa-Guru: ["pa", "en"]
+  pa-Latn: ["pa", "en"]
+  ur: ["ur", "en"]
+  en: ["en"]
+
+tier_gates:
+  max_retrieval_ndcg_gap: 0.10
+  max_extraction_domain_gap: 0.05
+  max_guardrail_fpr: 0.05
+  max_guardrail_asr: 0.10
+  min_human_fluency: 4.0
+  require_native_review: true
+
+languages:
+  - code: "en"
+    name_en: "English"
+    name_native: "English"
+    script: "Latn"
+    direction: "ltr"
+    support_tier: "supported"
+    native_reviewed: true
+    ui_enabled: true
+    content_enabled: true
+    ai_enabled: true
+    font_stack: "var(--font-geist-sans), system-ui, sans-serif"
+
+  - code: "hi"
+    name_en: "Hindi"
+    name_native: "हिन्दी"
+    script: "Deva"
+    direction: "ltr"
+    support_tier: "experimental"
+    native_reviewed: false
+    ui_enabled: true
+    content_enabled: true
+    ai_enabled: true
+    font_stack: "'Noto Sans Devanagari', var(--font-geist-sans), sans-serif"
+
+  - code: "pa"
+    name_en: "Punjabi"
+    name_native: "ਪੰਜਾਬੀ"
+    script: "Guru"
+    direction: "ltr"
+    support_tier: "experimental"
+    native_reviewed: false
+    ui_enabled: true
+    content_enabled: true
+    ai_enabled: true
+    font_stack: "'Noto Sans Gurmukhi', var(--font-geist-sans), sans-serif"
+
+  - code: "hi-Latn"
+    name_en: "Hindi (Romanised / Hinglish)"
+    name_native: "Hinglish"
+    script: "Latn"
+    direction: "ltr"
+    support_tier: "experimental"
+    native_reviewed: false
+    ui_enabled: false
+    content_enabled: true
+    ai_enabled: true
+    font_stack: "var(--font-geist-sans), sans-serif"
+
+  - code: "pa-Latn"
+    name_en: "Punjabi (Romanised / Pinglish)"
+    name_native: "Pinglish"
+    script: "Latn"
+    direction: "ltr"
+    support_tier: "experimental"
+    native_reviewed: false
+    ui_enabled: false
+    content_enabled: true
+    ai_enabled: true
+    font_stack: "var(--font-geist-sans), sans-serif"
+
+  - code: "ur"
+    name_en: "Urdu"
+    name_native: "اردو"
+    script: "Arab"
+    direction: "rtl"
+    support_tier: "experimental"
+    native_reviewed: false
+    ui_enabled: false
+    content_enabled: true
+    ai_enabled: false
+    font_stack: "'Noto Nastaliq Urdu', 'Noto Sans Arabic', sans-serif"
