@@ -1,0 +1,56 @@
+{
+  "rows": [
+    {
+      "allocator": "greedy",
+      "mean_frac_of_ilp": 0.9976,
+      "median_frac_of_ilp": 1.0,
+      "hard_violations": 0,
+      "full_coverage_rate": 1.0,
+      "suboptimal_share": 0.1,
+      "p50_ms": 0.17,
+      "p95_ms": 0.39
+    },
+    {
+      "allocator": "hungarian",
+      "mean_frac_of_ilp": 1.0013,
+      "median_frac_of_ilp": 1.0,
+      "hard_violations": 0,
+      "full_coverage_rate": 1.0,
+      "suboptimal_share": 0.09,
+      "p50_ms": 0.24,
+      "p95_ms": 0.48
+    },
+    {
+      "allocator": "ilp",
+      "mean_frac_of_ilp": 1.0,
+      "median_frac_of_ilp": 1.0,
+      "hard_violations": 0,
+      "full_coverage_rate": 1.0,
+      "suboptimal_share": 0.0,
+      "p50_ms": 4.04,
+      "p95_ms": 7.5
+    },
+    {
+      "allocator": "greedy_repair",
+      "mean_frac_of_ilp": 1.0159,
+      "median_frac_of_ilp": 1.006,
+      "hard_violations": 0,
+      "full_coverage_rate": 1.0,
+      "suboptimal_share": 0.0,
+      "p50_ms": 2.56,
+      "p95_ms": 14.61
+    }
+  ],
+  "scaling": [
+    {
+      "pool_size": 100,
+      "greedy_repair_ms": 5.24,
+      "ilp_ms": 8.25
+    },
+    {
+      "pool_size": 500,
+      "greedy_repair_ms": 27.33,
+      "ilp_ms": 59.03
+    }
+  ]
+}

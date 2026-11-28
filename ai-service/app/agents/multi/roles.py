@@ -133,7 +133,9 @@ class ProblemAnalystAgent:
         # Validate uniqueness, non-empty skills, and acyclicity
         labels = [sp.get("label", "") for sp in raw_sps]
         if len(set(labels)) != len(labels) or any(not sp.get("required_skills") for sp in raw_sps):
-            scheduled, crit, total_w, has_cycle = [], [], 0, True
+            scheduled: list[dict[str, Any]] = []
+            crit: list[str] = []
+            total_w, has_cycle = 0, True
         else:
             scheduled, crit, total_w, has_cycle = topological_schedule(raw_sps)
 

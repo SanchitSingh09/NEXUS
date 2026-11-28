@@ -29,6 +29,10 @@ const MatchAssistantPanel = dynamic(
   () => import("@/components/assistant/MatchAssistantPanel").then((m) => m.MatchAssistantPanel),
   { ssr: false }
 );
+const TeamBuilderPanel = dynamic(
+  () => import("@/components/teams/TeamBuilderPanel").then((m) => m.TeamBuilderPanel),
+  { ssr: false }
+);
 const AI_ENABLED = process.env.NEXT_PUBLIC_AI_FEATURES_ENABLED !== "false";
 
 type ProblemDetail = {
@@ -132,6 +136,7 @@ export default function ProblemDetailPage() {
                 {(user.role === "admin" || user.id === p.submitter?.id) && (
                   <>
                     <MatchesTabPanel problemId={p.id} />
+                    <TeamBuilderPanel problemId={p.id} />
                     <MatchAssistantPanel problemId={p.id} />
                     <FindCollaboratorsPanel problemId={p.id} />
                   </>

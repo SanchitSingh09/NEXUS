@@ -12,7 +12,12 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.agents.multi.blackboard import Blackboard
-from app.agents.multi.constraints import CandidateProfile, SubProblemSpec, TeamConstraints, validate_allocation_hard_constraints
+from app.agents.multi.constraints import (
+    CandidateProfile,
+    SubProblemSpec,
+    TeamConstraints,
+    validate_allocation_hard_constraints,
+)
 from app.agents.multi.messages import MaEnvelope
 from app.agents.multi.roles import _load_candidates_into_map
 from app.agents.multi.supervisor import team_supervisor
@@ -175,7 +180,10 @@ async def swap_proposal_member(proposal_id: str, body: SwapMemberRequest) -> dic
             current_assign[body.sub_problem_id] = body.profile_id
 
             cand_map: dict[str, CandidateProfile] = {}
-            keys = [(pid, body.profile_type if pid == body.profile_id else "researcher") for pid in set(current_assign.values())]
+            keys: list[tuple[str, str]] = [
+                (str(pid), str(body.profile_type if pid == body.profile_id else "researcher"))
+                for pid in set(current_assign.values())
+            ]
             _load_candidates_into_map(keys, cand_map)
             viols = validate_allocation_hard_constraints(current_assign, sp_specs, cand_map, TeamConstraints())
             if viols:
@@ -243,7 +251,6 @@ async def approve_proposal(proposal_id: str, body: ApproveProposalRequest) -> di
                 )
                 # Queue pending confirmation action (NO invitation/notification sent automatically)
                 pa_id = str(uuid.uuid4())
-                args = {"problem_id": prop["problemId"], "profile_id": m["profile_id"], "message_text": f"You are proposed for role '{m.get('role', 'collaborator')}' ({m.get('hours_per_week', 8)}h/wk)."}
                 cur.execute(
                     """
                     INSERT INTO agent_runs (id, "sessionId", "userId", status, goal, "startedAt")

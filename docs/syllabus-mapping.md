@@ -32,3 +32,10 @@
 - **Unit II (Task planning, goal-oriented planning, agent memory & state):** Explicit `AgentPlan` stage, plan-step adherence, rolling history/observation compaction, reference resolution (`ai-service/app/agents/memory.py`).
 - **Unit V (ReAct framework, tool use, LangChain agents, memory augmentation, basic autonomous delegation):** Hand-written `CustomReActAgent` + `ToolRegistry` (15 tools), `LangChainReActAgent` comparison (`eval/agent_eval.py`), `agent_memory` vector retrieval, and confirmation-gated `pending_actions`.
 - **Practical 9:** LLM-driven ReAct-style agent with tool use and safety guardrails.
+
+
+## Phase 6 Mapping (CSE473)
+- **Unit IV (Foundations of MAS, communication/coordination, task allocation):** `Blackboard`, typed `MaEnvelope` Contract-Net protocol, Greedy / Hungarian / ILP / Greedy+Repair allocators (`ai-service/app/agents/multi/`), and `docs/multi-agent-concepts.md`.
+- **Unit V (Autonomous task delegation):** Concurrent `TalentScoutAgent` delegation per sub-problem, `CoordinatorAgent` conflict negotiation, and owner-confirmed invitations.
+- **Unit I (Agent-environment interaction):** Agents perceive shared `Blackboard` state and messages and act via typed envelopes.
+- **Practical 7:** Standalone two-agent simulation in `labs/practical7_two_agents/` (Contract-Net vs FCFS vs Random across 50 scenarios + Gantt/imbalance plots).

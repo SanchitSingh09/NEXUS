@@ -1,0 +1,50 @@
+{
+  "problems": 12,
+  "rows": [
+    {
+      "system": "S0_baseline_single_pass",
+      "skill_coverage": 0.5,
+      "subproblem_coverage": 1.0,
+      "mean_duplicates": 0.0,
+      "mean_violations": 0.0,
+      "mean_messages": 1.0,
+      "p50_coord_ms": 0.01
+    },
+    {
+      "system": "S1_uncoordinated",
+      "skill_coverage": 0.75,
+      "subproblem_coverage": 1.0,
+      "mean_duplicates": 0.67,
+      "mean_violations": 0.67,
+      "mean_messages": 2.0,
+      "p50_coord_ms": 0.01
+    },
+    {
+      "system": "S2_full_multi_agent",
+      "skill_coverage": 0.0,
+      "subproblem_coverage": 1.0,
+      "mean_duplicates": 0.0,
+      "mean_violations": 0.0,
+      "mean_messages": 6.0,
+      "p50_coord_ms": 3.71
+    },
+    {
+      "system": "S3_no_reviewer",
+      "skill_coverage": 0.0,
+      "subproblem_coverage": 1.0,
+      "mean_duplicates": 0.0,
+      "mean_violations": 0.0,
+      "mean_messages": 6.0,
+      "p50_coord_ms": 3.92
+    },
+    {
+      "system": "S4_no_negotiation",
+      "skill_coverage": 0.0,
+      "subproblem_coverage": 1.0,
+      "mean_duplicates": 0.0,
+      "mean_violations": 0.0,
+      "mean_messages": 6.0,
+      "p50_coord_ms": 3.37
+    }
+  ]
+}
