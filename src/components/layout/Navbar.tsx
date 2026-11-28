@@ -1,0 +1,212 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Menu, X, Bell, Shield, LogOut, User, PlusCircle } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
+
+export function Navbar() {
+  const { user, loading, logout } = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, []);
+
+  const navLinks = [
+    { href: "/domains", label: "Domains" },
+    { href: "/problems", label: "Problems" },
+    { href: "/researchers", label: "Researchers" },
+    { href: "/experts", label: "Experts" },
+  ];
+
+  const handleLogout = async () => {
+    await logout(false);
+    router.push("/");
+  };
+
+  return (
+    <header className="sticky top-0 z-40 glass-panel border-b border-slate-700/40">
+      <nav
+        aria-label="Primary navigation"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4"
+      >
+        <div className="flex items-center gap-6">
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white hover:text-indigo-300 transition-colors"
+          >
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white text-sm font-extrabold shadow-sm">
+              N
+            </span>
+            <span>NEXUS Match</span>
+          </Link>
+
+          <div className="hidden md:flex items-center gap-1">
+            {navLinks.map((link) => {
+              const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-indigo-600/30 text-indigo-200 border border-indigo-400/30"
+                      : "text-slate-200 hover:text-white hover:bg-slate-800/60"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="hidden md:flex items-center gap-3">
+          {!loading && user ? (
+            <>
+              <Link
+                href="/problems/new"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors"
+              >
+                <PlusCircle className="w-4 h-4" aria-hidden="true" />
+                Submit Problem
+              </Link>
+              <Link
+                href="/notifications"
+                aria-label="Notifications"
+                className="p-2 rounded-lg text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors"
+              >
+                <Bell className="w-4 h-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/dashboard"
+                className="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors"
+              >
+                Dashboard
+              </Link>
+              {user.role === "admin" && (
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium text-amber-200 bg-amber-950/60 border border-amber-500/30 hover:bg-amber-900/60 transition-colors"
+                >
+                  <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+                  Admin
+                </Link>
+              )}
+              <Link
+                href="/account-settings"
+                aria-label="Account settings"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors"
+              >
+                <User className="w-4 h-4" aria-hidden="true" />
+                <span className="max-w-[110px] truncate">{user.fullName.split(" ")[0]}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Sign out"
+                className="p-2 rounded-lg text-slate-300 hover:text-rose-300 hover:bg-slate-800/60 transition-colors"
+              >
+                <LogOut className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/auth/login"
+                className="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/auth/signup"
+                className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors"
+              >
+                Get Started
+              </Link>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="md:hidden p-2 rounded-lg text-slate-200 hover:text-white hover:bg-slate-800/60"
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-menu"
+          aria-label={mobileOpen ? "Close menu" : "Open menu"}
+          onClick={() => setMobileOpen((v) => !v)}
+        >
+          {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
+      </nav>
+
+      {mobileOpen && (
+        <div
+          id="mobile-menu"
+          className="md:hidden glass-panel-elevated border-t border-slate-700/50 px-4 py-4 space-y-2"
+        >
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70"
+            >
+              {link.label}
+            </Link>
+          ))}
+          <hr className="border-slate-700/50 my-2" />
+          {user ? (
+            <>
+              <Link href="/dashboard" className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
+                Dashboard
+              </Link>
+              <Link href="/problems/new" className="block px-3 py-2 rounded-lg text-base font-medium text-indigo-300 hover:bg-slate-800/70">
+                Submit Problem
+              </Link>
+              <Link href="/my-problems" className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
+                My Problems
+              </Link>
+              {(user.role === "researcher" || user.role === "expert") && (
+                <Link href="/profile" className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
+                  My Profile Editor
+                </Link>
+              )}
+              {user.role === "admin" && (
+                <Link href="/admin" className="block px-3 py-2 rounded-lg text-base font-medium text-amber-300 hover:bg-slate-800/70">
+                  Admin Console
+                </Link>
+              )}
+              <Link href="/account-settings" className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
+                Account Settings
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full text-left px-3 py-2 rounded-lg text-base font-medium text-rose-300 hover:bg-slate-800/70"
+              >
+                Sign Out
+              </button>
+            </>
+          ) : (
+            <div className="flex flex-col gap-2 pt-1">
+              <Link href="/auth/login" className="px-3 py-2 rounded-lg text-center font-medium text-slate-100 border border-slate-600/60">
+                Sign In
+              </Link>
+              <Link href="/auth/signup" className="px-3 py-2 rounded-lg text-center font-medium bg-indigo-600 text-white">
+                Create Account
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+    </header>
+  );
+}

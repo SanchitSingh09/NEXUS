@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NEXUS Match
 
-## Getting Started
+NEXUS Match crowdsources societal challenges from communities, hospitals, municipalities, and NGOs and connects them with vetted academic researchers and industry experts through university-industry partnerships.
 
-First, run the development server:
+## Prerequisites
+
+- **Node.js** 20+ (tested on v26.9.0)
+- **PostgreSQL** 16+ running locally or via Docker
+- **npm** 10+
+
+## Quick Setup (< 10 commands)
 
 ```bash
+# 1. Install dependencies
+npm install
+
+# 2. Copy environment configuration and edit DATABASE_URL / secrets
+cp .env.example .env
+
+# 3. Create PostgreSQL databases
+createdb nexus_match && createdb nexus_match_test
+
+# 4. Generate Prisma client & run migrations
+npx prisma generate && npm run migrate
+
+# 5. Seed realistic data (idempotent)
+npm run seed
+
+# 6. Start the development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000` in your browser. Interactive OpenAPI docs are at `http://localhost:3000/api/docs`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment Variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Required | Description | Default / Example |
+| :--- | :--- | :--- | :--- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string | `postgresql://postgres:password@localhost:5432/nexus_match` |
+| `TEST_DATABASE_URL` | For tests | PostgreSQL connection string for integration tests | `postgresql://postgres:password@localhost:5432/nexus_match_test` |
+| `JWT_ACCESS_SECRET` | Yes | Secret for signing 15m access JWTs | Generate with `openssl rand -base64 32` |
+| `JWT_REFRESH_SECRET` | Yes | Secret for refresh token operations | Generate with `openssl rand -base64 32` |
+| `JWT_ACCESS_EXPIRES_IN` | No | Access token lifetime | `15m` |
+| `JWT_REFRESH_EXPIRES_IN` | No | Refresh token lifetime | `7d` |
+| `GOOGLE_CLIENT_ID` | No | Google OAuth 2.0 Client ID (hidden when unset) | `""` |
+| `GOOGLE_CLIENT_SECRET` | No | Google OAuth 2.0 Client Secret | `""` |
+| `EMAIL_PROVIDER` | No | `console` (dev) or `smtp` (production) | `console` |
+| `SMTP_HOST` / `SMTP_PORT` | Prod | SMTP relay host and port | `smtp.gmail.com` / `587` |
+| `SMTP_USER` / `SMTP_PASS` | Prod | SMTP credentials | `""` |
+| `APP_URL` | Yes | Public base URL of the app | `http://localhost:3000` |
+| `DEV_SEED_PASSWORD` | Dev only | Shared password for seeded accounts when `APP_ENV=development` | `DevPassword@2024!` |
+| `UPLOAD_DIR` | No | Upload directory outside web root | `./uploads` |
+| `MAX_UPLOAD_SIZE_MB` | No | Max attachment upload size in MB | `10` |
+| `NEXT_PUBLIC_MAINTENANCE_MODE` | No | Show maintenance banner when `"true"` | `false` |
 
-## Learn More
+## Seeding
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+# Idempotent seed (safe to run multiple times without duplicates)
+npm run seed
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Reset all tables and reseed from scratch
+npm run seed:reset
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Default Dev Accounts
 
-## Deploy on Vercel
+Only enabled when `APP_ENV=development` (shared password: `DevPassword@2024!`):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Admin:** `admin@nexusmatch.dev`
+- **Citizen:** `citizen.ravi@example.com`
+- **Researcher:** `researcher.aditya@example.com`
+- **Industry Expert:** `expert.arvind@example.com`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Running Tests & Checks
+
+```bash
+npm run type-check   # TypeScript strict check
+npm run lint         # ESLint
+npm test             # Jest unit & DB integration tests
+npm run test:e2e     # Playwright browser smoke & responsive tests
+```
+
+## Troubleshooting
+
+- **`role "postgres" does not exist`:** On macOS Homebrew PostgreSQL, your local OS username is the default role. Set `DATABASE_URL="postgresql://$USER@localhost:5432/nexus_match"`.
+- **Unverified account cannot submit problems:** In development, visit `http://localhost:3000/auth/dev-mailbox` to click verification and password-reset links printed by the console email provider.

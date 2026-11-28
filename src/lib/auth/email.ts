@@ -1,0 +1,100 @@
+import nodemailer from "nodemailer";
+import { pushDevEmail } from "./dev-mailbox";
+
+type EmailOptions = {
+  to: string;
+  subject: string;
+  html: string;
+  text?: string;
+};
+
+async function getTransporter() {
+  if (process.env.EMAIL_PROVIDER === "console" || process.env.NODE_ENV === "development") {
+    return null;
+  }
+
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: parseInt(process.env.SMTP_PORT || "587"),
+    secure: process.env.SMTP_PORT === "465",
+    auth: {
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASS,
+    },
+  });
+}
+
+export async function sendEmail(options: EmailOptions): Promise<void> {
+  const transporter = await getTransporter();
+
+  if (!transporter) {
+    const plainText = options.text || options.html.replace(/<[^>]+>/g, "");
+    pushDevEmail({
+      to: options.to,
+      subject: options.subject,
+      html: options.html,
+      text: plainText,
+    });
+    console.log("\n========== DEV EMAIL ==========");
+    console.log(`TO: ${options.to}`);
+    console.log(`SUBJECT: ${options.subject}`);
+    console.log(plainText);
+    console.log("================================\n");
+    return;
+  }
+
+  await transporter.sendMail({
+    from: process.env.SMTP_FROM || "NEXUS Match <noreply@nexusmatch.example>",
+    ...options,
+  });
+}
+
+export function emailVerificationTemplate(name: string, verifyUrl: string): EmailOptions["html"] {
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h1 style="color: #6366f1;">Welcome to NEXUS Match</h1>
+      <p>Hi ${name},</p>
+      <p>Please verify your email address to complete your registration.</p>
+      <a href="${verifyUrl}" style="display: inline-block; padding: 12px 24px; background: #6366f1; color: white; border-radius: 8px; text-decoration: none;">
+        Verify Email
+      </a>
+      <p style="color: #6b7280; font-size: 14px;">This link expires in 24 hours. If you did not create an account, ignore this email.</p>
+      <p style="color: #6b7280; font-size: 12px;">Link: ${verifyUrl}</p>
+    </div>
+  `;
+}
+
+export function passwordResetTemplate(name: string, resetUrl: string): EmailOptions["html"] {
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h1 style="color: #6366f1;">Reset Your Password</h1>
+      <p>Hi ${name},</p>
+      <p>We received a request to reset your NEXUS Match password.</p>
+      <a href="${resetUrl}" style="display: inline-block; padding: 12px 24px; background: #6366f1; color: white; border-radius: 8px; text-decoration: none;">
+        Reset Password
+      </a>
+      <p style="color: #6b7280; font-size: 14px;">This link expires in 30 minutes. If you did not request a reset, ignore this email.</p>
+      <p style="color: #6b7280; font-size: 12px;">Link: ${resetUrl}</p>
+    </div>
+  `;
+}
+
+export async function sendVerificationEmail(to: string, name: string, token: string): Promise<void> {
+  const verifyUrl = `${process.env.APP_URL || "http://localhost:3000"}/auth/verify-email?token=${token}`;
+  await sendEmail({
+    to,
+    subject: "Verify your NEXUS Match email",
+    html: emailVerificationTemplate(name, verifyUrl),
+    text: `Verify your email: ${verifyUrl}`,
+  });
+}
+
+export async function sendPasswordResetEmail(to: string, name: string, token: string): Promise<void> {
+  const resetUrl = `${process.env.APP_URL || "http://localhost:3000"}/auth/reset-password?token=${token}`;
+  await sendEmail({
+    to,
+    subject: "Reset your NEXUS Match password",
+    html: passwordResetTemplate(name, resetUrl),
+    text: `Reset your password: ${resetUrl}`,
+  });
+}

@@ -1,0 +1,182 @@
+"use client";
+
+import React, { useState, useMemo } from "react";
+import Link from "next/link";
+import { apiClient, ApiClientError } from "@/lib/api/client";
+import { GlassCard } from "@/components/ui/GlassPrimitives";
+
+function getPasswordStrength(password: string) {
+  let score = 0;
+  if (password.length >= 10) score++;
+  if (/[A-Z]/.test(password)) score++;
+  if (/[a-z]/.test(password)) score++;
+  if (/[0-9]/.test(password)) score++;
+  if (/[^A-Za-z0-9]/.test(password)) score++;
+  return score;
+}
+
+export default function SignUpPage() {
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<"citizen" | "researcher" | "expert">("citizen");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const strength = useMemo(() => getPasswordStrength(password), [password]);
+  const strengthLabels = ["Very weak", "Weak", "Fair", "Good", "Strong", "Very strong"];
+  const strengthColors = ["bg-rose-500", "bg-rose-500", "bg-amber-500", "bg-amber-400", "bg-emerald-500", "bg-emerald-400"];
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await apiClient.post<{ message: string }>("/auth/signup", {
+        fullName,
+        email,
+        role,
+        password,
+      });
+      setSuccessMsg(res.data.message);
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        const details = err.details as { password?: string[] } | undefined;
+        setError(details?.password?.[0] || err.message);
+      } else {
+        setError("Failed to create account.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="max-w-md mx-auto px-4 py-14">
+      <GlassCard className="space-y-6">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-white">Create NEXUS Match Account</h1>
+          <p className="text-sm text-slate-300 mt-1">
+            Join as a community submitter, researcher, or industry expert
+          </p>
+        </div>
+
+        {successMsg ? (
+          <div className="space-y-4 text-center">
+            <div role="status" className="p-4 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-sm text-emerald-200">
+              {successMsg}
+            </div>
+            <div className="flex flex-col gap-2">
+              <Link href="/auth/login" className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-medium">
+                Proceed to Sign In
+              </Link>
+              {process.env.NODE_ENV === "development" && (
+                <Link href="/auth/dev-mailbox" className="text-xs text-indigo-300 hover:underline">
+                  Open Dev Mailbox to view verification link
+                </Link>
+              )}
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div role="alert" className="p-3 rounded-xl bg-rose-950/70 border border-rose-500/40 text-sm text-rose-200">
+                {error}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="signup-name" className="block text-sm font-medium text-slate-200 mb-1.5">
+                Full Name
+              </label>
+              <input
+                id="signup-name"
+                type="text"
+                required
+                minLength={2}
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
+                placeholder="Dr. Amina Okafor"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="signup-email" className="block text-sm font-medium text-slate-200 mb-1.5">
+                Email Address
+              </label>
+              <input
+                id="signup-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
+                placeholder="you@university.edu"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="signup-role" className="block text-sm font-medium text-slate-200 mb-1.5">
+                Account Role
+              </label>
+              <select
+                id="signup-role"
+                value={role}
+                onChange={(e) => setRole(e.target.value as "citizen" | "researcher" | "expert")}
+                className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
+              >
+                <option value="citizen">Citizen / Community Submitter</option>
+                <option value="researcher">Academic Researcher</option>
+                <option value="expert">Industry / Field Expert</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="signup-password" className="block text-sm font-medium text-slate-200 mb-1.5">
+                Password
+              </label>
+              <input
+                id="signup-password"
+                type="password"
+                required
+                minLength={10}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
+                aria-describedby="password-policy-hint"
+              />
+              <div className="mt-2 space-y-1">
+                <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full transition-all ${strengthColors[strength]}`}
+                    style={{ width: `${(strength / 5) * 100}%` }}
+                  />
+                </div>
+                <p id="password-policy-hint" className="text-xs text-slate-400">
+                  Strength: <span className="text-slate-200">{strengthLabels[strength]}</span> — min 10 chars, upper &amp; lowercase, number, special character.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-medium text-sm transition-colors"
+            >
+              {submitting ? "Creating account..." : "Create Account"}
+            </button>
+          </form>
+        )}
+
+        <p className="text-center text-sm text-slate-300">
+          Already have an account?{" "}
+          <Link href="/auth/login" className="text-indigo-300 hover:text-indigo-200 font-medium">
+            Sign in
+          </Link>
+        </p>
+      </GlassCard>
+    </div>
+  );
+}

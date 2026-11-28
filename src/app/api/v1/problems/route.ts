@@ -1,0 +1,107 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import { ProblemStatus, ProblemUrgency } from "@prisma/client";
+import prisma from "@/lib/db";
+import { problemsRepository } from "@/lib/repositories/problems.repository";
+import { withApiHandler, apiSuccess, apiError, requireVerified } from "@/lib/api/handler";
+
+export const runtime = "nodejs";
+
+const ALLOWED_STATUS = new Set(["draft", "submitted", "under_review", "matched", "in_progress", "resolved", "closed"]);
+const ALLOWED_URGENCY = new Set(["low", "medium", "high", "critical"]);
+
+const CreateProblemSchema = z
+  .object({
+    title: z.string().min(5, "Title must be at least 5 characters").max(200).trim(),
+    description: z.string().min(20, "Description must be at least 20 characters").max(10000).trim(),
+    domainSlug: z.string().optional(),
+    domainId: z.string().uuid().optional(),
+    subdomain: z.string().max(120).optional(),
+    geography: z.string().max(120).optional(),
+    urgency: z.enum(["low", "medium", "high", "critical"]).default("medium"),
+    stakeholders: z.array(z.string().max(100)).max(15).default([]),
+    visibility: z.enum(["public", "private"]).default("public"),
+    status: z.enum(["draft", "submitted"]).default("submitted"),
+    sdgNumbers: z.array(z.number().int().min(1).max(17)).max(17).default([]),
+  })
+  .strict();
+
+export const GET = withApiHandler(async (request: NextRequest, ctx) => {
+  const { searchParams } = new URL(request.url);
+  const domainSlug = searchParams.get("domain") ?? undefined;
+  const statusParam = searchParams.get("status");
+  const urgencyParam = searchParams.get("urgency");
+  const sdgParam = searchParams.get("sdg");
+  const search = searchParams.get("text") ?? searchParams.get("search") ?? undefined;
+  const mine = searchParams.get("mine") === "true";
+  const limit = Math.min(Math.max(parseInt(searchParams.get("limit") ?? "12"), 1), 50);
+  const cursor = searchParams.get("cursor") ?? undefined;
+
+  const status = statusParam && ALLOWED_STATUS.has(statusParam) ? (statusParam as ProblemStatus) : undefined;
+  const urgency = urgencyParam && ALLOWED_URGENCY.has(urgencyParam) ? (urgencyParam as ProblemUrgency) : undefined;
+  const sdg = sdgParam ? parseInt(sdgParam) : undefined;
+
+  const submitterId = mine && ctx.session ? ctx.session.sub : undefined;
+  const includePrivate = ctx.session?.role === "admin" || Boolean(submitterId);
+
+  const result = await problemsRepository.list({
+    domainSlug,
+    status,
+    urgency,
+    sdg: sdg && sdg >= 1 && sdg <= 17 ? sdg : undefined,
+    search,
+    submitterId,
+    includePrivate,
+    limit,
+    cursor,
+  });
+
+  return apiSuccess(result.data, ctx.requestId, 200, {
+    limit,
+    nextCursor: result.nextCursor,
+    hasMore: result.hasMore,
+    total: result.total,
+  });
+});
+
+export const POST = withApiHandler(
+  async (request: NextRequest, ctx) => {
+    const session = requireVerified(ctx.session);
+
+    const body = await request.json();
+    const parsed = CreateProblemSchema.safeParse(body);
+    if (!parsed.success) {
+      return apiError("VALIDATION_ERROR", "Invalid problem data", 400, ctx.requestId, parsed.error.flatten());
+    }
+
+    const { domainSlug, domainId: inputDomainId, ...rest } = parsed.data;
+    let domainId = inputDomainId;
+    if (!domainId && domainSlug) {
+      const domain = await prisma.domain.findUnique({ where: { slug: domainSlug } });
+      if (!domain) {
+        return apiError("VALIDATION_ERROR", "Invalid domain slug", 400, ctx.requestId);
+      }
+      domainId = domain.id;
+    }
+
+    const created = await problemsRepository.create({
+      ...rest,
+      domainId,
+      submitterId: session.sub,
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        actorId: session.sub,
+        action: "problem.create",
+        entityType: "Problem",
+        entityId: created.id,
+        ip: ctx.ip,
+        userAgent: ctx.userAgent,
+      },
+    });
+
+    return apiSuccess(created, ctx.requestId, 201);
+  },
+  { requireCsrf: true }
+);

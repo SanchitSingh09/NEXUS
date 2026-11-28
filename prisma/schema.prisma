@@ -1,0 +1,579 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── ENUMS ───────────────────────────
+
+enum UserRole {
+  citizen
+  researcher
+  expert
+  admin
+}
+
+enum UserStatus {
+  active
+  suspended
+  pending_verification
+}
+
+enum InstitutionType {
+  university
+  research_institute
+  company
+  ngo
+  government
+}
+
+enum Availability {
+  open
+  limited
+  closed
+}
+
+enum ProblemUrgency {
+  low
+  medium
+  high
+  critical
+}
+
+enum ProblemStatus {
+  draft
+  submitted
+  under_review
+  matched
+  in_progress
+  resolved
+  closed
+}
+
+enum Visibility {
+  public
+  private
+}
+
+enum MatchStatus {
+  suggested
+  accepted
+  rejected
+  expired
+}
+
+enum MatchCreatedBy {
+  system
+  admin
+  user
+}
+
+enum TeamStatus {
+  proposed
+  approved
+  active
+  completed
+}
+
+enum TeamMemberStatus {
+  invited
+  accepted
+  declined
+}
+
+enum ProjectStatus {
+  completed
+  ongoing
+}
+
+enum ProfileType {
+  researcher
+  expert
+}
+
+// ─────────────────────────── MODELS ───────────────────────────
+
+model User {
+  id                 String    @id @default(uuid())
+  email              String    @unique
+  passwordHash       String?
+  fullName           String
+  role               UserRole  @default(citizen)
+  status             UserStatus @default(pending_verification)
+  emailVerifiedAt    DateTime?
+  lastLoginAt        DateTime?
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  avatarUrl          String?
+  locale             String    @default("en")
+  deletedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  // Relations
+  researcherProfile  ResearcherProfile?
+  expertProfile      ExpertProfile?
+  problems           Problem[]
+  shortlists         Shortlist[]
+  refreshTokens      RefreshToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+  messages           Message[]
+  notifications      Notification[]
+  feedbackEvents     FeedbackEvent[]
+  auditLogs          AiRequest[]
+
+  @@index([email])
+  @@index([role])
+  @@index([status])
+  @@map("users")
+}
+
+model Institution {
+  id          String          @id @default(uuid())
+  name        String
+  type        InstitutionType
+  country     String
+  city        String
+  website     String?
+  logoUrl     String?
+  description String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  researcherProfiles ResearcherProfile[]
+  expertProfiles     ExpertProfile[]
+
+  @@index([name])
+  @@index([type])
+  @@map("institutions")
+}
+
+model ResearcherProfile {
+  id                   String       @id @default(uuid())
+  userId               String       @unique
+  user                 User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institutionId        String?
+  institution          Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  title                String?
+  department           String?
+  bio                  String?
+  researchAreas        String[]
+  hIndex               Int?
+  availability         Availability @default(open)
+  weeklyHoursCapacity  Int          @default(10)
+  languages            String[]
+  orcid                String?
+  links                Json?
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  publications   Publication[]
+
+  @@index([userId])
+  @@index([institutionId])
+  @@index([availability])
+  @@map("researcher_profiles")
+}
+
+model ExpertProfile {
+  id                  String       @id @default(uuid())
+  userId              String       @unique
+  user                User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institutionId       String?
+  institution         Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  jobTitle            String?
+  yearsExperience     Int?
+  bio                 String?
+  industrySector      String?
+  availability        Availability @default(open)
+  weeklyHoursCapacity Int          @default(10)
+  engagementTypes     String[]
+  languages           String[]
+  links               Json?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  @@index([userId])
+  @@index([institutionId])
+  @@index([availability])
+  @@map("expert_profiles")
+}
+
+model Skill {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  category  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  profileSkills ProfileSkill[]
+
+  @@index([category])
+  @@map("skills")
+}
+
+model ProfileSkill {
+  id          String      @id @default(uuid())
+  profileId   String
+  profileType ProfileType
+  skillId     String
+  skill       Skill       @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  level       Int
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([profileId, profileType, skillId])
+  @@index([skillId])
+  @@index([profileId, profileType])
+  @@index([profileType])
+  @@map("profile_skills")
+}
+
+model Publication {
+  id                  String            @id @default(uuid())
+  researcherProfileId String
+  researcherProfile   ResearcherProfile @relation(fields: [researcherProfileId], references: [id], onDelete: Cascade)
+  title               String
+  abstract            String
+  year                Int
+  venue               String?
+  url                 String?
+  doi                 String?
+  keywords            String[]
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([researcherProfileId])
+  @@index([year])
+  @@map("publications")
+}
+
+model Project {
+  id             String        @id @default(uuid())
+  ownerProfileId String
+  ownerType      ProfileType
+  title          String
+  summary        String
+  outcome        String?
+  year           Int
+  domain         String?
+  status         ProjectStatus @default(completed)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([ownerProfileId])
+  @@index([domain])
+  @@index([year])
+  @@map("projects")
+}
+
+model Domain {
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  name        String
+  description String?
+  icon        String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  problems Problem[]
+
+  @@index([slug])
+  @@map("domains")
+}
+
+model Sdg {
+  number    Int      @id
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  problemSdgs ProblemSdg[]
+
+  @@map("sdgs")
+}
+
+model Problem {
+  id            String         @id @default(uuid())
+  submitterId   String
+  submitter     User           @relation(fields: [submitterId], references: [id], onDelete: Restrict)
+  title         String
+  description   String
+  domainId      String?
+  domain        Domain?        @relation(fields: [domainId], references: [id], onDelete: SetNull)
+  subdomain     String?
+  geography     String?
+  urgency       ProblemUrgency @default(medium)
+  stakeholders  String[]
+  status        ProblemStatus  @default(draft)
+  visibility    Visibility     @default(public)
+  structured    Json?
+  attachments   Json?
+  evaluationSet Boolean        @default(false)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  sdgs          ProblemSdg[]
+  matches       Match[]
+  shortlists    Shortlist[]
+  teams         Team[]
+
+  @@index([submitterId])
+  @@index([domainId])
+  @@index([status])
+  @@index([urgency])
+  @@index([visibility])
+  @@map("problems")
+}
+
+model ProblemSdg {
+  problemId String
+  problem   Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  sdgNumber Int
+  sdg       Sdg     @relation(fields: [sdgNumber], references: [number], onDelete: Cascade)
+
+  @@id([problemId, sdgNumber])
+  @@map("problem_sdgs")
+}
+
+model Match {
+  id             String         @id @default(uuid())
+  problemId      String
+  problem        Problem        @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  profileId      String
+  profileType    ProfileType
+  score          Float          @default(0)
+  scoreBreakdown Json?
+  rationale      String?
+  evidence       Json?
+  status         MatchStatus    @default(suggested)
+  createdBy      MatchCreatedBy @default(system)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  feedbackEvents FeedbackEvent[]
+
+  @@index([problemId])
+  @@index([profileId])
+  @@index([status])
+  @@map("matches")
+}
+
+model Shortlist {
+  id        String   @id @default(uuid())
+  problemId String
+  problem   Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  createdBy String
+  creator   User     @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items ShortlistItem[]
+
+  @@index([problemId])
+  @@index([createdBy])
+  @@map("shortlists")
+}
+
+model ShortlistItem {
+  id          String      @id @default(uuid())
+  shortlistId String
+  shortlist   Shortlist   @relation(fields: [shortlistId], references: [id], onDelete: Cascade)
+  profileId   String
+  profileType ProfileType
+  note        String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([shortlistId])
+  @@map("shortlist_items")
+}
+
+model FeedbackEvent {
+  id              String   @id @default(uuid())
+  matchId         String
+  match           Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventType       String
+  rating          Int?
+  reason          String?
+  comment         String?
+  rankingPosition Int?
+  scoreSnapshot   Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([matchId])
+  @@index([userId])
+  @@index([eventType])
+  @@map("feedback_events")
+}
+
+model Team {
+  id        String     @id @default(uuid())
+  problemId String
+  problem   Problem    @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  name      String
+  status    TeamStatus @default(proposed)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  members TeamMember[]
+
+  @@index([problemId])
+  @@map("teams")
+}
+
+model TeamMember {
+  id              String           @id @default(uuid())
+  teamId          String
+  team            Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  profileId       String
+  profileType     ProfileType
+  subProblemLabel String?
+  role            String?
+  status          TeamMemberStatus @default(invited)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([teamId])
+  @@map("team_members")
+}
+
+model Conversation {
+  id             String   @id @default(uuid())
+  participantIds String[]
+  subject        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  messages Message[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  body           String
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([conversationId])
+  @@index([senderId])
+  @@map("messages")
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  payload   Json
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([readAt])
+  @@map("notifications")
+}
+
+model AiRequest {
+  id             String   @id @default(uuid())
+  endpoint       String
+  model          String
+  promptVersion  String?
+  latencyMs      Int?
+  tokensIn       Int?
+  tokensOut      Int?
+  status         String
+  error          String?
+  guardrailFlags Json?
+  userId         String?
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId])
+  @@index([endpoint])
+  @@map("ai_requests")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  action     String
+  entityType String?
+  entityId   String?
+  meta       Json?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([actorId])
+  @@index([action])
+  @@index([entityType])
+  @@map("audit_log")
+}
+
+model RefreshToken {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  replacedBy  String?
+  userAgent   String?
+  ip          String?
+  family      String    @default(uuid())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([family])
+  @@map("refresh_tokens")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}

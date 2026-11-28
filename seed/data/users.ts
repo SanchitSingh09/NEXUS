@@ -1,0 +1,92 @@
+export type UserSeed = {
+  email: string;
+  fullName: string;
+  role: 'researcher' | 'expert' | 'citizen' | 'admin';
+  locale?: string;
+};
+
+export const users: UserSeed[] = [
+  // Admin
+  { email: "admin@nexusmatch.dev", fullName: "Priya Krishnamurthy", role: "admin", locale: "en" },
+
+  // Citizens
+  { email: "citizen.ravi@example.com", fullName: "Ravi Shankar Gupta", role: "citizen", locale: "hi" },
+  { email: "citizen.amara@example.com", fullName: "Amara Osei", role: "citizen", locale: "en" },
+  { email: "citizen.elena@example.com", fullName: "Elena Vasquez", role: "citizen", locale: "es" },
+  { email: "citizen.james@example.com", fullName: "James Muthoni Kamau", role: "citizen", locale: "en" },
+  { email: "citizen.liu@example.com", fullName: "Liu Wei", role: "citizen", locale: "zh" },
+
+  // Researchers (40)
+  { email: "researcher.aditya@example.com", fullName: "Aditya Kumar Sharma", role: "researcher", locale: "en" },
+  { email: "researcher.ngozi@example.com", fullName: "Ngozi Adeyemi", role: "researcher", locale: "en" },
+  { email: "researcher.sofia@example.com", fullName: "Sofia Mendez-Ramos", role: "researcher", locale: "es" },
+  { email: "researcher.chen@example.com", fullName: "Chen Jing", role: "researcher", locale: "en" },
+  { email: "researcher.amani@example.com", fullName: "Amani Odhiambo", role: "researcher", locale: "en" },
+  { email: "researcher.fatima@example.com", fullName: "Fatima Al-Hassan", role: "researcher", locale: "ar" },
+  { email: "researcher.bjorn@example.com", fullName: "Björn Lindqvist", role: "researcher", locale: "en" },
+  { email: "researcher.kavya@example.com", fullName: "Kavya Nair", role: "researcher", locale: "en" },
+  { email: "researcher.carlos@example.com", fullName: "Carlos Eduardo Pereira", role: "researcher", locale: "pt" },
+  { email: "researcher.yuki@example.com", fullName: "Yuki Tanaka", role: "researcher", locale: "en" },
+  { email: "researcher.amara@example.com", fullName: "Amara Diallo", role: "researcher", locale: "fr" },
+  { email: "researcher.pita@example.com", fullName: "Pita Havili", role: "researcher", locale: "en" },
+  { email: "researcher.ananya@example.com", fullName: "Ananya Ghosh", role: "researcher", locale: "en" },
+  { email: "researcher.kwame@example.com", fullName: "Kwame Asante", role: "researcher", locale: "en" },
+  { email: "researcher.maria@example.com", fullName: "Maria Elena Cienfuegos", role: "researcher", locale: "es" },
+  { email: "researcher.ibrahim@example.com", fullName: "Ibrahim Al-Farsi", role: "researcher", locale: "ar" },
+  { email: "researcher.preethi@example.com", fullName: "Preethi Sundaram", role: "researcher", locale: "en" },
+  { email: "researcher.tomasz@example.com", fullName: "Tomasz Wiśniewski", role: "researcher", locale: "en" },
+  { email: "researcher.grace@example.com", fullName: "Grace Acheampong", role: "researcher", locale: "en" },
+  { email: "researcher.dev@example.com", fullName: "Dev Rajan Pillai", role: "researcher", locale: "en" },
+  { email: "researcher.ximena@example.com", fullName: "Ximena Torres Villalobos", role: "researcher", locale: "es" },
+  { email: "researcher.ali@example.com", fullName: "Ali Hassan Musa", role: "researcher", locale: "en" },
+  { email: "researcher.seo@example.com", fullName: "Seo Yeon Park", role: "researcher", locale: "en" },
+  { email: "researcher.benedict@example.com", fullName: "Benedict Okafor", role: "researcher", locale: "en" },
+  { email: "researcher.maya@example.com", fullName: "Maya Patel", role: "researcher", locale: "en" },
+  { email: "researcher.rafael@example.com", fullName: "Rafael Montoya Herrera", role: "researcher", locale: "es" },
+  { email: "researcher.akosua@example.com", fullName: "Akosua Mensah", role: "researcher", locale: "en" },
+  { email: "researcher.leila@example.com", fullName: "Leila Mousavi", role: "researcher", locale: "fa" },
+  { email: "researcher.finn@example.com", fullName: "Finn Eriksen", role: "researcher", locale: "en" },
+  { email: "researcher.sunita@example.com", fullName: "Sunita Devi Sharma", role: "researcher", locale: "en" },
+  { email: "researcher.olivier@example.com", fullName: "Olivier Bertrand", role: "researcher", locale: "fr" },
+  { email: "researcher.chioma@example.com", fullName: "Chioma Eze", role: "researcher", locale: "en" },
+  { email: "researcher.rajan@example.com", fullName: "Rajan Krishnaswamy", role: "researcher", locale: "en" },
+  { email: "researcher.valentina@example.com", fullName: "Valentina Russo", role: "researcher", locale: "it" },
+  { email: "researcher.hassan@example.com", fullName: "Hassan Mukhtar Jama", role: "researcher", locale: "en" },
+  { email: "researcher.sarah@example.com", fullName: "Sarah Okonkwo", role: "researcher", locale: "en" },
+  { email: "researcher.prakash@example.com", fullName: "Prakash Venkataraman", role: "researcher", locale: "en" },
+  { email: "researcher.layla@example.com", fullName: "Layla Benali", role: "researcher", locale: "ar" },
+  { email: "researcher.jomo@example.com", fullName: "Jomo Mwangi", role: "researcher", locale: "en" },
+  { email: "researcher.diana@example.com", fullName: "Diana Odhiambo Achieng", role: "researcher", locale: "en" },
+
+  // Experts (30)
+  { email: "expert.arvind@example.com", fullName: "Arvind Subramaniam", role: "expert", locale: "en" },
+  { email: "expert.chidinma@example.com", fullName: "Chidinma Obi", role: "expert", locale: "en" },
+  { email: "expert.pedro@example.com", fullName: "Pedro Alves Costa", role: "expert", locale: "pt" },
+  { email: "expert.yemi@example.com", fullName: "Yemi Abiodun", role: "expert", locale: "en" },
+  { email: "expert.anita@example.com", fullName: "Anita Kapoor", role: "expert", locale: "en" },
+  { email: "expert.michael@example.com", fullName: "Michael Adjei", role: "expert", locale: "en" },
+  { email: "expert.simone@example.com", fullName: "Simone Ferreira Santos", role: "expert", locale: "pt" },
+  { email: "expert.raj@example.com", fullName: "Raj Kumar Mehta", role: "expert", locale: "en" },
+  { email: "expert.fatou@example.com", fullName: "Fatou Diakité", role: "expert", locale: "fr" },
+  { email: "expert.soren@example.com", fullName: "Søren Christensen", role: "expert", locale: "en" },
+  { email: "expert.akila@example.com", fullName: "Akila Perera", role: "expert", locale: "en" },
+  { email: "expert.kofi@example.com", fullName: "Kofi Sarkodie", role: "expert", locale: "en" },
+  { email: "expert.nkechi@example.com", fullName: "Nkechi Oduya", role: "expert", locale: "en" },
+  { email: "expert.sergio@example.com", fullName: "Sergio Dominguez Reyes", role: "expert", locale: "es" },
+  { email: "expert.meera@example.com", fullName: "Meera Pillai", role: "expert", locale: "en" },
+  { email: "expert.felix@example.com", fullName: "Felix Osei-Bonsu", role: "expert", locale: "en" },
+  { email: "expert.sunaina@example.com", fullName: "Sunaina Chaudhary", role: "expert", locale: "en" },
+  { email: "expert.davi@example.com", fullName: "Davi Figueiredo", role: "expert", locale: "pt" },
+  { email: "expert.amaka@example.com", fullName: "Amaka Nwosu", role: "expert", locale: "en" },
+  { email: "expert.martin@example.com", fullName: "Martin Kamphuis", role: "expert", locale: "en" },
+  { email: "expert.asel@example.com", fullName: "Asel Nurlanovna", role: "expert", locale: "en" },
+  { email: "expert.chibuike@example.com", fullName: "Chibuike Onyeka", role: "expert", locale: "en" },
+  { email: "expert.camila@example.com", fullName: "Camila Riquelme Vidal", role: "expert", locale: "es" },
+  { email: "expert.roshani@example.com", fullName: "Roshani Sharma", role: "expert", locale: "en" },
+  { email: "expert.kwabena@example.com", fullName: "Kwabena Asumadu", role: "expert", locale: "en" },
+  { email: "expert.indu@example.com", fullName: "Indu Raghunathan", role: "expert", locale: "en" },
+  { email: "expert.ernst@example.com", fullName: "Ernst van der Berg", role: "expert", locale: "en" },
+  { email: "expert.ngozi@example.com", fullName: "Ngozi Nnamdi", role: "expert", locale: "en" },
+  { email: "expert.supriya@example.com", fullName: "Supriya Kulkarni", role: "expert", locale: "en" },
+  { email: "expert.addo@example.com", fullName: "Addo Boateng", role: "expert", locale: "en" }
+];

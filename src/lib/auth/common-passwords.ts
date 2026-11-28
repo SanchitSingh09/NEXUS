@@ -1,0 +1,23 @@
+export const COMMON_PASSWORDS = new Set([
+  "password", "password1", "password123", "password1234", "password12345",
+  "123456789", "1234567890", "qwerty123", "qwertyuiop", "letmein123",
+  "welcome123", "monkey123", "dragon123", "master123", "admin1234",
+  "login12345", "sunshine1", "princess1", "football1", "baseball1",
+  "soccer123", "hockey123", "batman123", "superman1", "trustno1",
+  "iloveyou1", "sunshine2", "whatever1", "freedom12", "shadow123",
+  "mustang12", "michael12", "jessica12", "daniel123", "george123",
+  "charlie12", "andrew123", "thomas123", "joshua123", "jordan123",
+  "hunter123", "hunter1", "ranger123", "muffin123", "cookie123",
+  "cheese123", "banana123", "monkey456", "dragon456", "matrix123",
+  "robert123", "william12", "james1234", "joseph123", "richard12",
+  "nicholas1", "computer1", "internet1", "keyboard1", "computer1",
+  "12345678a", "abc123456", "pass12345", "pass1234", "mypassword",
+  "test12345", "user12345", "login1234", "access123", "admin1234",
+  "root12345", "super1234", "secret123", "private12", "secure123",
+  "hello12345", "world12345", "nexus12345", "india12345", "india@123",
+  "pakistan@1", "africa@123", "london@123", "paris@1234", "dubai@1234",
+  "india@1234", "nexus@1234", "nexus@123!", "nexus@2024", "nexus@2025",
+  "pass@12345", "pass@1234", "pass@12356", "1234qwert", "qwert1234",
+  "asdf12345", "zxcv12345", "1qaz2wsx3", "1qazxsw2!", "0987654321",
+  "password@1", "password@2", "password@3", "password@4", "password@5"
+]);

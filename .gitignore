@@ -6,7 +6,6 @@
 .pnp.*
 .yarn/*
 !.yarn/patches
-!.yarn/plugins
 !.yarn/releases
 !.yarn/versions
 
@@ -28,10 +27,13 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-.pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files — keep .env.example in git, ignore all others
+.env
+.env*.local
+.env.development
+.env.test
+.env.production
 
 # vercel
 .vercel
@@ -39,3 +41,22 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# prisma
+prisma/migrations/**/migration_lock.toml
+
+# uploads (user-generated content)
+uploads/
+
+# sqlite (dev fallback)
+*.db
+*.sqlite
+
+# editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
