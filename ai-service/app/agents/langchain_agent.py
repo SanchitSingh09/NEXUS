@@ -13,7 +13,15 @@ from langchain_core.tools import StructuredTool
 from pydantic import PrivateAttr
 
 from app.agents.memory import compact_observations, resolve_references, retrieve_user_memories
-from app.agents.prompts import SYSTEM_PROMPT_V1, AgentPlan, AgentStepOutput, AskUserAction, FinalAction, ToolAction
+from app.agents.prompts import (
+    SYSTEM_PROMPT_V1,
+    AgentPlan,
+    AgentStepOutput,
+    AskUserAction,
+    FinalAction,
+    PlanStep,
+    ToolAction,
+)
 from app.agents.react_agent import (
     AgentInterface,
     AgentRunConfig,
@@ -121,7 +129,7 @@ class LangChainReActAgent(AgentInterface):
 
         plan = AgentPlan(
             goal=resolved_msg[:180],
-            steps=[{"id": "s1", "description": "LangChain ReAct execution", "expected_tools": []}],
+            steps=[PlanStep(id="s1", description="LangChain ReAct execution", expected_tools=[])],
         )
         _record_step(cfg.run_id, 0, "plan", plan.model_dump(), persist=cfg.persist_db)
         yield {"event": "plan", "data": plan.model_dump()}

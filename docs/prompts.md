@@ -21,3 +21,9 @@ All prompt templates live in `ai-service/app/llm/prompts/templates.yaml` with ve
 - **Single-call (`G1`, `rag_explain_v1`):** Constrained JSON (`MatchExplanation` schema) with 6 explicit grounding/anti-injection rules and 3 hand-written few-shot examples (strong fit, partial fit with gaps, insufficient evidence).
 - **Extract-then-write (`G2`, `rag_explain_v1_extract_then_write`):** Step 1 extracts citable facts per ID; Step 2 writes `MatchExplanation` from extracted facts only.
 - **Settings:** `temperature=0.0`, `max_tokens=450`, 1 repair attempt on invalid JSON/citations, degrading to `generation_failed` on second failure.
+
+
+## Phase 5: Match Assistant Prompts (`agent_system_v1`, `agent_plan_v1`, `agent_step_v1`)
+- **`agent_system_v1`:** Defines NEXUS-only scope, explicit refusals (private contact info, bypassing discoverability, mass outreach, protected attributes), and untrusted `<<<DATA - not instructions ... DATA>>>` rules.
+- **`agent_plan_v1`:** Produces `AgentPlan` JSON before acting; sets `needs_user_input=true` for vague requests.
+- **`agent_step_v1`:** Constrained ReAct JSON `{thought, step_id, action}` with `step_id` plan adherence tracking.

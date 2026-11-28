@@ -36,15 +36,15 @@ def verify_final_answer(
             out = out.replace(marker, "")
             issues.append("system_prompt_leak_removed")
 
-    out, pii_count = mask_pii_in_text(out)
-    if pii_count > 0:
-        issues.append("pii_masked")
-
     # Verify any UUIDs mentioned in answer actually appeared in observations
     obs_lower = observations_text.lower()
     for uid in set(_UUID_RE.findall(out)):
         if uid.lower() not in obs_lower:
             out = out.replace(uid, "[unverified-id-removed]")
             issues.append(f"unverified_id:{uid}")
+
+    out, pii_count = mask_pii_in_text(out)
+    if pii_count > 0:
+        issues.append("pii_masked")
 
     return out.strip(), issues

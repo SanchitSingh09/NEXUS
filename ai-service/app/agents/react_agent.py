@@ -18,6 +18,7 @@ from app.agents.prompts import (
     AgentStepOutput,
     AskUserAction,
     FinalAction,
+    PlanStep,
     ToolAction,
     build_plan_messages,
     build_step_messages,
@@ -305,7 +306,7 @@ class CustomReActAgent(AgentInterface):
         except Exception:
             plan = AgentPlan(
                 goal=resolved_msg[:180],
-                steps=[{"id": "s1", "description": "Address user request with available tools", "expected_tools": []}],
+                steps=[PlanStep(id="s1", description="Address user request with available tools", expected_tools=[])],
             )
 
         _record_step(cfg.run_id, 0, "plan", plan.model_dump(), persist=cfg.persist_db)

@@ -8,8 +8,7 @@ from pydantic import Field
 
 from app.agents.tools.base import BaseTool, StrictToolInput, ToolContext, ToolResult, truncate_summary
 from app.config import get_settings
-from app.rag.evidence import build_evidence_pack
-from app.rag.pipeline import _build_problem_structure, _fetch_problem_row, _fetch_profile_details, match_run_manager
+from app.rag.pipeline import _build_problem_structure, _fetch_profile_details, match_run_manager
 from app.retrieval.db_loader import get_pg_conn
 from app.retrieval.documents import mask_pii_in_text
 from app.retrieval.fusion import aggregate_profiles, build_problem_queries, rrf_fuse

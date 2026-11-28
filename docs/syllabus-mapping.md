@@ -25,3 +25,10 @@
 - **Unit II (Structured prompting & function calling):** `rag_explain_v1` constrained JSON output (`MatchExplanation` with typed `Claim` citations and `insufficient_evidence` abstention).
 - **Unit VI preview (Hallucination detection):** 4-stage claim-level verifier (`structural`, `lexical anchor`, `semantic support`, `NLI entailment`) evaluated on the 120-claim `grounding_eval.jsonl` set (`ai-service/app/verification/grounding.py`).
 - **Practical 8:** End-to-end RAG matching pipeline combining FAISS vector database, cross-encoder reranker, and grounded LLM explanations.
+
+
+## Phase 5 Mapping (CSE473)
+- **Unit I (Intelligent agents, perception-action cycle, environment interaction):** Documented in `docs/agent-types.md` and implemented in `ai-service/app/agents/react_agent.py`.
+- **Unit II (Task planning, goal-oriented planning, agent memory & state):** Explicit `AgentPlan` stage, plan-step adherence, rolling history/observation compaction, reference resolution (`ai-service/app/agents/memory.py`).
+- **Unit V (ReAct framework, tool use, LangChain agents, memory augmentation, basic autonomous delegation):** Hand-written `CustomReActAgent` + `ToolRegistry` (15 tools), `LangChainReActAgent` comparison (`eval/agent_eval.py`), `agent_memory` vector retrieval, and confirmation-gated `pending_actions`.
+- **Practical 9:** LLM-driven ReAct-style agent with tool use and safety guardrails.

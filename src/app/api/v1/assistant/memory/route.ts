@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import prisma from "@/lib/db";
-import { withApiHandler, apiSuccess, apiError, requireRole } from "@/lib/api/handler";
+import { withApiHandler, apiSuccess, requireRole } from "@/lib/api/handler";
 import { callAssistantAi } from "@/lib/ai/assistant-proxy";
 
 export const runtime = "nodejs";
