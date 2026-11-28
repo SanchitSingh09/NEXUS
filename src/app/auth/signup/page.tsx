@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import { GlassCard } from "@/components/ui/GlassPrimitives";
 
@@ -20,13 +21,14 @@ export default function SignUpPage() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"citizen" | "researcher" | "expert">("citizen");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const strength = useMemo(() => getPasswordStrength(password), [password]);
-  const strengthLabels = ["Very weak", "Weak", "Fair", "Good", "Strong", "Very strong"];
-  const strengthColors = ["bg-rose-500", "bg-rose-500", "bg-amber-500", "bg-amber-400", "bg-emerald-500", "bg-emerald-400"];
+  const strengthLabels = ["Very weak", "Weak", "Fair", "Needs 1 more rule", "Almost there (check all 5 rules)", "Valid & Strong"];
+  const strengthColors = ["bg-rose-500", "bg-rose-500", "bg-amber-500", "bg-amber-400", "bg-amber-400", "bg-emerald-500"];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,8 +44,16 @@ export default function SignUpPage() {
       setSuccessMsg(res.data.message);
     } catch (err) {
       if (err instanceof ApiClientError) {
-        const details = err.details as { password?: string[] } | undefined;
-        setError(details?.password?.[0] || err.message);
+        const details = err.details as
+          | {
+              password?: string[];
+              fieldErrors?: Record<string, string[] | undefined>;
+            }
+          | undefined;
+        const firstFieldErr = details?.fieldErrors
+          ? Object.values(details.fieldErrors).flat().find(Boolean)
+          : undefined;
+        setError(details?.password?.[0] || firstFieldErr || err.message);
       } else {
         setError("Failed to create account.");
       }
@@ -137,16 +147,26 @@ export default function SignUpPage() {
               <label htmlFor="signup-password" className="block text-sm font-medium text-slate-200 mb-1.5">
                 Password
               </label>
-              <input
-                id="signup-password"
-                type="password"
-                required
-                minLength={10}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
-                aria-describedby="password-policy-hint"
-              />
+              <div className="relative">
+                <input
+                  id="signup-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={10}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="glass-input w-full px-3.5 py-2.5 pr-10 rounded-xl text-sm"
+                  aria-describedby="password-policy-hint"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-200"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
               <div className="mt-2 space-y-1">
                 <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
                   <div
