@@ -11,6 +11,7 @@ from app.api.v1.health import router as health_router
 from app.api.v1.match import router as match_router
 from app.api.v1.problems import router as problems_router
 from app.api.v1.search import router as search_router
+from app.api.v1.teams import router as teams_router
 from app.config import get_settings
 from app.core.errors import AIServiceError, ai_error_handler, unhandled_error_handler
 from app.core.logging import configure_logging, get_logger
@@ -77,6 +78,7 @@ def create_app() -> FastAPI:
     app.include_router(search_router)
     app.include_router(match_router)
     app.include_router(agent_router)
+    app.include_router(teams_router)
 
     return app
 
