@@ -30,11 +30,13 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
-      <h1 className="text-3xl font-bold text-white flex items-center gap-2">
-        <Bell className="w-7 h-7 text-indigo-300" aria-hidden="true" />
-        {t("dash.notifications")}
-      </h1>
+    <div className="space-y-6">
+      <div className="flex items-center gap-2.5">
+        <Bell className="w-6 h-6 text-indigo-400" aria-hidden="true" />
+        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          {t("dash.notifications")}
+        </h1>
+      </div>
 
       <StateView
         loading={loading}

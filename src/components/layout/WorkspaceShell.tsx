@@ -38,6 +38,31 @@ type SearchHit = {
 
 type NotificationItem = { id: string; readAt?: string | null };
 
+function getPageTitle(pathname: string): string {
+  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return "Dashboard";
+  if (pathname === "/problems/new") return "Submit a Challenge";
+  if (pathname.startsWith("/problems/")) return "Challenge Details";
+  if (pathname === "/problems" || pathname.startsWith("/domains")) return "Explore Challenges";
+  if (pathname.startsWith("/my-problems")) return "My Challenges";
+  if (pathname.startsWith("/researchers")) return "Researchers";
+  if (pathname.startsWith("/experts")) return "Industry & Experts";
+  if (pathname.startsWith("/assistant")) return "Match Assistant";
+  if (pathname.startsWith("/notifications")) return "Notifications";
+  if (pathname.startsWith("/profile")) return "My Profile";
+  if (pathname.startsWith("/account-settings")) return "Settings";
+  if (pathname.startsWith("/ai-transparency")) return "Help & Transparency";
+  if (pathname.startsWith("/admin")) return "Admin Console";
+  if (pathname.startsWith("/status")) return "System Status";
+  return "NEXUS Match";
+}
+
+function isNavItemActive(pathname: string, href: string): boolean {
+  if (pathname === href) return true;
+  if (href === "/problems" && pathname.startsWith("/domains")) return true;
+  if (href !== "/dashboard" && pathname.startsWith(`${href}/`)) return true;
+  return false;
+}
+
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const pathname = usePathname();
@@ -212,7 +237,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             )}
             {primaryNav.map((item) => {
               const Icon = item.icon;
-              const active = pathname === item.href;
+              const active = isNavItemActive(pathname, item.href);
               return (
                 <Link
                   key={item.href}
@@ -246,7 +271,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             )}
             {secondaryNav.map((item) => {
               const Icon = item.icon;
-              const active = pathname === item.href;
+              const active = isNavItemActive(pathname, item.href);
               return (
                 <Link
                   key={item.href}
@@ -292,7 +317,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-            <span className="text-sm font-semibold text-white truncate">Dashboard</span>
+            <span className="text-sm font-semibold text-white truncate">{getPageTitle(pathname)}</span>
           </div>
 
           {/* Global Search */}
