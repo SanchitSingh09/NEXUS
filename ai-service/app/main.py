@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1.agent import router as agent_router
 from app.api.v1.analyze import router as analyze_router
 from app.api.v1.health import router as health_router
 from app.api.v1.match import router as match_router
@@ -75,6 +76,7 @@ def create_app() -> FastAPI:
     app.include_router(problems_router)
     app.include_router(search_router)
     app.include_router(match_router)
+    app.include_router(agent_router)
 
     return app
 

@@ -1,0 +1,34 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSessionFromRequest } from "@/lib/auth/session";
+
+export const runtime = "nodejs";
+
+const AI_URL = process.env.AI_SERVICE_URL || "http://127.0.0.1:8000";
+const AI_SECRET = process.env.SERVICE_SHARED_SECRET || "nexus-dev-ai-shared-secret-change-me";
+
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ runId: string }> }
+) {
+  const session = await getSessionFromRequest(request);
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { runId } = await context.params;
+  const lastEventId = request.headers.get("last-event-id");
+
+  const upstream = await fetch(`${AI_URL}/ai/v1/agent/runs/${runId}/stream`, {
+    headers: {
+      "X-Service-Secret": AI_SECRET,
+      ...(lastEventId ? { "Last-Event-ID": lastEventId } : {}),
+    },
+  });
+  if (!upstream.ok || !upstream.body) {
+    return NextResponse.json({ error: "Stream unavailable" }, { status: 503 });
+  }
+  return new NextResponse(upstream.body, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+    },
+  });
+}
