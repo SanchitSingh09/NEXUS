@@ -33,11 +33,17 @@ const notoGurmukhi = Noto_Sans_Gurmukhi({
 
 export const metadata: Metadata = {
   title: {
-    default: "NEXUS Match — Societal Challenge & Research Collaboration Platform",
+    default: "Connecting Societal Challenges with Research and Expertise | NEXUS Match",
     template: "%s | NEXUS Match",
   },
   description:
-    "Crowdsourcing societal challenges and connecting communities with academic researchers and industry experts through university-industry partnerships.",
+    "Discover a collaborative ecosystem connecting real-world societal challenges with academic researchers, universities, industry experts, and domain specialists through intelligent knowledge discovery.",
+  openGraph: {
+    title: "Connecting Societal Challenges with Research and Expertise | NEXUS Match",
+    description:
+      "A collaborative innovation platform connecting communities, researchers, universities, and industry experts through semantic problem discovery.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({

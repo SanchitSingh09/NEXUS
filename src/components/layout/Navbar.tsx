@@ -24,10 +24,12 @@ export function Navbar() {
   }, []);
 
   const navLinks = [
-    { href: "/domains", label: t("nav.domains") },
+    { href: "/", label: "Home" },
     { href: "/problems", label: t("nav.problems") },
+    { href: "/#how-it-works", label: "How It Works" },
     { href: "/researchers", label: t("nav.researchers") },
     { href: "/experts", label: t("nav.experts") },
+    { href: "/ai-transparency", label: "About" },
   ];
 
   const handleLogout = async () => {
@@ -52,17 +54,20 @@ export function Navbar() {
             <span>NEXUS Match</span>
           </Link>
 
-          <div className="hidden md:flex items-center gap-1">
+          <div className="hidden lg:flex items-center gap-1">
             {navLinks.map((link) => {
-              const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
+              const active =
+                link.href === "/"
+                  ? pathname === "/"
+                  : !link.href.includes("#") && (pathname === link.href || pathname.startsWith(`${link.href}/`));
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                     active
-                      ? "bg-indigo-600/30 text-indigo-200 border border-indigo-400/30"
-                      : "text-slate-200 hover:text-white hover:bg-slate-800/60"
+                      ? "bg-indigo-600/25 text-indigo-200 border border-indigo-400/30"
+                      : "text-slate-300 hover:text-white hover:bg-slate-800/60"
                   }`}
                 >
                   {link.label}
@@ -72,7 +77,7 @@ export function Navbar() {
           </div>
         </div>
 
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-3">
           <LanguageSwitcher />
           {!loading && user ? (
             <>
@@ -142,7 +147,7 @@ export function Navbar() {
 
         <button
           type="button"
-          className="md:hidden p-2 rounded-lg text-slate-200 hover:text-white hover:bg-slate-800/60"
+          className="lg:hidden p-2 rounded-lg text-slate-200 hover:text-white hover:bg-slate-800/60"
           aria-expanded={mobileOpen}
           aria-controls="mobile-menu"
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
@@ -155,7 +160,7 @@ export function Navbar() {
           {mobileOpen && (
         <div
           id="mobile-menu"
-          className="md:hidden glass-panel-elevated border-t border-slate-700/50 px-4 py-4 space-y-2"
+          className="lg:hidden glass-panel-elevated border-t border-slate-700/50 px-4 py-4 space-y-2"
         >
           <div className="px-3 py-1">
             <LanguageSwitcher />
