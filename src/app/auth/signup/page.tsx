@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { apiClient, ApiClientError } from "@/lib/api/client";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { GlassCard } from "@/components/ui/GlassPrimitives";
 
 function getPasswordStrength(password: string) {
@@ -17,6 +18,7 @@ function getPasswordStrength(password: string) {
 }
 
 export default function SignUpPage() {
+  const { t } = useI18n();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"citizen" | "researcher" | "expert">("citizen");
@@ -66,9 +68,9 @@ export default function SignUpPage() {
     <div className="max-w-md mx-auto px-4 py-14">
       <GlassCard className="space-y-6">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-white">Create NEXUS Match Account</h1>
+          <h1 className="text-2xl font-bold text-white">{t("auth.signupTitle")}</h1>
           <p className="text-sm text-slate-300 mt-1">
-            Join as a community submitter, researcher, or industry expert
+            {t("auth.signupSubtitle")}
           </p>
         </div>
 
@@ -98,7 +100,7 @@ export default function SignUpPage() {
 
             <div>
               <label htmlFor="signup-name" className="block text-sm font-medium text-slate-200 mb-1.5">
-                Full Name
+                {t("auth.fullName")}
               </label>
               <input
                 id="signup-name"
@@ -114,7 +116,7 @@ export default function SignUpPage() {
 
             <div>
               <label htmlFor="signup-email" className="block text-sm font-medium text-slate-200 mb-1.5">
-                Email Address
+                {t("auth.email")}
               </label>
               <input
                 id="signup-email"
@@ -129,7 +131,7 @@ export default function SignUpPage() {
 
             <div>
               <label htmlFor="signup-role" className="block text-sm font-medium text-slate-200 mb-1.5">
-                Account Role
+                {t("auth.role")}
               </label>
               <select
                 id="signup-role"
@@ -137,15 +139,15 @@ export default function SignUpPage() {
                 onChange={(e) => setRole(e.target.value as "citizen" | "researcher" | "expert")}
                 className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
               >
-                <option value="citizen">Citizen / Community Submitter</option>
-                <option value="researcher">Academic Researcher</option>
-                <option value="expert">Industry / Field Expert</option>
+                <option value="citizen">{t("auth.roleCitizen")}</option>
+                <option value="researcher">{t("auth.roleResearcher")}</option>
+                <option value="expert">{t("auth.roleExpert")}</option>
               </select>
             </div>
 
             <div>
               <label htmlFor="signup-password" className="block text-sm font-medium text-slate-200 mb-1.5">
-                Password
+                {t("auth.password")}
               </label>
               <div className="relative">
                 <input
@@ -185,15 +187,15 @@ export default function SignUpPage() {
               disabled={submitting}
               className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-medium text-sm transition-colors"
             >
-              {submitting ? "Creating account..." : "Create Account"}
+              {submitting ? t("auth.creatingAccount") : t("auth.createAccount")}
             </button>
           </form>
         )}
 
         <p className="text-center text-sm text-slate-300">
-          Already have an account?{" "}
+          {t("auth.haveAccount")}{" "}
           <Link href="/auth/login" className="text-indigo-300 hover:text-indigo-200 font-medium">
-            Sign in
+            {t("nav.signin")}
           </Link>
         </p>
       </GlassCard>

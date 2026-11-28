@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Building2, Clock, Globe2, Briefcase } from "lucide-react";
 import { useApiQuery } from "@/hooks/useApi";
+import { useI18n } from "@/components/i18n/I18nProvider";
+import { TranslationToggle } from "@/components/i18n/TranslationToggle";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
 
 type ExpertDetail = {
@@ -24,14 +26,17 @@ type ExpertDetail = {
 };
 
 export default function ExpertDetailPage() {
+  const { t, locale } = useI18n();
   const params = useParams<{ id: string }>();
   const { data, loading, error, refetch } = useApiQuery<ExpertDetail>(`/experts/${params.id}`);
+  const isIndic = locale === "hi" || locale === "pa";
+  const indicLocale = locale as "hi" | "pa";
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
       <Link href="/experts" className="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white">
         <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-        Back to Experts
+        {t("detail.backToExperts")}
       </Link>
 
       <StateView loading={loading} error={error} data={data} onRetry={refetch} skeletonCount={1}>
@@ -46,7 +51,7 @@ export default function ExpertDetailPage() {
                   </p>
                 </div>
                 <StatusBadge
-                  label={`Availability: ${e.availability}`}
+                  label={t("detail.availability", { value: e.availability })}
                   variant={e.availability === "open" ? "success" : e.availability === "limited" ? "warning" : "neutral"}
                 />
               </div>
@@ -60,7 +65,7 @@ export default function ExpertDetailPage() {
                 )}
                 <span className="inline-flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-indigo-300" aria-hidden="true" />
-                  {e.weeklyHoursCapacity} hrs/week capacity
+                  {t("detail.hrsPerWeek", { hours: String(e.weeklyHoursCapacity) })}
                 </span>
                 {e.languages.length > 0 && (
                   <span className="inline-flex items-center gap-1.5">
@@ -70,11 +75,18 @@ export default function ExpertDetailPage() {
                 )}
               </div>
 
-              <p className="text-slate-200 leading-relaxed">{e.bio}</p>
+              {e.bio && (
+                <div>
+                  <p className="text-slate-200 leading-relaxed">{e.bio}</p>
+                  {isIndic && (
+                    <TranslationToggle originalText={e.bio} targetLocale={indicLocale} className="mt-2" />
+                  )}
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-700/50">
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-200 mb-2">Skills</h2>
+                  <h2 className="text-sm font-semibold text-slate-200 mb-2">{t("common.skills")}</h2>
                   <div className="flex flex-wrap gap-2">
                     {e.skills.map((s) => (
                       <StatusBadge key={s.id} label={`${s.name} (L${s.level})`} variant="info" />
@@ -82,10 +94,10 @@ export default function ExpertDetailPage() {
                   </div>
                 </div>
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-200 mb-2">Engagement Types</h2>
+                  <h2 className="text-sm font-semibold text-slate-200 mb-2">{t("detail.engagementTypes")}</h2>
                   <div className="flex flex-wrap gap-2">
-                    {e.engagementTypes.map((t) => (
-                      <StatusBadge key={t} label={t.replace("_", " ")} variant="success" />
+                    {e.engagementTypes.map((et) => (
+                      <StatusBadge key={et} label={et.replace("_", " ")} variant="success" />
                     ))}
                   </div>
                 </div>
@@ -96,7 +108,7 @@ export default function ExpertDetailPage() {
               <GlassCard className="space-y-4">
                 <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                   <Briefcase className="w-5 h-5 text-indigo-300" aria-hidden="true" />
-                  Field Deployments &amp; Projects ({e.projects.length})
+                  {t("detail.fieldDeployments", { count: String(e.projects.length) })}
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {e.projects.map((proj) => (
@@ -107,7 +119,7 @@ export default function ExpertDetailPage() {
                       </div>
                       <h3 className="font-semibold text-white">{proj.title}</h3>
                       <p className="text-sm text-slate-300">{proj.summary}</p>
-                      {proj.outcome && <p className="text-xs text-emerald-300">Outcome: {proj.outcome}</p>}
+                      {proj.outcome && <p className="text-xs text-emerald-300">{t("detail.outcome", { value: proj.outcome })}</p>}
                     </div>
                   ))}
                 </div>

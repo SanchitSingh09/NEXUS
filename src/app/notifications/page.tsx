@@ -5,6 +5,7 @@ import { Bell, Check } from "lucide-react";
 import { useApiQuery } from "@/hooks/useApi";
 import { apiClient } from "@/lib/api/client";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
 
 type Notification = {
@@ -16,6 +17,7 @@ type Notification = {
 };
 
 export default function NotificationsPage() {
+  const { t } = useI18n();
   const { user, showToast } = useAuth();
   const { data, loading, error, refetch } = useApiQuery<Notification[]>(
     user ? "/notifications?limit=30" : null
@@ -31,7 +33,7 @@ export default function NotificationsPage() {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
       <h1 className="text-3xl font-bold text-white flex items-center gap-2">
         <Bell className="w-7 h-7 text-indigo-300" aria-hidden="true" />
-        Notifications
+        {t("dash.notifications")}
       </h1>
 
       <StateView
@@ -40,8 +42,8 @@ export default function NotificationsPage() {
         data={data}
         isEmpty={data?.length === 0}
         onRetry={refetch}
-        emptyTitle="You're all caught up"
-        emptyDescription="No notifications yet. Match updates and invitations will appear here."
+        emptyTitle={t("notif.emptyTitle")}
+        emptyDescription={t("notif.emptyDesc")}
       >
         {(items) => (
           <div className="space-y-3">

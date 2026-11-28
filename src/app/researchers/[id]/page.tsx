@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Building2, Clock, Globe2, BookOpen, Briefcase } from "lucide-react";
 import { useApiQuery } from "@/hooks/useApi";
+import { useI18n } from "@/components/i18n/I18nProvider";
+import { TranslationToggle } from "@/components/i18n/TranslationToggle";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
 
 type ResearcherDetail = {
@@ -26,14 +28,17 @@ type ResearcherDetail = {
 };
 
 export default function ResearcherDetailPage() {
+  const { t, locale } = useI18n();
   const params = useParams<{ id: string }>();
   const { data, loading, error, refetch } = useApiQuery<ResearcherDetail>(`/researchers/${params.id}`);
+  const isIndic = locale === "hi" || locale === "pa";
+  const indicLocale = locale as "hi" | "pa";
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
       <Link href="/researchers" className="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white">
         <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-        Back to Researchers
+        {t("detail.backToResearchers")}
       </Link>
 
       <StateView loading={loading} error={error} data={data} onRetry={refetch} skeletonCount={1}>
@@ -48,7 +53,7 @@ export default function ResearcherDetailPage() {
                   </p>
                 </div>
                 <StatusBadge
-                  label={`Availability: ${r.availability}`}
+                  label={t("detail.availability", { value: r.availability })}
                   variant={r.availability === "open" ? "success" : r.availability === "limited" ? "warning" : "neutral"}
                 />
               </div>
@@ -62,7 +67,7 @@ export default function ResearcherDetailPage() {
                 )}
                 <span className="inline-flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-indigo-300" aria-hidden="true" />
-                  {r.weeklyHoursCapacity} hrs/week capacity
+                  {t("detail.hrsPerWeek", { hours: String(r.weeklyHoursCapacity) })}
                 </span>
                 {r.languages.length > 0 && (
                   <span className="inline-flex items-center gap-1.5">
@@ -72,10 +77,17 @@ export default function ResearcherDetailPage() {
                 )}
               </div>
 
-              <p className="text-slate-200 leading-relaxed">{r.bio}</p>
+              {r.bio && (
+                <div>
+                  <p className="text-slate-200 leading-relaxed">{r.bio}</p>
+                  {isIndic && (
+                    <TranslationToggle originalText={r.bio} targetLocale={indicLocale} className="mt-2" />
+                  )}
+                </div>
+              )}
 
               <div className="pt-3 border-t border-slate-700/50 space-y-2">
-                <h2 className="text-sm font-semibold text-slate-200">Skills &amp; Proficiency</h2>
+                <h2 className="text-sm font-semibold text-slate-200">{t("detail.skillsAndProficiency")}</h2>
                 <div className="flex flex-wrap gap-2">
                   {r.skills.map((s) => (
                     <StatusBadge key={s.id} label={`${s.name} (L${s.level})`} variant="info" />
@@ -87,7 +99,7 @@ export default function ResearcherDetailPage() {
             <GlassCard className="space-y-4">
               <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-indigo-300" aria-hidden="true" />
-                Publications ({r.publications.length})
+                {t("detail.publications", { count: String(r.publications.length) })}
               </h2>
               <div className="space-y-4">
                 {r.publications.map((pub) => (
@@ -98,6 +110,9 @@ export default function ResearcherDetailPage() {
                     </div>
                     {pub.venue && <p className="text-xs text-slate-400">{pub.venue} {pub.doi ? `• DOI: ${pub.doi}` : ""}</p>}
                     <p className="text-sm text-slate-300 leading-relaxed">{pub.abstract}</p>
+                    {isIndic && (
+                      <TranslationToggle originalText={pub.abstract} targetLocale={indicLocale} variant="compact" />
+                    )}
                   </div>
                 ))}
               </div>
@@ -107,7 +122,7 @@ export default function ResearcherDetailPage() {
               <GlassCard className="space-y-4">
                 <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                   <Briefcase className="w-5 h-5 text-indigo-300" aria-hidden="true" />
-                  Past &amp; Ongoing Projects ({r.projects.length})
+                  {t("detail.projects", { count: String(r.projects.length) })}
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {r.projects.map((proj) => (
@@ -119,7 +134,7 @@ export default function ResearcherDetailPage() {
                       <h3 className="font-semibold text-white">{proj.title}</h3>
                       <p className="text-sm text-slate-300">{proj.summary}</p>
                       {proj.outcome && (
-                        <p className="text-xs text-emerald-300">Outcome: {proj.outcome}</p>
+                        <p className="text-xs text-emerald-300">{t("detail.outcome", { value: proj.outcome })}</p>
                       )}
                     </div>
                   ))}

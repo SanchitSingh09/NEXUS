@@ -6,10 +6,12 @@ import { Eye, EyeOff } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { useApiQuery } from "@/hooks/useApi";
 import { GlassCard } from "@/components/ui/GlassPrimitives";
 
 function LoginForm() {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
@@ -50,9 +52,9 @@ function LoginForm() {
     <div className="max-w-md mx-auto px-4 py-14">
       <GlassCard className="space-y-6">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-white">Sign in to NEXUS Match</h1>
+          <h1 className="text-2xl font-bold text-white">{t("auth.loginTitle")}</h1>
           <p className="text-sm text-slate-300 mt-1">
-            Access your challenges, profile, and partnerships
+            {t("auth.loginSubtitle")}
           </p>
         </div>
 
@@ -65,7 +67,7 @@ function LoginForm() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="login-email" className="block text-sm font-medium text-slate-200 mb-1.5">
-              Email address
+              {t("auth.email")}
             </label>
             <input
               id="login-email"
@@ -82,10 +84,10 @@ function LoginForm() {
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label htmlFor="login-password" className="block text-sm font-medium text-slate-200">
-                Password
+                {t("auth.password")}
               </label>
               <Link href="/auth/forgot-password" className="text-xs text-indigo-300 hover:text-indigo-200">
-                Forgot password?
+                {t("auth.forgotPassword")}
               </Link>
             </div>
             <div className="relative">
@@ -116,7 +118,7 @@ function LoginForm() {
               onChange={(e) => setRememberMe(e.target.checked)}
               className="rounded border-slate-500 bg-slate-800 text-indigo-600"
             />
-            Keep me signed in for 30 days
+            {t("auth.rememberMe")}
           </label>
 
           <button
@@ -124,7 +126,7 @@ function LoginForm() {
             disabled={submitting}
             className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-medium text-sm transition-colors"
           >
-            {submitting ? "Signing in..." : "Sign In"}
+            {submitting ? t("auth.signingIn") : t("nav.signin")}
           </button>
         </form>
 
@@ -140,9 +142,9 @@ function LoginForm() {
         )}
 
         <p className="text-center text-sm text-slate-300">
-          Don&apos;t have an account?{" "}
+          {t("auth.noAccount")}{" "}
           <Link href="/auth/signup" className="text-indigo-300 hover:text-indigo-200 font-medium">
-            Create one
+            {t("auth.createOne")}
           </Link>
         </p>
       </GlassCard>

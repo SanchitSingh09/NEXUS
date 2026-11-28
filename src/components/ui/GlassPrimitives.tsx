@@ -2,6 +2,7 @@
 
 import React from "react";
 import { AlertCircle, RefreshCw, Inbox } from "lucide-react";
+import { useI18n } from "@/components/i18n/I18nProvider";
 
 export function GlassCard({
   children,
@@ -62,8 +63,8 @@ export function StateView<T>({
   data,
   isEmpty,
   onRetry,
-  emptyTitle = "No results found",
-  emptyDescription = "Try adjusting your search or filter criteria.",
+  emptyTitle,
+  emptyDescription,
   emptyAction,
   skeletonCount = 6,
   children,
@@ -79,6 +80,7 @@ export function StateView<T>({
   skeletonCount?: number;
   children: (data: T) => React.ReactNode;
 }) {
+  const { t } = useI18n();
   if (loading && !data) {
     return <SkeletonGrid count={skeletonCount} />;
   }
@@ -87,11 +89,11 @@ export function StateView<T>({
     return (
       <div className="glass-panel rounded-2xl p-8 text-center max-w-lg mx-auto" role="alert">
         <AlertCircle className="w-10 h-10 text-rose-400 mx-auto mb-3" aria-hidden="true" />
-        <h2 className="text-lg font-semibold text-slate-100 mb-2">Unable to load data</h2>
+        <h2 className="text-lg font-semibold text-slate-100 mb-2">{t("state.unableToLoad")}</h2>
         <p className="text-sm text-slate-300 mb-4">{error.message}</p>
         {error.requestId && (
           <p className="text-xs text-slate-400 font-mono mb-4">
-            Request ID: {error.requestId}
+            {t("state.requestId", { id: error.requestId })}
           </p>
         )}
         {onRetry && (
@@ -101,7 +103,7 @@ export function StateView<T>({
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors"
           >
             <RefreshCw className="w-4 h-4" aria-hidden="true" />
-            Retry
+            {t("common.retry")}
           </button>
         )}
       </div>
@@ -112,8 +114,8 @@ export function StateView<T>({
     return (
       <div className="glass-panel rounded-2xl p-10 text-center max-w-lg mx-auto">
         <Inbox className="w-10 h-10 text-slate-400 mx-auto mb-3" aria-hidden="true" />
-        <h2 className="text-lg font-semibold text-slate-100 mb-2">{emptyTitle}</h2>
-        <p className="text-sm text-slate-300 mb-5">{emptyDescription}</p>
+        <h2 className="text-lg font-semibold text-slate-100 mb-2">{emptyTitle ?? t("common.noResults")}</h2>
+        <p className="text-sm text-slate-300 mb-5">{emptyDescription ?? t("state.emptyDesc")}</p>
         {emptyAction}
       </div>
     );

@@ -1,18 +1,22 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { ShieldCheck, Scale, Eye, FileWarning } from "lucide-react";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { GlassCard } from "@/components/ui/GlassPrimitives";
 
 export default function AiTransparencyPage() {
+  const { t } = useI18n();
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6 text-slate-100">
       <div className="space-y-2">
         <h1 className="text-3xl font-bold text-white flex items-center gap-2">
           <ShieldCheck className="w-7 h-7 text-emerald-400" />
-          NEXUS Match AI Transparency & Responsible AI
+          {t("transparency.heading")}
         </h1>
         <p className="text-sm text-slate-300">
-          How NEXUS Match ranks collaborators, verifies explanations, protects privacy, and lets you contest decisions.
+          {t("transparency.subheading")}
         </p>
       </div>
 
@@ -20,7 +24,7 @@ export default function AiTransparencyPage() {
         <GlassCard className="p-5 space-y-2">
           <h2 className="text-base font-semibold flex items-center gap-2 text-indigo-300">
             <Eye className="w-4 h-4" />
-            Evidence-First Explanations & Abstention
+            {t("transparency.evidenceTitle")}
           </h2>
           <p className="text-xs text-slate-300 leading-relaxed">
             Every match includes a 3-level &ldquo;Why was I matched?&rdquo; breakdown: plain summary, score
@@ -32,7 +36,7 @@ export default function AiTransparencyPage() {
         <GlassCard className="p-5 space-y-2">
           <h2 className="text-base font-semibold flex items-center gap-2 text-emerald-300">
             <Scale className="w-4 h-4" />
-            Fairness & Anti-Bias Safeguards
+            {t("transparency.fairnessTitle")}
           </h2>
           <p className="text-xs text-slate-300 leading-relaxed">
             Protected attributes and institutional prestige markers are excluded from ranking features. Counterfactual
@@ -43,7 +47,7 @@ export default function AiTransparencyPage() {
         <GlassCard className="p-5 space-y-2">
           <h2 className="text-base font-semibold flex items-center gap-2 text-amber-300">
             <ShieldCheck className="w-4 h-4" />
-            4-Layer Guardrails & Fail-Safe Design
+            {t("transparency.guardrailsTitle")}
           </h2>
           <p className="text-xs text-slate-300 leading-relaxed">
             Inputs, retrieved context, tool calls, and generated outputs pass through independent safety checks
@@ -55,7 +59,7 @@ export default function AiTransparencyPage() {
         <GlassCard className="p-5 space-y-2">
           <h2 className="text-base font-semibold flex items-center gap-2 text-rose-300">
             <FileWarning className="w-4 h-4" />
-            Contestability & Human Review
+            {t("transparency.contestTitle")}
           </h2>
           <p className="text-xs text-slate-300 leading-relaxed">
             Users can contest any match or report safety/bias concerns directly from a match card. Contests enter
@@ -66,7 +70,7 @@ export default function AiTransparencyPage() {
 
       <div className="pt-2">
         <Link href="/problems" className="text-sm text-indigo-300 hover:text-indigo-200 underline">
-          Return to Problems & Matches
+          {t("transparency.returnToProblems")}
         </Link>
       </div>
     </div>

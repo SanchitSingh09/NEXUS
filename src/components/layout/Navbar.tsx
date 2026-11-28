@@ -81,11 +81,11 @@ export function Navbar() {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors"
               >
                 <PlusCircle className="w-4 h-4" aria-hidden="true" />
-                Submit Problem
+                {t("nav.submitProblem")}
               </Link>
               <Link
                 href="/notifications"
-                aria-label="Notifications"
+                aria-label={t("dash.notifications")}
                 className="p-2 rounded-lg text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors"
               >
                 <Bell className="w-4 h-4" aria-hidden="true" />
@@ -94,7 +94,7 @@ export function Navbar() {
                 href="/dashboard"
                 className="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors"
               >
-                Dashboard
+                {t("nav.dashboard")}
               </Link>
               {user.role === "admin" && (
                 <Link
@@ -102,7 +102,7 @@ export function Navbar() {
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium text-amber-200 bg-amber-950/60 border border-amber-500/30 hover:bg-amber-900/60 transition-colors"
                 >
                   <Shield className="w-3.5 h-3.5" aria-hidden="true" />
-                  Admin
+                  {t("nav.admin")}
                 </Link>
               )}
               <Link
@@ -173,42 +173,42 @@ export function Navbar() {
           {user ? (
             <>
               <Link href="/dashboard" className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
-                Dashboard
+                {t("nav.dashboard")}
               </Link>
               <Link href="/problems/new" className="block px-3 py-2 rounded-lg text-base font-medium text-indigo-300 hover:bg-slate-800/70">
-                Submit Problem
+                {t("nav.submitProblem")}
               </Link>
               <Link href="/my-problems" className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
-                My Problems
+                {t("nav.myProblems")}
               </Link>
               {(user.role === "researcher" || user.role === "expert") && (
                 <Link href="/profile" className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
-                  My Profile Editor
+                  {t("nav.myProfile")}
                 </Link>
               )}
               {user.role === "admin" && (
                 <Link href="/admin" className="block px-3 py-2 rounded-lg text-base font-medium text-amber-300 hover:bg-slate-800/70">
-                  Admin Console
+                  {t("dash.adminConsole")}
                 </Link>
               )}
               <Link href="/account-settings" className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
-                Account Settings
+                {t("nav.accountSettings")}
               </Link>
               <button
                 type="button"
                 onClick={handleLogout}
                 className="w-full text-left px-3 py-2 rounded-lg text-base font-medium text-rose-300 hover:bg-slate-800/70"
               >
-                Sign Out
+                {t("nav.signOut")}
               </button>
             </>
           ) : (
             <div className="flex flex-col gap-2 pt-1">
               <Link href="/auth/login" className="px-3 py-2 rounded-lg text-center font-medium text-slate-100 border border-slate-600/60">
-                Sign In
+                {t("nav.signin")}
               </Link>
               <Link href="/auth/signup" className="px-3 py-2 rounded-lg text-center font-medium bg-indigo-600 text-white">
-                Create Account
+                {t("auth.createAccount")}
               </Link>
             </div>
           )}

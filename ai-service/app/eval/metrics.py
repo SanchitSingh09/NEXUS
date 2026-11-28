@@ -5,7 +5,6 @@ import random
 import statistics
 from typing import Sequence
 
-
 # ---------------------------------------------------------------------------
 # Ranking & Retrieval Metrics (from scratch)
 # ---------------------------------------------------------------------------

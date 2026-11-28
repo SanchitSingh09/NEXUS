@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Globe2 } from "lucide-react";
 import { useApiQuery } from "@/hooks/useApi";
+import { useI18n } from "@/components/i18n/I18nProvider";
+import { localiseDomain, localiseDomainDescription, localiseUrgency } from "@/lib/i18n/domain-labels";
+import { TranslationToggle } from "@/components/i18n/TranslationToggle";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
 
 type DomainDetail = {
@@ -26,8 +29,11 @@ type Problem = {
 };
 
 export default function DomainDetailPage() {
+  const { t, locale } = useI18n();
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
+  const isIndic = locale === "hi" || locale === "pa";
+  const indicLocale = locale as "hi" | "pa";
 
   const domain = useApiQuery<DomainDetail>(`/domains/${slug}`);
   const problems = useApiQuery<Problem[]>(`/problems?domain=${encodeURIComponent(slug)}&limit=24`);
@@ -39,7 +45,7 @@ export default function DomainDetailPage() {
         className="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white transition-colors"
       >
         <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-        Back to Domains
+        {t("detail.backToDomains")}
       </Link>
 
       <StateView
@@ -54,28 +60,34 @@ export default function DomainDetailPage() {
             <div className="flex items-center gap-4">
               <span className="text-4xl" aria-hidden="true">{d.icon || "🌐"}</span>
               <div>
-                <h1 className="text-3xl font-bold text-white">{d.name}</h1>
-                <p className="text-sm text-indigo-300">{d._count?.problems ?? 0} active challenges</p>
+                <h1 className="text-3xl font-bold text-white">{localiseDomain(d.slug, d.name, t)}</h1>
+                <p className="text-sm text-indigo-300">
+                  {t("detail.activeChallenges", { count: String(d._count?.problems ?? 0) })}
+                </p>
               </div>
             </div>
-            <p className="text-slate-200 text-base max-w-3xl">{d.description}</p>
+            {d.description && (
+              <p className="text-slate-200 text-base max-w-3xl">
+                {localiseDomainDescription(d.slug, d.description, t)}
+              </p>
+            )}
           </GlassCard>
         )}
       </StateView>
 
       <section className="space-y-4">
-        <h2 className="text-2xl font-bold text-white">Challenges in this Domain</h2>
+        <h2 className="text-2xl font-bold text-white">{t("detail.challengesInDomain")}</h2>
         <StateView
           loading={problems.loading}
           error={problems.error}
           data={problems.data}
           isEmpty={problems.data?.length === 0}
           onRetry={problems.refetch}
-          emptyTitle="No challenges yet"
-          emptyDescription="Be the first to submit a challenge in this domain."
+          emptyTitle={t("detail.noChallengesYet")}
+          emptyDescription={t("detail.noChallengesDesc")}
           emptyAction={
             <Link href="/problems/new" className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium">
-              Submit Challenge
+              {t("problems.submitChallenge")}
             </Link>
           }
         >
@@ -87,7 +99,7 @@ export default function DomainDetailPage() {
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <StatusBadge
-                          label={p.urgency}
+                          label={localiseUrgency(p.urgency, t)}
                           variant={p.urgency === "critical" ? "danger" : p.urgency === "high" ? "warning" : "neutral"}
                         />
                         <StatusBadge label={p.status.replace("_", " ")} variant="info" />
@@ -96,6 +108,14 @@ export default function DomainDetailPage() {
                         {p.title}
                       </h3>
                       <p className="text-sm text-slate-300 line-clamp-3">{p.description}</p>
+                      {isIndic && (
+                        <TranslationToggle
+                          originalText={p.description}
+                          targetLocale={indicLocale}
+                          variant="compact"
+                          className="mt-1.5"
+                        />
+                      )}
                     </div>
                     {p.geography && (
                       <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-4 pt-3 border-t border-slate-700/50">
