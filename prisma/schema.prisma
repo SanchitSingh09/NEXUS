@@ -161,6 +161,8 @@ model User {
   notifications      Notification[]
   feedbackEvents     FeedbackEvent[]
   auditLogs          AiRequest[]
+  agentSessions      AgentSession[]
+  agentMemories      AgentMemory[]
 
   @@index([email])
   @@index([role])
@@ -366,6 +368,8 @@ model Problem {
   matchRuns     MatchRun[]
   shortlists    Shortlist[]
   teams         Team[]
+  agentSessions AgentSession[]
+  agentMemories AgentMemory[]
 
   @@index([submitterId])
   @@index([domainId])
@@ -737,4 +741,191 @@ model Chunk {
   @@index([faissId])
   @@index([domain])
   @@map("chunks")
+}
+
+
+enum AgentSessionStatus {
+  active
+  archived
+}
+
+enum AgentMessageRole {
+  user
+  assistant
+  system_notice
+}
+
+enum AgentRunStatus {
+  running
+  awaiting_confirmation
+  done
+  failed
+  cancelled
+  step_limit
+  timeout
+}
+
+enum AgentStepKind {
+  plan
+  thought
+  action
+  observation
+  confirmation_request
+  final
+  error
+}
+
+enum PendingActionStatus {
+  pending
+  confirmed
+  rejected
+  expired
+  executed
+  failed
+}
+
+enum AgentMemoryScope {
+  user
+  problem
+}
+
+enum AgentMemorySource {
+  user_stated
+  assistant_inferred_confirmed
+}
+
+model AgentSession {
+  id                String             @id @default(uuid())
+  userId            String
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problemId         String?
+  problem           Problem?           @relation(fields: [problemId], references: [id], onDelete: SetNull)
+  title             String             @default("New Match Assistant Session")
+  status            AgentSessionStatus @default(active)
+  summary           String?
+  summaryTokenCount Int                @default(0)
+  stateJson         Json?
+  createdAt         DateTime           @default(now())
+  lastActiveAt      DateTime           @default(now())
+
+  messages       AgentMessage[]
+  runs           AgentRun[]
+  pendingActions PendingAction[]
+
+  @@index([userId, lastActiveAt])
+  @@map("agent_sessions")
+}
+
+model AgentMessage {
+  id        String           @id @default(uuid())
+  sessionId String
+  session   AgentSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      AgentMessageRole
+  content   String
+  runId     String?
+  createdAt DateTime         @default(now())
+
+  @@index([sessionId, createdAt])
+  @@map("agent_messages")
+}
+
+model AgentRun {
+  id              String         @id @default(uuid())
+  sessionId       String
+  session         AgentSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId          String
+  status          AgentRunStatus @default(running)
+  goal            String
+  plan            Json?
+  startedAt       DateTime       @default(now())
+  finishedAt      DateTime?
+  stepsCount      Int            @default(0)
+  toolCallsCount  Int            @default(0)
+  toolErrorsCount Int            @default(0)
+  loopBreak       Boolean        @default(false)
+  llmTokensIn     Int            @default(0)
+  llmTokensOut    Int            @default(0)
+  agentImpl       String         @default("custom")
+  pipelineVersion String         @default("v5.0")
+  error           String?
+
+  steps          AgentStep[]
+  pendingActions PendingAction[]
+  feedbacks      AgentFeedback[]
+
+  @@index([sessionId, startedAt])
+  @@index([userId, startedAt])
+  @@map("agent_runs")
+}
+
+model AgentStep {
+  id        String        @id @default(uuid())
+  runId     String
+  run       AgentRun      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  stepIndex Int
+  kind      AgentStepKind
+  content   Json
+  toolName  String?
+  latencyMs Int           @default(0)
+  redacted  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+
+  @@index([runId, stepIndex])
+  @@map("agent_steps")
+}
+
+model PendingAction {
+  id         String              @id @default(uuid())
+  runId      String
+  run        AgentRun            @relation(fields: [runId], references: [id], onDelete: Cascade)
+  sessionId  String
+  session    AgentSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId     String
+  stepIndex  Int
+  toolName   String
+  arguments  Json
+  argsHash   String
+  preview    Json
+  status     PendingActionStatus @default(pending)
+  createdAt  DateTime            @default(now())
+  expiresAt  DateTime
+  resolvedAt DateTime?
+  result     Json?
+
+  @@unique([runId, stepIndex])
+  @@index([sessionId, status])
+  @@map("pending_actions")
+}
+
+model AgentMemory {
+  id           String            @id @default(uuid())
+  userId       String
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scope        AgentMemoryScope  @default(user)
+  problemId    String?
+  problem      Problem?          @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  key          String
+  value        String
+  source       AgentMemorySource @default(user_stated)
+  embeddingRef String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  lastUsedAt   DateTime          @default(now())
+  useCount     Int               @default(0)
+
+  @@index([userId, scope])
+  @@map("agent_memory")
+}
+
+model AgentFeedback {
+  id        String   @id @default(uuid())
+  runId     String
+  run       AgentRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  userId    String
+  rating    String
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@index([runId])
+  @@map("agent_feedback")
 }
