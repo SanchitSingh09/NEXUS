@@ -12,6 +12,10 @@ const FindCollaboratorsPanel = dynamic(
   () => import("@/components/search/FindCollaboratorsPanel").then((m) => m.FindCollaboratorsPanel),
   { ssr: false }
 );
+const MatchLabPanel = dynamic(
+  () => import("@/components/matches/MatchLabPanel").then((m) => m.MatchLabPanel),
+  { ssr: false }
+);
 
 type AdminUser = {
   id: string;
@@ -80,7 +84,7 @@ type EvalReport = {
 
 export default function AdminConsolePage() {
   const { user, showToast } = useAuth();
-  const [tab, setTab] = useState<"users" | "problems" | "audit" | "ai" | "promptlab" | "searchlab">("users");
+  const [tab, setTab] = useState<"users" | "problems" | "audit" | "ai" | "promptlab" | "searchlab" | "matchlab">("users");
   const [labText, setLabText] = useState("Across 14 villages in Nalgonda, handpumps show fluoride above 3.2 mg/L in summer affecting 18,500 residents.");
   const [labVariant, setLabVariant] = useState("fewshot");
   const [labOutput, setLabOutput] = useState<unknown>(null);
@@ -88,7 +92,7 @@ export default function AdminConsolePage() {
 
   const isAdmin = user?.role === "admin";
   const users = useApiQuery<AdminUser[]>(isAdmin && tab === "users" ? "/users?limit=30" : null);
-  const problems = useApiQuery<AdminProblem[]>(isAdmin && tab === "problems" ? "/problems?limit=30" : null);
+  const problems = useApiQuery<AdminProblem[]>(isAdmin && (tab === "problems" || tab === "matchlab") ? "/problems?limit=30" : null);
   const auditLogs = useApiQuery<AuditEntry[]>(isAdmin && tab === "audit" ? "/audit-log?limit=30" : null);
   const aiStatus = useApiQuery<AiStatusResponse>(isAdmin && tab === "ai" ? "/ai/status" : null);
   const evalReport = useApiQuery<EvalReport>(isAdmin && tab === "promptlab" ? "/ai/eval" : null);
@@ -135,7 +139,7 @@ export default function AdminConsolePage() {
           Admin Console
         </h1>
         <div role="tablist" aria-label="Admin sections" className="flex flex-wrap gap-2">
-          {(["users", "problems", "audit", "ai", "promptlab", "searchlab"] as const).map((t) => (
+          {(["users", "problems", "audit", "ai", "promptlab", "searchlab", "matchlab"] as const).map((t) => (
             <button
               key={t}
               role="tab"
@@ -147,7 +151,7 @@ export default function AdminConsolePage() {
                   : "border border-slate-600 text-slate-300 hover:bg-slate-800/60"
               }`}
             >
-              {t === "audit" ? "Audit Log" : t === "ai" ? "AI Status" : t === "promptlab" ? "Prompt Lab" : t === "searchlab" ? "Search Lab" : t}
+              {t === "audit" ? "Audit Log" : t === "ai" ? "AI Status" : t === "promptlab" ? "Prompt Lab" : t === "searchlab" ? "Search Lab" : t === "matchlab" ? "Match Lab" : t}
             </button>
           ))}
         </div>
@@ -495,6 +499,10 @@ export default function AdminConsolePage() {
 
           <FindCollaboratorsPanel defaultQuery="rural fluoride water filtration" />
         </div>
+      )}
+
+      {tab === "matchlab" && (
+        <MatchLabPanel problems={(problems.data ?? []).map((p) => ({ id: p.id, title: p.title }))} />
       )}
     </div>
   );

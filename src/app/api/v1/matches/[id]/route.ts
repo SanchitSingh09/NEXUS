@@ -8,6 +8,7 @@ export const runtime = "nodejs";
 const UpdateMatchSchema = z
   .object({
     status: z.enum(["suggested", "accepted", "rejected", "expired"]),
+    reason: z.string().max(120).optional(),
   })
   .strict();
 
@@ -42,9 +43,22 @@ export const PATCH = withApiHandler(
       return apiError("VALIDATION_ERROR", "Invalid status", 400, ctx.requestId, parsed.error.flatten());
     }
 
-    const updated = await prisma.match.update({
-      where: { id },
-      data: { status: parsed.data.status },
+    const updated = await prisma.$transaction(async (tx) => {
+      const m = await tx.match.update({
+        where: { id },
+        data: { status: parsed.data.status },
+      });
+      await tx.feedbackEvent.create({
+        data: {
+          matchId: id,
+          userId: session.sub,
+          eventType: `match_${parsed.data.status}`,
+          reason: parsed.data.reason,
+          rankingPosition: match.rankAtCreation,
+          scoreSnapshot: match.scoreBreakdown ?? undefined,
+        },
+      });
+      return m;
     });
 
     return apiSuccess(updated, ctx.requestId);

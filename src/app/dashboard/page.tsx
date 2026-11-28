@@ -6,6 +6,7 @@ import { PlusCircle, FileText, UserCheck, Shield, Bell } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useApiQuery } from "@/hooks/useApi";
 import { GlassCard, StatusBadge } from "@/components/ui/GlassPrimitives";
+import { MatchInvitationsPanel } from "@/components/matches/MatchInvitationsPanel";
 
 type Problem = { id: string; title: string; status: string; urgency: string };
 
@@ -94,6 +95,8 @@ export default function DashboardPage() {
           </Link>
         )}
       </div>
+
+      {(user.role === "researcher" || user.role === "expert") && <MatchInvitationsPanel />}
 
       <GlassCard className="space-y-4">
         <div className="flex items-center justify-between">

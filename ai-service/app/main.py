@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.analyze import router as analyze_router
 from app.api.v1.health import router as health_router
+from app.api.v1.match import router as match_router
 from app.api.v1.problems import router as problems_router
 from app.api.v1.search import router as search_router
 from app.config import get_settings
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
     app.include_router(analyze_router)
     app.include_router(problems_router)
     app.include_router(search_router)
+    app.include_router(match_router)
 
     return app
 

@@ -43,6 +43,22 @@ class Settings(BaseSettings):
     LOW_EVIDENCE_MIN_CHUNKS: int = 2
     LOW_EVIDENCE_SIM_FLOOR: float = 0.45
 
+    # Phase 4: Reranking, Scoring, RAG & Verification
+    RERANK_CANDIDATES: int = 30
+    RERANK_STRATEGY: str = "cross_encoder"  # none | cross_encoder | llm | hybrid
+    RERANK_MODEL_NAME: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    RERANK_MAX_LENGTH: int = 512
+    RERANK_TIME_BUDGET_S: float = 4.0
+    RERANK_AGG_MODE: str = "max_plus_mean3"  # max | max_plus_mean3
+    NLI_MODEL_NAME: str = "cross-encoder/nli-deberta-v3-small"
+    NLI_ENTAILMENT_THRESHOLD: float = 0.45
+    SEMANTIC_SUPPORT_THRESHOLD: float = 0.48
+    MATCH_TOP_N: int = 8
+    MATCH_TTL_DAYS: int = 30
+    MATCH_PIPELINE_VERSION: str = "v4.0"
+    MATCH_TOTAL_BUDGET_S: float = 30.0
+    SCORING_CONFIG_PATH: str = "./config/scoring.yaml"
+
     @property
     def allowed_origins_list(self) -> list[str]:
         return [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]

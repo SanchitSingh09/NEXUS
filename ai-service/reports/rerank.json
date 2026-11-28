@@ -1,0 +1,142 @@
+{
+  "dev": [
+    {
+      "name": "R0_none",
+      "ndcg_5": 0.4843,
+      "ndcg_10": 0.5127,
+      "ndcg_10_ci95": [
+        0.3966,
+        0.6285
+      ],
+      "mrr": 0.7222,
+      "recall_5": 0.3206,
+      "latency_p50_ms": 0.06
+    },
+    {
+      "name": "R1_ce_max",
+      "ndcg_5": 0.4903,
+      "ndcg_10": 0.4962,
+      "ndcg_10_ci95": [
+        0.3908,
+        0.6036
+      ],
+      "mrr": 0.7078,
+      "recall_5": 0.3289,
+      "latency_p50_ms": 1225.97
+    },
+    {
+      "name": "R1_ce_max_plus_mean3",
+      "ndcg_5": 0.4652,
+      "ndcg_10": 0.5034,
+      "ndcg_10_ci95": [
+        0.408,
+        0.592
+      ],
+      "mrr": 0.75,
+      "recall_5": 0.2928,
+      "latency_p50_ms": 1226.82
+    }
+  ],
+  "selected_on_dev": "R0_none",
+  "test": [
+    {
+      "name": "R0_none",
+      "ndcg_5": 0.3374,
+      "ndcg_10": 0.3387,
+      "ndcg_10_ci95": [
+        0.2176,
+        0.4556
+      ],
+      "mrr": 0.5744,
+      "recall_5": 0.1994,
+      "latency_p50_ms": 0.06
+    },
+    {
+      "name": "R1_ce_max_plus_mean3",
+      "ndcg_5": 0.335,
+      "ndcg_10": 0.3461,
+      "ndcg_10_ci95": [
+        0.2441,
+        0.46
+      ],
+      "mrr": 0.5089,
+      "recall_5": 0.2333,
+      "latency_p50_ms": 1201.35
+    }
+  ],
+  "top1_positional_stability": 0.5333,
+  "improved_examples": [
+    {
+      "problem_id": "8c78611e-dc14-4287-92ce-11dafbd71544",
+      "title": "Gaon mein peene ka paani aur khet ki sinchai ki samasya",
+      "r0_ndcg10": 0.0,
+      "r1_ndcg10": 0.4695,
+      "delta": 0.4695
+    },
+    {
+      "problem_id": "18f21c80-baf7-46e6-a974-6e652905c6c4",
+      "title": "Affordable Community Mesh Broadband for Off-Grid Mountain Sc",
+      "r0_ndcg10": 0.3794,
+      "r1_ndcg10": 0.5645,
+      "delta": 0.1851
+    },
+    {
+      "problem_id": "174ded50-09d2-49f1-8243-b06a057504e4",
+      "title": "Post-Flood Debris and Emergency Medical Logistics in Island ",
+      "r0_ndcg10": 0.3996,
+      "r1_ndcg10": 0.5803,
+      "delta": 0.1807
+    },
+    {
+      "problem_id": "47591109-0d9f-4ab1-be7f-5165cc62b3a3",
+      "title": "Off-Grid Rural Maternity Clinic Lacking Clean Water and Reli",
+      "r0_ndcg10": 0.3088,
+      "r1_ndcg10": 0.4784,
+      "delta": 0.1696
+    },
+    {
+      "problem_id": "681ed49d-898a-42b5-979e-754ee9e51105",
+      "title": "Diesel-Dependent Grain Milling and Clinic Outages in Off-Gri",
+      "r0_ndcg10": 0.488,
+      "r1_ndcg10": 0.6508,
+      "delta": 0.1628
+    }
+  ],
+  "degraded_examples": [
+    {
+      "problem_id": "554357e0-2ae3-46bb-8431-35dbf6dbdf0a",
+      "title": "Hospital Biomedical Waste Segregation Failures in District F",
+      "r0_ndcg10": 0.7022,
+      "r1_ndcg10": 0.339,
+      "delta": -0.3632
+    },
+    {
+      "problem_id": "d2435a96-4d0e-4af0-aaec-902d16a71a32",
+      "title": "Best Crispy Samosa Pastry Folding Technique for Home Kitchen",
+      "r0_ndcg10": 0.5005,
+      "r1_ndcg10": 0.2506,
+      "delta": -0.2499
+    },
+    {
+      "problem_id": "1915dc26-00e1-4cbf-91fe-dabb0857b291",
+      "title": "Tuberculosis Diagnostic Delays in Remote Mining Communities",
+      "r0_ndcg10": 0.6479,
+      "r1_ndcg10": 0.4425,
+      "delta": -0.2054
+    },
+    {
+      "problem_id": "3ab8bde5-3053-415f-a42b-482a8baed4fb",
+      "title": "E-Rickshaw Battery Swapping & Traffic Bottlenecks at Transit",
+      "r0_ndcg10": 0.6369,
+      "r1_ndcg10": 0.4462,
+      "delta": -0.1907
+    },
+    {
+      "problem_id": "4776ea92-97e0-4edd-b913-26e410e5c4ca",
+      "title": "40% Non-Revenue Water Loss in Aging Municipal Distribution M",
+      "r0_ndcg10": 0.8089,
+      "r1_ndcg10": 0.6592,
+      "delta": -0.1497
+    }
+  ]
+}

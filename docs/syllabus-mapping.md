@@ -18,3 +18,10 @@
 | **Unit IV — Vector databases** | `ai-service/app/retrieval/vectorstore/base.py`, `faiss_store.py`, `chroma_store.py` | `VectorStore` ABC, FAISS `IndexIDMap2(IndexFlatIP)`, ChromaDB backend + contract suite |
 | **Unit IV — Retrieval pipelines (retrieval half)** | `ai-service/app/retrieval/bm25.py`, `fusion.py`, `src/components/search/FindCollaboratorsPanel.tsx` | Hybrid RRF (`k=60`), profile aggregation, evidence snippets, "Find Collaborators" UI |
 | **Practical 6 — Embeddings & FAISS semantic search** | `ai-service/app/retrieval/`, `ai-service/eval/retrieval_experiment.py`, `docs/retrieval-report.md` | End-to-end semantic + hybrid retrieval & evaluation |
+
+
+## Phase 4 Mapping (CSE473)
+- **Unit IV (Retrieval pipelines for knowledge-grounded reasoning):** Hybrid retrieval (`FAISS` + `BM25` + `RRF`) -> Cross-encoder reranking -> Evidence packaging -> Grounded RAG generation -> Claim-level verification (`ai-service/app/rag/`).
+- **Unit II (Structured prompting & function calling):** `rag_explain_v1` constrained JSON output (`MatchExplanation` with typed `Claim` citations and `insufficient_evidence` abstention).
+- **Unit VI preview (Hallucination detection):** 4-stage claim-level verifier (`structural`, `lexical anchor`, `semantic support`, `NLI entailment`) evaluated on the 120-claim `grounding_eval.jsonl` set (`ai-service/app/verification/grounding.py`).
+- **Practical 8:** End-to-end RAG matching pipeline combining FAISS vector database, cross-encoder reranker, and grounded LLM explanations.

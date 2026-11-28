@@ -15,3 +15,9 @@ All prompt templates live in `ai-service/app/llm/prompts/templates.yaml` with ve
 1. Add a new key under `variants:` in `ai-service/app/llm/prompts/templates.yaml` with an incremented `version`.
 2. Map its schema in `ai-service/app/llm/prompts/loader.py` if it introduces a new schema.
 3. Benchmark it via `python -m eval.prompt_eval --variants <new_variant>` before changing the default in `extraction.py`.
+
+
+## Phase 4: Grounded Match Explanations (`rag_explain_v1`)
+- **Single-call (`G1`, `rag_explain_v1`):** Constrained JSON (`MatchExplanation` schema) with 6 explicit grounding/anti-injection rules and 3 hand-written few-shot examples (strong fit, partial fit with gaps, insufficient evidence).
+- **Extract-then-write (`G2`, `rag_explain_v1_extract_then_write`):** Step 1 extracts citable facts per ID; Step 2 writes `MatchExplanation` from extracted facts only.
+- **Settings:** `temperature=0.0`, `max_tokens=450`, 1 repair attempt on invalid JSON/citations, degrading to `generation_failed` on second failure.

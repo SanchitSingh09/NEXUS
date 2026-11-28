@@ -1,0 +1,10 @@
+version: "v1.0"
+weights:
+  relevance: 0.50
+  semantic: 0.20
+  skill_overlap: 0.15
+  availability_fit: 0.10
+  recency: 0.05
+fit_thresholds:
+  strong: 0.72
+  good: 0.48

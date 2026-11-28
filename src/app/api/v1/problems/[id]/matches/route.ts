@@ -1,0 +1,91 @@
+import { NextRequest } from "next/server";
+import prisma from "@/lib/db";
+import { withApiHandler, apiSuccess, apiError, requireRole } from "@/lib/api/handler";
+
+export const runtime = "nodejs";
+
+export const GET = withApiHandler(async (request: NextRequest, ctx, routeParams) => {
+  const session = requireRole(ctx.session, ["citizen", "researcher", "expert", "admin"]);
+  const { id } = await routeParams!.params;
+
+  const problem = await prisma.problem.findUnique({ where: { id }, select: { submitterId: true } });
+  if (!problem) return apiError("NOT_FOUND", "Problem not found", 404, ctx.requestId);
+  if (session.role !== "admin" && problem.submitterId !== session.sub) {
+    return apiError("FORBIDDEN", "Only the problem owner or admin can view matches", 403, ctx.requestId);
+  }
+
+  const page = Math.max(1, Number(request.nextUrl.searchParams.get("page") || 1));
+  const limit = Math.min(50, Math.max(1, Number(request.nextUrl.searchParams.get("limit") || 20)));
+
+  const [matches, total] = await Promise.all([
+    prisma.match.findMany({
+      where: { problemId: id },
+      orderBy: [{ score: "desc" }, { createdAt: "desc" }],
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.match.count({ where: { problemId: id } }),
+  ]);
+
+  const rIds = matches.filter((m) => m.profileType === "researcher").map((m) => m.profileId);
+  const eIds = matches.filter((m) => m.profileType === "expert").map((m) => m.profileId);
+
+  const [researchers, experts] = await Promise.all([
+    rIds.length
+      ? prisma.researcherProfile.findMany({
+          where: { id: { in: rIds } },
+          include: {
+            user: { select: { fullName: true, deletedAt: true } },
+            institution: { select: { name: true } },
+          },
+        })
+      : Promise.resolve([]),
+    eIds.length
+      ? prisma.expertProfile.findMany({
+          where: { id: { in: eIds } },
+          include: {
+            user: { select: { fullName: true, deletedAt: true } },
+            institution: { select: { name: true } },
+          },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const rMap = new Map(researchers.map((r) => [r.id, r]));
+  const eMap = new Map(experts.map((e) => [e.id, e]));
+
+  const items = matches
+    .map((m) => {
+      const prof = m.profileType === "researcher" ? rMap.get(m.profileId) : eMap.get(m.profileId);
+      const isDiscoverable = Boolean(prof && prof.discoverable && !prof.user.deletedAt);
+      if (!isDiscoverable) {
+        return null;
+      }
+      return {
+        id: m.id,
+        problemId: m.problemId,
+        profileId: m.profileId,
+        profileType: m.profileType,
+        displayName: prof?.user.fullName ?? "Collaborator",
+        title:
+          m.profileType === "researcher"
+            ? (prof as (typeof researchers)[number])?.title
+            : (prof as (typeof experts)[number])?.jobTitle,
+        institutionName: prof?.institution?.name ?? null,
+        availability: prof?.availability ?? "open",
+        score: m.score,
+        scoreBreakdown: m.scoreBreakdown,
+        rationale: m.rationale,
+        evidence: m.evidence,
+        explanationStatus: m.explanationStatus,
+        pipelineVersion: m.pipelineVersion,
+        generatedAt: m.updatedAt,
+        expiresAt: m.expiresAt,
+        rankAtCreation: m.rankAtCreation,
+        status: m.status,
+      };
+    })
+    .filter(Boolean);
+
+  return apiSuccess({ items, total, page, limit }, ctx.requestId);
+});
