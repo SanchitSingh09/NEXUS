@@ -45,7 +45,7 @@ def simulate_feedback(
         n_req_skills = rng.randint(1, 5)
         text_len_bucket = rng.randint(1, 3)
 
-        items = []
+        items: list[dict[str, Any]] = []
         for c_idx in range(n_cands):
             prof_id = f"syn-prof-{c_idx:03d}"
             rel = round(rng.uniform(0.1, 0.95), 4)
@@ -96,7 +96,7 @@ def simulate_feedback(
             )
 
         # Sort by baseline score for realistic position bias
-        items.sort(key=lambda x: -x["baseline_score"])
+        items.sort(key=lambda x: -float(x["baseline_score"]))
 
         # 5% exploration swap into rank 3
         exp_flag = rng.random() < 0.05
@@ -129,7 +129,7 @@ def simulate_feedback(
             if not examined:
                 continue
 
-            p_pos = 0.5 if is_random else _sigmoid((it["true_util"] - 0.45) * 4.5)
+            p_pos = 0.5 if is_random else _sigmoid((float(it["true_util"]) - 0.45) * 4.5)
             if rng.random() < p_pos:
                 etype = "collaboration_started" if rng.random() < 0.2 else "accepted"
                 events.append(

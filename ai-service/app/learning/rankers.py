@@ -157,5 +157,5 @@ class BlendRanker(Ranker):
         if len(X) == 0:
             return np.zeros(0)
         b = _minmax(self.baseline.score(X))
-        l = _minmax(self.learned.score(X))
-        return (1.0 - self.lam) * b + self.lam * l
+        lr_sc = _minmax(self.learned.score(X))
+        return (1.0 - self.lam) * b + self.lam * lr_sc

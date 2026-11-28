@@ -21,6 +21,28 @@ export default function AccountSettingsPage() {
 
   const [deleteConfirm, setDeleteConfirm] = useState("");
   const [deletePending, setDeletePending] = useState(false);
+  const [feedbackOptOut, setFeedbackOptOut] = useState(false);
+
+  React.useEffect(() => {
+    if (!user) return;
+    fetch("/api/v1/auth/account")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.data) setFeedbackOptOut(Boolean(j.data.feedbackOptOut));
+      })
+      .catch(() => {});
+  }, [user]);
+
+  const toggleFeedbackOptOut = async () => {
+    const nextVal = !feedbackOptOut;
+    try {
+      await apiClient.patch("/auth/account", { feedbackOptOut: nextVal });
+      setFeedbackOptOut(nextVal);
+      showToast("Feedback preference updated.", "success");
+    } catch {
+      showToast("Could not update preference.", "error");
+    }
+  };
 
   if (!user) {
     return (
@@ -147,6 +169,22 @@ export default function AccountSettingsPage() {
             {emailPending ? "Updating..." : "Update Email"}
           </button>
         </form>
+      </GlassCard>
+
+      <GlassCard className="space-y-3">
+        <h2 className="text-lg font-semibold text-white">Ranking &amp; Feedback Privacy</h2>
+        <p className="text-xs text-slate-300">
+          Your accept/reject decisions help improve match quality. We don&apos;t use your messages or comments to train models.
+        </p>
+        <label className="inline-flex items-center gap-2 text-sm text-slate-200 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={!feedbackOptOut}
+            onChange={() => void toggleFeedbackOptOut()}
+            className="rounded border-slate-600 bg-slate-900"
+          />
+          Use my feedback to improve rankings
+        </label>
       </GlassCard>
 
       <GlassCard className="space-y-4 border-rose-500/40">

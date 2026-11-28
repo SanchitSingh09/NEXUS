@@ -49,7 +49,7 @@ class RankerService:
 
     def train_and_register(self, *, source: str = "synthetic", out_dir: str = "./models/ranker_v1") -> dict[str, Any]:
         imps, evs = load_from_db(source=source, exclude_eval_problems=True)
-        ds = build_dataset_from_records(imps, evs, source=source, out_dir=f"./datasets/{source}_latest", persist_db=True)
+        ds = build_dataset_from_records(imps, evs, source=source, out_dir=f"./.datasets/{source}_latest", persist_db=True)
         if not ds.train or not ds.test:
             return {"ok": False, "error": "Insufficient data to split train/test", "card": ds.card}
 

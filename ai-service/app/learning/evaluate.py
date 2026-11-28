@@ -52,8 +52,8 @@ def compute_group_metrics(rows: list[dict[str, Any]], scores: np.ndarray) -> dic
         ips_ndcg5s.append(_dcg(ips_rels, 5) / ips_idcg5 if ips_idcg5 > 0 else 0.0)
 
         rr = 0.0
-        for idx, r in enumerate(rels):
-            if r > 0:
+        for idx, r_val in enumerate(rels):
+            if r_val > 0:
                 rr = 1.0 / (idx + 1)
                 break
         mrrs.append(rr)

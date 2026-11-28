@@ -1,0 +1,490 @@
+{
+  "real_data": {
+    "n_problems": 0,
+    "n_pairs": 0,
+    "passes_sample_gate": false
+  },
+  "synthetic_validation": {
+    "card": {
+      "dataset_id": "064c3a2e-014c-4d6c-8fc3-d4d14b7bf9b0",
+      "source": "synthetic",
+      "n_problems": 200,
+      "n_pairs": 2400,
+      "n_labelled_pairs": 411,
+      "n_positives": 320,
+      "splits": {
+        "train_problems": 130,
+        "val_problems": 30,
+        "test_problems": 40
+      },
+      "label_scheme_version": "v1.0",
+      "feature_schema_version": "v1.0",
+      "passes_sample_gate": true
+    },
+    "models": [
+      {
+        "eval": {
+          "model": "baseline",
+          "version": "baseline_v1.0",
+          "ndcg_3": 0.372,
+          "ndcg_5": 0.4248,
+          "ndcg_5_ci95": [
+            0.322,
+            0.5491
+          ],
+          "ips_ndcg_5": 0.268,
+          "mrr": 0.4733,
+          "precision_3": 0.25,
+          "paired_ndcg5_delta": 0.0,
+          "paired_ndcg5_delta_ci95": [
+            0.0,
+            0.0
+          ],
+          "improved_share": 0.0,
+          "tied_share": 1.0,
+          "worsened_share": 0.0,
+          "top3_concentration": 0.125,
+          "baseline_top3_concentration": 0.125,
+          "latency_30_cands_ms": 0.005,
+          "slices": {
+            "domain:clean-water-sanitation": 0.3772,
+            "history:warm": 0.4248,
+            "domain:renewable-energy": 0.4327,
+            "domain:healthcare-access": 0.5068,
+            "domain:climate-resilience": 0.3721,
+            "domain:sustainable-agriculture": 0.4349
+          },
+          "baseline_slices": {
+            "domain:clean-water-sanitation": 0.3772,
+            "history:warm": 0.4248,
+            "domain:renewable-energy": 0.4327,
+            "domain:healthcare-access": 0.5068,
+            "domain:climate-resilience": 0.3721,
+            "domain:sustainable-agriculture": 0.4349
+          }
+        },
+        "gates": {
+          "passed": false,
+          "gates": {
+            "G1_data": false,
+            "G2_quality": false,
+            "G3_no_harm": true,
+            "G4_safety": true,
+            "G5_negative_control": true
+          },
+          "reasons": [
+            "G1_FAIL: real-data sample threshold not met",
+            "G2_FAIL: delta=0.0, ci_lo=0.0, improved_or_tied=1.0"
+          ]
+        }
+      },
+      {
+        "eval": {
+          "model": "logreg",
+          "version": "logreg_v1.0",
+          "ndcg_3": 0.3095,
+          "ndcg_5": 0.365,
+          "ndcg_5_ci95": [
+            0.2606,
+            0.485
+          ],
+          "ips_ndcg_5": 0.2367,
+          "mrr": 0.4026,
+          "precision_3": 0.225,
+          "paired_ndcg5_delta": -0.0597,
+          "paired_ndcg5_delta_ci95": [
+            -0.1294,
+            0.0183
+          ],
+          "improved_share": 0.225,
+          "tied_share": 0.425,
+          "worsened_share": 0.35,
+          "top3_concentration": 0.1417,
+          "baseline_top3_concentration": 0.125,
+          "latency_30_cands_ms": 0.086,
+          "slices": {
+            "domain:clean-water-sanitation": 0.2568,
+            "history:warm": 0.365,
+            "domain:renewable-energy": 0.3407,
+            "domain:healthcare-access": 0.451,
+            "domain:climate-resilience": 0.3476,
+            "domain:sustainable-agriculture": 0.4291
+          },
+          "baseline_slices": {
+            "domain:clean-water-sanitation": 0.3772,
+            "history:warm": 0.4248,
+            "domain:renewable-energy": 0.4327,
+            "domain:healthcare-access": 0.5068,
+            "domain:climate-resilience": 0.3721,
+            "domain:sustainable-agriculture": 0.4349
+          }
+        },
+        "gates": {
+          "passed": false,
+          "gates": {
+            "G1_data": false,
+            "G2_quality": false,
+            "G3_no_harm": false,
+            "G4_safety": true,
+            "G5_negative_control": true
+          },
+          "reasons": [
+            "G1_FAIL: real-data sample threshold not met",
+            "G2_FAIL: delta=-0.0597, ci_lo=-0.1294, improved_or_tied=0.65",
+            "G3_FAIL: slice domain:clean-water-sanitation dropped 0.3772->0.2568"
+          ]
+        }
+      },
+      {
+        "eval": {
+          "model": "gbdt",
+          "version": "gbdt_v1.0",
+          "ndcg_3": 0.3097,
+          "ndcg_5": 0.3609,
+          "ndcg_5_ci95": [
+            0.2554,
+            0.4749
+          ],
+          "ips_ndcg_5": 0.2557,
+          "mrr": 0.4005,
+          "precision_3": 0.2333,
+          "paired_ndcg5_delta": -0.0639,
+          "paired_ndcg5_delta_ci95": [
+            -0.1768,
+            0.0402
+          ],
+          "improved_share": 0.25,
+          "tied_share": 0.45,
+          "worsened_share": 0.3,
+          "top3_concentration": 0.1083,
+          "baseline_top3_concentration": 0.125,
+          "latency_30_cands_ms": 0.176,
+          "slices": {
+            "domain:clean-water-sanitation": 0.1985,
+            "history:warm": 0.3609,
+            "domain:renewable-energy": 0.3484,
+            "domain:healthcare-access": 0.4252,
+            "domain:climate-resilience": 0.4613,
+            "domain:sustainable-agriculture": 0.371
+          },
+          "baseline_slices": {
+            "domain:clean-water-sanitation": 0.3772,
+            "history:warm": 0.4248,
+            "domain:renewable-energy": 0.4327,
+            "domain:healthcare-access": 0.5068,
+            "domain:climate-resilience": 0.3721,
+            "domain:sustainable-agriculture": 0.4349
+          }
+        },
+        "gates": {
+          "passed": false,
+          "gates": {
+            "G1_data": false,
+            "G2_quality": false,
+            "G3_no_harm": false,
+            "G4_safety": true,
+            "G5_negative_control": true
+          },
+          "reasons": [
+            "G1_FAIL: real-data sample threshold not met",
+            "G2_FAIL: delta=-0.0639, ci_lo=-0.1768, improved_or_tied=0.7",
+            "G3_FAIL: slice domain:clean-water-sanitation dropped 0.3772->0.1985"
+          ]
+        }
+      },
+      {
+        "eval": {
+          "model": "blend",
+          "version": "blend_v1.0",
+          "ndcg_3": 0.3454,
+          "ndcg_5": 0.4199,
+          "ndcg_5_ci95": [
+            0.3287,
+            0.5301
+          ],
+          "ips_ndcg_5": 0.2643,
+          "mrr": 0.46,
+          "precision_3": 0.2417,
+          "paired_ndcg5_delta": -0.0048,
+          "paired_ndcg5_delta_ci95": [
+            -0.0437,
+            0.0359
+          ],
+          "improved_share": 0.275,
+          "tied_share": 0.575,
+          "worsened_share": 0.15,
+          "top3_concentration": 0.1333,
+          "baseline_top3_concentration": 0.125,
+          "latency_30_cands_ms": 0.17,
+          "slices": {
+            "domain:clean-water-sanitation": 0.3415,
+            "history:warm": 0.4199,
+            "domain:renewable-energy": 0.4036,
+            "domain:healthcare-access": 0.493,
+            "domain:climate-resilience": 0.3974,
+            "domain:sustainable-agriculture": 0.4641
+          },
+          "baseline_slices": {
+            "domain:clean-water-sanitation": 0.3772,
+            "history:warm": 0.4248,
+            "domain:renewable-energy": 0.4327,
+            "domain:healthcare-access": 0.5068,
+            "domain:climate-resilience": 0.3721,
+            "domain:sustainable-agriculture": 0.4349
+          }
+        },
+        "gates": {
+          "passed": false,
+          "gates": {
+            "G1_data": false,
+            "G2_quality": false,
+            "G3_no_harm": true,
+            "G4_safety": false,
+            "G5_negative_control": true
+          },
+          "reasons": [
+            "G1_FAIL: real-data sample threshold not met",
+            "G2_FAIL: delta=-0.0048, ci_lo=-0.0437, improved_or_tied=0.85",
+            "G4_FAIL: no_forb=True, mono=False, lat=0.17"
+          ]
+        }
+      }
+    ],
+    "bias_comparison": [
+      {
+        "bias_mode": "B1_naive",
+        "model": "gbdt",
+        "version": "gbdt_v1.0",
+        "ndcg_3": 0.2749,
+        "ndcg_5": 0.3552,
+        "ndcg_5_ci95": [
+          0.2426,
+          0.4659
+        ],
+        "ips_ndcg_5": 0.2371,
+        "mrr": 0.3907,
+        "precision_3": 0.1917,
+        "paired_ndcg5_delta": -0.0696,
+        "paired_ndcg5_delta_ci95": [
+          -0.1718,
+          0.0301
+        ],
+        "improved_share": 0.25,
+        "tied_share": 0.425,
+        "worsened_share": 0.325,
+        "top3_concentration": 0.1083,
+        "baseline_top3_concentration": 0.125,
+        "latency_30_cands_ms": 0.224,
+        "slices": {
+          "domain:clean-water-sanitation": 0.2586,
+          "history:warm": 0.3552,
+          "domain:renewable-energy": 0.3056,
+          "domain:healthcare-access": 0.4355,
+          "domain:climate-resilience": 0.4404,
+          "domain:sustainable-agriculture": 0.3359
+        },
+        "baseline_slices": {
+          "domain:clean-water-sanitation": 0.3772,
+          "history:warm": 0.4248,
+          "domain:renewable-energy": 0.4327,
+          "domain:healthcare-access": 0.5068,
+          "domain:climate-resilience": 0.3721,
+          "domain:sustainable-agriculture": 0.4349
+        }
+      },
+      {
+        "bias_mode": "B2_ips",
+        "model": "gbdt",
+        "version": "gbdt_v1.0",
+        "ndcg_3": 0.3097,
+        "ndcg_5": 0.3609,
+        "ndcg_5_ci95": [
+          0.2554,
+          0.4749
+        ],
+        "ips_ndcg_5": 0.2557,
+        "mrr": 0.4005,
+        "precision_3": 0.2333,
+        "paired_ndcg5_delta": -0.0639,
+        "paired_ndcg5_delta_ci95": [
+          -0.1768,
+          0.0402
+        ],
+        "improved_share": 0.25,
+        "tied_share": 0.45,
+        "worsened_share": 0.3,
+        "top3_concentration": 0.1083,
+        "baseline_top3_concentration": 0.125,
+        "latency_30_cands_ms": 0.302,
+        "slices": {
+          "domain:clean-water-sanitation": 0.1985,
+          "history:warm": 0.3609,
+          "domain:renewable-energy": 0.3484,
+          "domain:healthcare-access": 0.4252,
+          "domain:climate-resilience": 0.4613,
+          "domain:sustainable-agriculture": 0.371
+        },
+        "baseline_slices": {
+          "domain:clean-water-sanitation": 0.3772,
+          "history:warm": 0.4248,
+          "domain:renewable-energy": 0.4327,
+          "domain:healthcare-access": 0.5068,
+          "domain:climate-resilience": 0.3721,
+          "domain:sustainable-agriculture": 0.4349
+        }
+      },
+      {
+        "bias_mode": "B3_top5",
+        "model": "gbdt",
+        "version": "gbdt_v1.0",
+        "ndcg_3": 0.2971,
+        "ndcg_5": 0.4062,
+        "ndcg_5_ci95": [
+          0.3197,
+          0.5152
+        ],
+        "ips_ndcg_5": 0.2647,
+        "mrr": 0.3983,
+        "precision_3": 0.2333,
+        "paired_ndcg5_delta": -0.0185,
+        "paired_ndcg5_delta_ci95": [
+          -0.0877,
+          0.0524
+        ],
+        "improved_share": 0.3,
+        "tied_share": 0.425,
+        "worsened_share": 0.275,
+        "top3_concentration": 0.125,
+        "baseline_top3_concentration": 0.125,
+        "latency_30_cands_ms": 0.629,
+        "slices": {
+          "domain:clean-water-sanitation": 0.2734,
+          "history:warm": 0.4062,
+          "domain:renewable-energy": 0.4651,
+          "domain:healthcare-access": 0.43,
+          "domain:climate-resilience": 0.4011,
+          "domain:sustainable-agriculture": 0.4615
+        },
+        "baseline_slices": {
+          "domain:clean-water-sanitation": 0.3772,
+          "history:warm": 0.4248,
+          "domain:renewable-energy": 0.4327,
+          "domain:healthcare-access": 0.5068,
+          "domain:climate-resilience": 0.3721,
+          "domain:sustainable-agriculture": 0.4349
+        }
+      }
+    ],
+    "rank_changes_top5": [
+      {
+        "problem_hash": "32ca0e8b3f67",
+        "profile_hash": "a31d47586bd9",
+        "label": 0.0,
+        "baseline_score": 0.2045,
+        "gbdt_score": 1.0876,
+        "score_diff": 0.8831,
+        "recency": 0.7764,
+        "skill_overlap": 0.0726
+      },
+      {
+        "problem_hash": "95f8be72cd24",
+        "profile_hash": "467635eabc2b",
+        "label": 0.0,
+        "baseline_score": 0.2435,
+        "gbdt_score": 1.0876,
+        "score_diff": 0.8441,
+        "recency": 0.6578,
+        "skill_overlap": 0.1963
+      },
+      {
+        "problem_hash": "6c5ce1446da8",
+        "profile_hash": "354290c62563",
+        "label": 0.0,
+        "baseline_score": 0.2491,
+        "gbdt_score": 1.0876,
+        "score_diff": 0.8384,
+        "recency": 0.9772,
+        "skill_overlap": 0.2123
+      },
+      {
+        "problem_hash": "13d8ef2492df",
+        "profile_hash": "f64ec067272d",
+        "label": 0.0,
+        "baseline_score": 0.3064,
+        "gbdt_score": 1.1362,
+        "score_diff": 0.8297,
+        "recency": 0.5784,
+        "skill_overlap": 0.4079
+      },
+      {
+        "problem_hash": "328eca300a11",
+        "profile_hash": "f64ec067272d",
+        "label": 0.0,
+        "baseline_score": 0.3174,
+        "gbdt_score": 1.1362,
+        "score_diff": 0.8187,
+        "recency": 0.5579,
+        "skill_overlap": 0.4752
+      }
+    ]
+  },
+  "negative_control": {
+    "eval": {
+      "model": "gbdt",
+      "version": "gbdt_v1.0",
+      "ndcg_3": 0.1558,
+      "ndcg_5": 0.2377,
+      "ndcg_5_ci95": [
+        0.1374,
+        0.3613
+      ],
+      "ips_ndcg_5": 0.2206,
+      "mrr": 0.2351,
+      "precision_3": 0.1111,
+      "paired_ndcg5_delta": -0.0146,
+      "paired_ndcg5_delta_ci95": [
+        -0.0995,
+        0.0879
+      ],
+      "improved_share": 0.25,
+      "tied_share": 0.4583,
+      "worsened_share": 0.2917,
+      "top3_concentration": 0.1111,
+      "baseline_top3_concentration": 0.125,
+      "latency_30_cands_ms": 0.466,
+      "slices": {
+        "domain:renewable-energy": 0.3105,
+        "history:warm": 0.2377,
+        "domain:healthcare-access": 0.4564,
+        "domain:climate-resilience": 0.1426,
+        "domain:sustainable-agriculture": 0.0474,
+        "domain:clean-water-sanitation": 0.2299
+      },
+      "baseline_slices": {
+        "domain:renewable-energy": 0.3965,
+        "history:warm": 0.2523,
+        "domain:healthcare-access": 0.4336,
+        "domain:climate-resilience": 0.1787,
+        "domain:sustainable-agriculture": 0.0774,
+        "domain:clean-water-sanitation": 0.156
+      }
+    },
+    "gates": {
+      "passed": false,
+      "gates": {
+        "G1_data": true,
+        "G2_quality": false,
+        "G3_no_harm": false,
+        "G4_safety": true,
+        "G5_negative_control": true
+      },
+      "reasons": [
+        "G2_FAIL: delta=-0.0146, ci_lo=-0.0995, improved_or_tied=0.7082999999999999",
+        "G3_FAIL: slice domain:renewable-energy dropped 0.3965->0.3105"
+      ]
+    }
+  },
+  "total_pipeline_s": 4.81,
+  "train_s": 0.64,
+  "best_blend_lambda": 0.25
+}

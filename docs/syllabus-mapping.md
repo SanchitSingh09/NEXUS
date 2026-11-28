@@ -39,3 +39,9 @@
 - **Unit V (Autonomous task delegation):** Concurrent `TalentScoutAgent` delegation per sub-problem, `CoordinatorAgent` conflict negotiation, and owner-confirmed invitations.
 - **Unit I (Agent-environment interaction):** Agents perceive shared `Blackboard` state and messages and act via typed envelopes.
 - **Practical 7:** Standalone two-agent simulation in `labs/practical7_two_agents/` (Contract-Net vs FCFS vs Random across 50 scenarios + Gantt/imbalance plots).
+
+
+## Phase 7 Mapping (CSE473)
+- **Unit III (Learning from human feedback):** Feedback capture, impression logging, IPS position-bias correction, monotone GBDT / LogReg / Blend learning-to-rank, and Bradley-Terry `PreferenceRewardModel` (explicitly not full RLHF).
+- **Unit III (Q-learning / RL foundations):** Deliberately excluded from the product (separate Practical 5 notebook).
+- **Unit VI (early — Testing & monitoring):** Time-split offline evaluation with bootstrap CIs, G1–G5 promotion gates (including shuffled/noise negative control), shadow mode, and one-click rollback.
