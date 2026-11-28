@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: nexus_match
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nexus_match"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    environment:
+      AI_SERVICE_ENV: development
+      MODEL_CACHE_DIR: /app/model_cache
+      ATTENTION_MODEL_NAME: ${ATTENTION_MODEL_NAME:-distilbert-base-uncased}
+      EMBEDDING_MODEL_NAME: ${EMBEDDING_MODEL_NAME:-BAAI/bge-small-en-v1.5}
+      MAX_INPUT_CHARS: ${MAX_INPUT_CHARS:-5000}
+      ALLOWED_ORIGINS: http://localhost:3000
+      SERVICE_SHARED_SECRET: ${AI_SERVICE_SHARED_SECRET:-nexus-dev-ai-shared-secret-change-me}
+      LOG_LEVEL: INFO
+    ports:
+      - "8000:8000"
+    volumes:
+      - ai_model_cache:/app/model_cache
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/nexus_match
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_SHARED_SECRET: ${AI_SERVICE_SHARED_SECRET:-nexus-dev-ai-shared-secret-change-me}
+      AI_FEATURES_ENABLED: "true"
+      APP_URL: http://localhost:3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+
+volumes:
+  pg_data:
+  ai_model_cache:

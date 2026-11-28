@@ -1,11 +1,19 @@
 "use client";
 
 import React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Globe2, Users } from "lucide-react";
 import { useApiQuery } from "@/hooks/useApi";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
+
+const HowNexusReadsPanel = dynamic(
+  () => import("@/components/ai/HowNexusReadsPanel").then((m) => m.HowNexusReadsPanel),
+  { ssr: false }
+);
+const AI_ENABLED = process.env.NEXT_PUBLIC_AI_FEATURES_ENABLED !== "false";
 
 type ProblemDetail = {
   id: string;
@@ -25,6 +33,7 @@ type ProblemDetail = {
 
 export default function ProblemDetailPage() {
   const params = useParams<{ id: string }>();
+  const { user } = useAuth();
   const { data, loading, error, refetch } = useApiQuery<ProblemDetail>(`/problems/${params.id}`);
 
   return (
@@ -101,6 +110,10 @@ export default function ProblemDetailPage() {
                 </div>
               )}
             </GlassCard>
+
+            {AI_ENABLED && user && (
+              <HowNexusReadsPanel text={`${p.title}\n\n${p.description}`} />
+            )}
           </div>
         )}
       </StateView>

@@ -85,3 +85,25 @@ npm run test:e2e     # Playwright browser smoke & responsive tests
 
 - **`role "postgres" does not exist`:** On macOS Homebrew PostgreSQL, your local OS username is the default role. Set `DATABASE_URL="postgresql://$USER@localhost:5432/nexus_match"`.
 - **Unverified account cannot submit problems:** In development, visit `http://localhost:3000/auth/dev-mailbox` to click verification and password-reset links printed by the console email provider.
+
+## Running the AI Service (Phase 1)
+
+### Option A: Local Python (CPU)
+
+```bash
+cd ai-service
+cp .env.example .env
+pip install -r <(python -c "import tomllib; print('\n'.join(tomllib.load(open('pyproject.toml','rb'))['project']['dependencies']))") # or pip install -e ".[dev]"
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+### Option B: Docker Compose (Web + PostgreSQL + AI Service)
+
+```bash
+docker compose up --build
+```
+
+Verify both services:
+- Web app: `http://localhost:3000/api/v1/health`
+- AI service: `http://localhost:8000/ready`
+- AI unit/model tests: `cd ai-service && ruff check app && mypy app && pytest -v`

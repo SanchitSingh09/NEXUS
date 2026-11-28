@@ -60,3 +60,11 @@ uploads/
 
 # OS
 Thumbs.db
+
+# AI Service
+ai-service/.env
+ai-service/.model_cache/
+ai-service/.pytest_cache/
+ai-service/.mypy_cache/
+ai-service/.ruff_cache/
+ai-service/**/__pycache__/

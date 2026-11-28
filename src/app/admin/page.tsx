@@ -32,14 +32,41 @@ type AuditEntry = {
   createdAt: string;
 };
 
+type AiStatusResponse = {
+  ready: {
+    status: string;
+    models_loaded: boolean;
+    load_time_seconds?: number;
+    attention_model?: string;
+    embedding_model?: string;
+    tokenizers?: Record<string, string>;
+  };
+  recentRequests: Array<{
+    id: string;
+    endpoint: string;
+    model: string;
+    latencyMs: number | null;
+    tokensIn: number | null;
+    status: string;
+    error: string | null;
+    createdAt: string;
+  }>;
+  lastHourMetrics: {
+    count: number;
+    p50Ms: number | null;
+    p95Ms: number | null;
+  };
+};
+
 export default function AdminConsolePage() {
   const { user, showToast } = useAuth();
-  const [tab, setTab] = useState<"users" | "problems" | "audit">("users");
+  const [tab, setTab] = useState<"users" | "problems" | "audit" | "ai">("users");
 
   const isAdmin = user?.role === "admin";
   const users = useApiQuery<AdminUser[]>(isAdmin && tab === "users" ? "/users?limit=30" : null);
   const problems = useApiQuery<AdminProblem[]>(isAdmin && tab === "problems" ? "/problems?limit=30" : null);
   const auditLogs = useApiQuery<AuditEntry[]>(isAdmin && tab === "audit" ? "/audit-log?limit=30" : null);
+  const aiStatus = useApiQuery<AiStatusResponse>(isAdmin && tab === "ai" ? "/ai/status" : null);
 
   if (!isAdmin) {
     return (
@@ -80,7 +107,7 @@ export default function AdminConsolePage() {
           Admin Console
         </h1>
         <div role="tablist" aria-label="Admin sections" className="flex gap-2">
-          {(["users", "problems", "audit"] as const).map((t) => (
+          {(["users", "problems", "audit", "ai"] as const).map((t) => (
             <button
               key={t}
               role="tab"
@@ -92,7 +119,7 @@ export default function AdminConsolePage() {
                   : "border border-slate-600 text-slate-300 hover:bg-slate-800/60"
               }`}
             >
-              {t === "audit" ? "Audit Log" : t}
+              {t === "audit" ? "Audit Log" : t === "ai" ? "AI Status" : t}
             </button>
           ))}
         </div>
@@ -215,6 +242,81 @@ export default function AdminConsolePage() {
                 </tbody>
               </table>
             </GlassCard>
+          )}
+        </StateView>
+      )}
+      {tab === "ai" && (
+        <StateView loading={aiStatus.loading} error={aiStatus.error} data={aiStatus.data} onRetry={aiStatus.refetch}>
+          {(ai) => (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <GlassCard>
+                  <div className="text-xs text-slate-400">AI Service Status</div>
+                  <div className="mt-1 flex items-center gap-2">
+                    <StatusBadge
+                      label={ai.ready.models_loaded ? "Models Loaded" : ai.ready.status}
+                      variant={ai.ready.models_loaded ? "success" : "warning"}
+                    />
+                    {ai.ready.load_time_seconds !== undefined && (
+                      <span className="text-xs font-mono text-slate-300">
+                        ({ai.ready.load_time_seconds}s startup)
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-slate-300 mt-2">
+                    Attention: <code>{ai.ready.attention_model || "—"}</code>
+                    <br />
+                    Embedding: <code>{ai.ready.embedding_model || "—"}</code>
+                  </div>
+                </GlassCard>
+
+                <GlassCard>
+                  <div className="text-xs text-slate-400">Last Hour Requests</div>
+                  <div className="text-2xl font-bold text-white mt-1">{ai.lastHourMetrics.count}</div>
+                </GlassCard>
+
+                <GlassCard>
+                  <div className="text-xs text-slate-400">Last Hour Latency (p50 / p95)</div>
+                  <div className="text-2xl font-bold text-white mt-1 font-mono">
+                    {ai.lastHourMetrics.p50Ms ?? "—"} ms / {ai.lastHourMetrics.p95Ms ?? "—"} ms
+                  </div>
+                </GlassCard>
+              </div>
+
+              <GlassCard className="overflow-x-auto p-0">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-slate-700/60 text-slate-300">
+                    <tr>
+                      <th className="p-4">Time</th>
+                      <th className="p-4">Endpoint</th>
+                      <th className="p-4">Model</th>
+                      <th className="p-4">Latency</th>
+                      <th className="p-4">Tokens In</th>
+                      <th className="p-4">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800">
+                    {ai.recentRequests.map((r) => (
+                      <tr key={r.id}>
+                        <td className="p-4 text-xs text-slate-400 font-mono">
+                          {new Date(r.createdAt).toLocaleString()}
+                        </td>
+                        <td className="p-4 text-xs font-mono text-indigo-300">{r.endpoint}</td>
+                        <td className="p-4 text-xs text-slate-300">{r.model}</td>
+                        <td className="p-4 text-xs font-mono text-slate-200">{r.latencyMs ?? "—"} ms</td>
+                        <td className="p-4 text-xs font-mono text-slate-300">{r.tokensIn ?? "—"}</td>
+                        <td className="p-4">
+                          <StatusBadge
+                            label={r.error ? `${r.status} (${r.error})` : r.status}
+                            variant={r.status === "ok" ? "success" : "warning"}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </GlassCard>
+            </div>
           )}
         </StateView>
       )}

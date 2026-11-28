@@ -1,11 +1,18 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import { useApiQuery } from "@/hooks/useApi";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { GlassCard } from "@/components/ui/GlassPrimitives";
+
+const HowNexusReadsPanel = dynamic(
+  () => import("@/components/ai/HowNexusReadsPanel").then((m) => m.HowNexusReadsPanel),
+  { ssr: false }
+);
+const AI_ENABLED = process.env.NEXT_PUBLIC_AI_FEATURES_ENABLED !== "false";
 
 type Domain = { id: string; slug: string; name: string };
 type Sdg = { number: number; name: string };
@@ -142,6 +149,8 @@ export default function SubmitProblemPage() {
                   className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
                 />
               </div>
+
+              {AI_ENABLED && <HowNexusReadsPanel text={description} />}
 
               <div className="flex justify-end">
                 <button
