@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from contextlib import asynccontextmanager
 
@@ -7,10 +8,21 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.analyze import router as analyze_router
 from app.api.v1.health import router as health_router
 from app.api.v1.problems import router as problems_router
+from app.api.v1.search import router as search_router
 from app.config import get_settings
 from app.core.errors import AIServiceError, ai_error_handler, unhandled_error_handler
 from app.core.logging import configure_logging, get_logger
 from app.models.loader import load_all_models
+from app.retrieval.indexer import index_manager
+
+
+async def _index_worker_loop() -> None:
+    while True:
+        try:
+            index_manager.process_pending_jobs(limit=10)
+        except Exception:
+            pass
+        await asyncio.sleep(5)
 
 
 @asynccontextmanager
@@ -20,9 +32,14 @@ async def lifespan(_app: FastAPI):
     logger = get_logger("lifespan")
     try:
         load_all_models()
+        index_manager.load_all()
     except Exception as exc:
         logger.warning("startup_model_load_deferred", error=str(exc))
-    yield
+    worker_task = asyncio.create_task(_index_worker_loop())
+    try:
+        yield
+    finally:
+        worker_task.cancel()
 
 
 def create_app() -> FastAPI:
@@ -55,6 +72,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(analyze_router)
     app.include_router(problems_router)
+    app.include_router(search_router)
 
     return app
 

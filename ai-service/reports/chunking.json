@@ -1,0 +1,117 @@
+{
+  "dev": [
+    {
+      "chunker": "fixed_tokens({'window_tokens': 100, 'overlap_tokens': 0})",
+      "num_chunks": 370,
+      "avg_tokens": 69.7,
+      "build_ms": 2881.2,
+      "recall_5": 0.3017,
+      "recall_10": 0.4733,
+      "mrr": 0.7322,
+      "ndcg_10": 0.499,
+      "ndcg_10_ci95": [
+        0.3793,
+        0.6189
+      ]
+    },
+    {
+      "chunker": "fixed_tokens({'window_tokens': 200, 'overlap_tokens': 40})",
+      "num_chunks": 250,
+      "avg_tokens": 102.2,
+      "build_ms": 251.1,
+      "recall_5": 0.2767,
+      "recall_10": 0.465,
+      "mrr": 0.7322,
+      "ndcg_10": 0.4957,
+      "ndcg_10_ci95": [
+        0.3749,
+        0.6138
+      ]
+    },
+    {
+      "chunker": "fixed_tokens({'window_tokens': 300, 'overlap_tokens': 40})",
+      "num_chunks": 250,
+      "avg_tokens": 102.2,
+      "build_ms": 303.0,
+      "recall_5": 0.2767,
+      "recall_10": 0.465,
+      "mrr": 0.7322,
+      "ndcg_10": 0.4957,
+      "ndcg_10_ci95": [
+        0.3749,
+        0.6138
+      ]
+    },
+    {
+      "chunker": "sentence_window",
+      "num_chunks": 706,
+      "avg_tokens": 49.0,
+      "build_ms": 6578.9,
+      "recall_5": 0.2878,
+      "recall_10": 0.4511,
+      "mrr": 0.7722,
+      "ndcg_10": 0.476,
+      "ndcg_10_ci95": [
+        0.3466,
+        0.608
+      ]
+    },
+    {
+      "chunker": "structure_aware",
+      "num_chunks": 323,
+      "avg_tokens": 83.6,
+      "build_ms": 700.0,
+      "recall_5": 0.2767,
+      "recall_10": 0.4567,
+      "mrr": 0.7322,
+      "ndcg_10": 0.4903,
+      "ndcg_10_ci95": [
+        0.3675,
+        0.6127
+      ]
+    },
+    {
+      "chunker": "whole_document",
+      "num_chunks": 250,
+      "avg_tokens": 102.2,
+      "build_ms": 212.4,
+      "recall_5": 0.2767,
+      "recall_10": 0.465,
+      "mrr": 0.7322,
+      "ndcg_10": 0.4957,
+      "ndcg_10_ci95": [
+        0.3749,
+        0.6138
+      ]
+    }
+  ],
+  "dev_winner": "fixed_tokens({'window_tokens': 100, 'overlap_tokens': 0})",
+  "test_winner": {
+    "chunker": "structure_aware",
+    "num_chunks": 323,
+    "avg_tokens": 83.6,
+    "build_ms": 443.1,
+    "recall_5": 0.2439,
+    "recall_10": 0.3294,
+    "mrr": 0.5667,
+    "ndcg_10": 0.35,
+    "ndcg_10_ci95": [
+      0.2326,
+      0.4643
+    ]
+  },
+  "test_baseline": {
+    "chunker": "whole_document",
+    "num_chunks": 250,
+    "avg_tokens": 102.2,
+    "build_ms": 186.8,
+    "recall_5": 0.2356,
+    "recall_10": 0.3461,
+    "mrr": 0.5667,
+    "ndcg_10": 0.3585,
+    "ndcg_10_ci95": [
+      0.2378,
+      0.4721
+    ]
+  }
+}

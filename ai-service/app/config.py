@@ -31,6 +31,18 @@ class Settings(BaseSettings):
     SKILL_MATCH_LOW_THRESHOLD: float = 0.65
     SDG_MIN_SIMILARITY: float = 0.15
 
+    # Phase 3: Retrieval & Indexing
+    DATABASE_URL: str = "postgresql://sanchitsingh@localhost:5432/nexus_match"
+    INDEX_DIR: str = "./.index_store"
+    EMBEDDING_CACHE_DIR: str = "./.embedding_cache"
+    VECTOR_BACKEND: str = "faiss"  # faiss | chroma
+    CHUNKER_NAME: str = "structure_aware"  # fixed_tokens | sentence_window | structure_aware | whole_document
+    CHUNKER_VERSION: str = "1.0"
+    EMBEDDING_BATCH_SIZE: int = 32
+    RRF_K: int = 60
+    LOW_EVIDENCE_MIN_CHUNKS: int = 2
+    LOW_EVIDENCE_SIM_FLOOR: float = 0.45
+
     @property
     def allowed_origins_list(self) -> list[str]:
         return [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]

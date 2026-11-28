@@ -97,6 +97,39 @@ enum ProfileType {
   expert
 }
 
+enum IndexStatus {
+  pending
+  indexed
+  failed
+  excluded
+}
+
+enum IndexEntityType {
+  profile
+  publication
+  project
+  problem
+}
+
+enum IndexOperation {
+  upsert
+  delete
+}
+
+enum IndexJobStatus {
+  queued
+  running
+  done
+  failed
+}
+
+enum ChunkSourceType {
+  bio
+  publication
+  project
+  problem
+}
+
 // ─────────────────────────── MODELS ───────────────────────────
 
 model User {
@@ -171,6 +204,10 @@ model ResearcherProfile {
   languages            String[]
   orcid                String?
   links                Json?
+  discoverable         Boolean      @default(false)
+  indexStatus          IndexStatus  @default(pending)
+  indexedAt            DateTime?
+  contentHash          String?
   createdAt            DateTime     @default(now())
   updatedAt            DateTime     @updatedAt
 
@@ -197,6 +234,10 @@ model ExpertProfile {
   engagementTypes     String[]
   languages           String[]
   links               Json?
+  discoverable        Boolean      @default(false)
+  indexStatus         IndexStatus  @default(pending)
+  indexedAt           DateTime?
+  contentHash         String?
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
 
@@ -576,4 +617,55 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+model IndexJob {
+  id         String          @id @default(uuid())
+  entityType IndexEntityType
+  entityId   String
+  operation  IndexOperation
+  status     IndexJobStatus  @default(queued)
+  attempts   Int             @default(0)
+  lastError  String?
+  createdAt  DateTime        @default(now())
+  startedAt  DateTime?
+  finishedAt DateTime?
+
+  @@index([status, createdAt])
+  @@index([entityType, entityId])
+  @@map("index_jobs")
+}
+
+model Chunk {
+  id               String          @id @default(uuid()) @map("chunk_id")
+  docId            String
+  entityType       IndexEntityType
+  entityId         String
+  profileId        String?
+  profileType      ProfileType?
+  sourceType       ChunkSourceType
+  chunkIndex       Int
+  text             String
+  textHash         String
+  tokenCount       Int
+  charStart        Int
+  charEnd          Int
+  domain           String?
+  sdgTags          Int[]
+  institutionId    String?
+  region           String?
+  availability     String?
+  year             Int?
+  faissId          BigInt?         @unique
+  embeddingModel   String
+  embeddingVersion String
+  chunkerName      String
+  chunkerVersion   String
+  createdAt        DateTime        @default(now())
+
+  @@index([docId])
+  @@index([profileId])
+  @@index([faissId])
+  @@index([domain])
+  @@map("chunks")
 }

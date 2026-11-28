@@ -1,10 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Search, Building2, BookOpen } from "lucide-react";
 import { useApiQuery } from "@/hooks/useApi";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
+
+const FindCollaboratorsPanel = dynamic(
+  () => import("@/components/search/FindCollaboratorsPanel").then((m) => m.FindCollaboratorsPanel),
+  { ssr: false }
+);
 
 type ResearcherItem = {
   id: string;
@@ -21,6 +28,7 @@ type ResearcherItem = {
 };
 
 export default function ResearchersPage() {
+  const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [availability, setAvailability] = useState("");
   const [cursor, setCursor] = useState<string | undefined>(undefined);
@@ -43,6 +51,8 @@ export default function ResearchersPage() {
           Browse faculty and research fellows across partner universities and institutes.
         </p>
       </div>
+
+      {user && <FindCollaboratorsPanel defaultProfileType="researcher" />}
 
       <GlassCard className="p-4 sm:p-5">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

@@ -17,6 +17,10 @@ const ProblemBreakdownCard = dynamic(
   () => import("@/components/ai/ProblemBreakdownCard").then((m) => m.ProblemBreakdownCard),
   { ssr: false }
 );
+const FindCollaboratorsPanel = dynamic(
+  () => import("@/components/search/FindCollaboratorsPanel").then((m) => m.FindCollaboratorsPanel),
+  { ssr: false }
+);
 const AI_ENABLED = process.env.NEXT_PUBLIC_AI_FEATURES_ENABLED !== "false";
 
 type ProblemDetail = {
@@ -117,6 +121,9 @@ export default function ProblemDetailPage() {
 
             {AI_ENABLED && user && (
               <>
+                {(user.role === "admin" || user.id === p.submitter?.id) && (
+                  <FindCollaboratorsPanel problemId={p.id} />
+                )}
                 <HowNexusReadsPanel text={`${p.title}\n\n${p.description}`} />
                 {(user.role === "citizen" || user.role === "admin") && (
                   <ProblemBreakdownCard

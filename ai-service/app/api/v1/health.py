@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.llm.factory import get_llm_client
 from app.models.registry import registry
+from app.retrieval.indexer import index_manager
 
 router = APIRouter(tags=["Health"])
 
@@ -14,6 +15,14 @@ async def health():
 @router.get("/ready")
 async def ready():
     llm_ok, llm_model = await get_llm_client().health_check()
+    prof_store = index_manager.stores["profiles"]
+    if index_manager.rebuilding:
+        index_state = "rebuilding"
+    elif getattr(prof_store, "stale", False):
+        index_state = "stale"
+    else:
+        index_state = "ready"
+
     return {
         "status": "ready" if registry.loaded else "loading",
         "models_loaded": registry.loaded,
@@ -23,5 +32,7 @@ async def ready():
         "tokenizers": {k: v[0] for k, v in registry.tokenizers.items()},
         "llm_reachable": llm_ok,
         "llm_model": llm_model,
+        "index_state": index_state,
+        "indexed_chunks": prof_store.count(),
         "error": registry.load_error,
     }

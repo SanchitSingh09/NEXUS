@@ -146,6 +146,7 @@ async function main() {
         languages: rp.languages,
         orcid: rp.orcid ?? null,
         links: rp.links ?? undefined,
+        discoverable: true,
       },
       create: {
         userId,
@@ -160,6 +161,7 @@ async function main() {
         languages: rp.languages,
         orcid: rp.orcid ?? null,
         links: rp.links ?? undefined,
+        discoverable: true,
       },
     });
     researcherProfileMap.set(rp.userEmail.toLowerCase(), saved.id);
@@ -205,6 +207,7 @@ async function main() {
         weeklyHoursCapacity: ep.weeklyHoursCapacity,
         engagementTypes: ep.engagementTypes,
         languages: ep.languages,
+        discoverable: true,
       },
       create: {
         userId,
@@ -217,6 +220,7 @@ async function main() {
         weeklyHoursCapacity: ep.weeklyHoursCapacity,
         engagementTypes: ep.engagementTypes,
         languages: ep.languages,
+        discoverable: true,
       },
     });
     expertProfileMap.set(ep.userEmail.toLowerCase(), saved.id);

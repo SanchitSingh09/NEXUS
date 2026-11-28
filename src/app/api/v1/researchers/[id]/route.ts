@@ -16,6 +16,7 @@ const UpdateResearcherSchema = z
     weeklyHoursCapacity: z.number().int().min(0).max(60).optional(),
     languages: z.array(z.string().max(50)).max(10).optional(),
     orcid: z.string().max(40).nullable().optional(),
+    discoverable: z.boolean().optional(),
   })
   .strict();
 
@@ -40,9 +41,22 @@ export const PATCH = withApiHandler(
       return apiError("VALIDATION_ERROR", "Invalid profile update", 400, ctx.requestId, parsed.error.flatten());
     }
 
-    const updated = await prisma.researcherProfile.update({
-      where: { id },
-      data: parsed.data,
+    const updated = await prisma.$transaction(async (tx) => {
+      const prof = await tx.researcherProfile.update({
+        where: { id },
+        data: {
+          ...parsed.data,
+          ...(parsed.data.discoverable === false ? { indexStatus: "excluded" } : { indexStatus: "pending" }),
+        },
+      });
+      await tx.indexJob.create({
+        data: {
+          entityType: "profile",
+          entityId: id,
+          operation: parsed.data.discoverable === false ? "delete" : "upsert",
+        },
+      });
+      return prof;
     });
     return apiSuccess(updated, ctx.requestId);
   },

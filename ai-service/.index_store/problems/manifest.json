@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "faiss_file": "index_v2.faiss",
+  "sidecar_file": "meta_v2.json",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "dimension": 384,
+  "chunker_name": "structure_aware",
+  "chunker_version": "1.0",
+  "count": 60,
+  "checksum": "35c96568698ca7c0",
+  "built_at": "2026-11-28T08:47:30.482393+00:00"
+}

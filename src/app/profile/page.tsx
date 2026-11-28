@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { ShieldCheck } from "lucide-react";
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { GlassCard } from "@/components/ui/GlassPrimitives";
@@ -14,6 +15,7 @@ export default function ProfileEditorPage() {
   const [bio, setBio] = useState("");
   const [availability, setAvailability] = useState<"open" | "limited" | "closed">("open");
   const [weeklyHoursCapacity, setWeeklyHoursCapacity] = useState(10);
+  const [discoverable, setDiscoverable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
@@ -21,11 +23,17 @@ export default function ProfileEditorPage() {
     if (!profileId || (!isResearcher && !isExpert)) return;
     const endpoint = isResearcher ? `/researchers/${profileId}` : `/experts/${profileId}`;
     apiClient
-      .get<{ bio?: string; availability: "open" | "limited" | "closed"; weeklyHoursCapacity: number }>(endpoint)
+      .get<{
+        bio?: string;
+        availability: "open" | "limited" | "closed";
+        weeklyHoursCapacity: number;
+        discoverable?: boolean;
+      }>(endpoint)
       .then((res) => {
         setBio(res.data.bio || "");
         setAvailability(res.data.availability);
         setWeeklyHoursCapacity(res.data.weeklyHoursCapacity);
+        setDiscoverable(Boolean(res.data.discoverable));
         setLoaded(true);
       })
       .catch(() => setLoaded(true));
@@ -50,9 +58,14 @@ export default function ProfileEditorPage() {
     setSaving(true);
     try {
       const endpoint = isResearcher ? `/researchers/${profileId}` : `/experts/${profileId}`;
-      await apiClient.patch(endpoint, { bio, availability, weeklyHoursCapacity });
+      await apiClient.patch(endpoint, { bio, availability, weeklyHoursCapacity, discoverable });
       await refreshUser();
-      showToast("Profile updated successfully.", "success");
+      showToast(
+        discoverable
+          ? "Profile saved and queued for collaborator search indexing."
+          : "Profile saved. Your profile is excluded from collaborator search.",
+        "success"
+      );
     } catch (err) {
       showToast(err instanceof ApiClientError ? err.message : "Failed to save profile.", "error");
     } finally {
@@ -65,7 +78,7 @@ export default function ProfileEditorPage() {
       <div>
         <h1 className="text-3xl font-bold text-white">My Profile Editor</h1>
         <p className="text-sm text-slate-300 mt-1">
-          Update your availability and expertise summary for challenge matching.
+          Update your availability, expertise summary, and collaborator search privacy.
         </p>
       </div>
 
@@ -73,7 +86,27 @@ export default function ProfileEditorPage() {
         {!loaded ? (
           <p className="text-sm text-slate-300">Loading profile...</p>
         ) : (
-          <form onSubmit={handleSave} className="space-y-4">
+          <form onSubmit={handleSave} className="space-y-5">
+            <div className="p-4 rounded-xl bg-slate-900/70 border border-indigo-500/30 space-y-2">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={discoverable}
+                  onChange={(e) => setDiscoverable(e.target.checked)}
+                  className="mt-1 rounded border-slate-500 bg-slate-800 text-indigo-500"
+                />
+                <div>
+                  <span className="font-semibold text-white text-sm flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-300" aria-hidden="true" />
+                    Make my profile discoverable in collaborator search
+                  </span>
+                  <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                    When enabled, your <strong>bio, skills, publications, and projects</strong> are indexed for semantic collaborator matching. Your <strong>email address, phone number, and private messages</strong> are never indexed. Turning this off removes your profile from search within 60 seconds.
+                  </p>
+                </div>
+              </label>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="prof-avail" className="block text-sm font-medium text-slate-200 mb-1.5">

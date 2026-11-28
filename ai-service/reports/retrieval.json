@@ -1,0 +1,486 @@
+{
+  "dev": [
+    {
+      "mode": "semantic",
+      "recall_5": 0.285,
+      "recall_10": 0.4622,
+      "mrr": 0.7078,
+      "ndcg_10": 0.4742,
+      "ndcg_10_ci95": [
+        0.3598,
+        0.5935
+      ],
+      "latency_p50_ms": 32.66,
+      "latency_p95_ms": 46.6,
+      "worst_5": [
+        {
+          "problem_id": "64f7292f-9a7e-4be4-a49d-684f08e58082",
+          "domain": "digital-inclusion",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.125,
+          "mrr": 0.3333333333333333,
+          "ndcg_10": 0.12647135138382856
+        },
+        {
+          "problem_id": "160036fc-ef26-4889-8a88-9266dbac34ed",
+          "domain": "renewable-energy",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.125,
+          "mrr": 0.25,
+          "ndcg_10": 0.17388902521579527
+        },
+        {
+          "problem_id": "8c78611e-dc14-4287-92ce-11dafbd71544",
+          "domain": "clean-water-sanitation",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.25,
+          "mrr": 0.2,
+          "ndcg_10": 0.17399493535254396
+        },
+        {
+          "problem_id": "d919796f-ece1-44fd-9f5f-7b80c7da7966",
+          "domain": "climate-resilience",
+          "is_hard": false,
+          "recall_5": 0.25,
+          "recall_10": 0.25,
+          "mrr": 0.5,
+          "ndcg_10": 0.25744067176005675
+        },
+        {
+          "problem_id": "95785953-b2d8-4915-b5f4-0b4b35b244de",
+          "domain": "public-safety",
+          "is_hard": false,
+          "recall_5": 0.25,
+          "recall_10": 0.375,
+          "mrr": 0.3333333333333333,
+          "ndcg_10": 0.311551184718968
+        }
+      ]
+    },
+    {
+      "mode": "bm25",
+      "recall_5": 0.2678,
+      "recall_10": 0.4344,
+      "mrr": 0.7389,
+      "ndcg_10": 0.4672,
+      "ndcg_10_ci95": [
+        0.3512,
+        0.5778
+      ],
+      "latency_p50_ms": 4.51,
+      "latency_p95_ms": 33.54,
+      "worst_5": [
+        {
+          "problem_id": "8c78611e-dc14-4287-92ce-11dafbd71544",
+          "domain": "clean-water-sanitation",
+          "is_hard": false,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "95785953-b2d8-4915-b5f4-0b4b35b244de",
+          "domain": "public-safety",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.125,
+          "mrr": 0.5,
+          "ndcg_10": 0.15958907712489634
+        },
+        {
+          "problem_id": "681ed49d-898a-42b5-979e-754ee9e51105",
+          "domain": "renewable-energy",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.375,
+          "mrr": 0.25,
+          "ndcg_10": 0.27451951026533633
+        },
+        {
+          "problem_id": "1b340184-2efa-473d-973a-7f43c36e05e0",
+          "domain": "clean-water-sanitation",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.25,
+          "mrr": 1.0,
+          "ndcg_10": 0.3372569370235428
+        },
+        {
+          "problem_id": "7b79df55-b740-4d3a-b46e-eb210aa14727",
+          "domain": "sustainable-agriculture",
+          "is_hard": false,
+          "recall_5": 0.25,
+          "recall_10": 0.5,
+          "mrr": 0.3333333333333333,
+          "ndcg_10": 0.3928389167013801
+        }
+      ]
+    },
+    {
+      "mode": "hybrid_rrf",
+      "recall_5": 0.3122,
+      "recall_10": 0.4789,
+      "mrr": 0.6778,
+      "ndcg_10": 0.4868,
+      "ndcg_10_ci95": [
+        0.3721,
+        0.6037
+      ],
+      "latency_p50_ms": 38.66,
+      "latency_p95_ms": 56.12,
+      "worst_5": [
+        {
+          "problem_id": "8c78611e-dc14-4287-92ce-11dafbd71544",
+          "domain": "clean-water-sanitation",
+          "is_hard": false,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "95785953-b2d8-4915-b5f4-0b4b35b244de",
+          "domain": "public-safety",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.125,
+          "mrr": 0.3333333333333333,
+          "ndcg_10": 0.12647135138382856
+        },
+        {
+          "problem_id": "64f7292f-9a7e-4be4-a49d-684f08e58082",
+          "domain": "digital-inclusion",
+          "is_hard": false,
+          "recall_5": 0.25,
+          "recall_10": 0.375,
+          "mrr": 0.3333333333333333,
+          "ndcg_10": 0.3255078526539521
+        },
+        {
+          "problem_id": "d919796f-ece1-44fd-9f5f-7b80c7da7966",
+          "domain": "climate-resilience",
+          "is_hard": false,
+          "recall_5": 0.25,
+          "recall_10": 0.375,
+          "mrr": 0.5,
+          "ndcg_10": 0.3372352103225049
+        },
+        {
+          "problem_id": "160036fc-ef26-4889-8a88-9266dbac34ed",
+          "domain": "renewable-energy",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.5,
+          "mrr": 0.25,
+          "ndcg_10": 0.3767784158552661
+        }
+      ]
+    },
+    {
+      "mode": "hybrid_weighted",
+      "recall_5": 0.3206,
+      "recall_10": 0.515,
+      "mrr": 0.6911,
+      "ndcg_10": 0.5062,
+      "ndcg_10_ci95": [
+        0.3836,
+        0.6299
+      ],
+      "latency_p50_ms": 30.16,
+      "latency_p95_ms": 37.13,
+      "worst_5": [
+        {
+          "problem_id": "95785953-b2d8-4915-b5f4-0b4b35b244de",
+          "domain": "public-safety",
+          "is_hard": false,
+          "recall_5": 0.0,
+          "recall_10": 0.125,
+          "mrr": 0.16666666666666666,
+          "ndcg_10": 0.09010000865236768
+        },
+        {
+          "problem_id": "8c78611e-dc14-4287-92ce-11dafbd71544",
+          "domain": "clean-water-sanitation",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.125,
+          "mrr": 0.2,
+          "ndcg_10": 0.09785159463516042
+        },
+        {
+          "problem_id": "64f7292f-9a7e-4be4-a49d-684f08e58082",
+          "domain": "digital-inclusion",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.25,
+          "mrr": 0.25,
+          "ndcg_10": 0.1932507268736416
+        },
+        {
+          "problem_id": "d919796f-ece1-44fd-9f5f-7b80c7da7966",
+          "domain": "climate-resilience",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.375,
+          "mrr": 0.5,
+          "ndcg_10": 0.315526956404728
+        },
+        {
+          "problem_id": "160036fc-ef26-4889-8a88-9266dbac34ed",
+          "domain": "renewable-energy",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.5,
+          "mrr": 0.25,
+          "ndcg_10": 0.36492744004907723
+        }
+      ]
+    }
+  ],
+  "test": [
+    {
+      "mode": "semantic",
+      "recall_5": 0.2078,
+      "recall_10": 0.3239,
+      "mrr": 0.6096,
+      "ndcg_10": 0.347,
+      "ndcg_10_ci95": [
+        0.2275,
+        0.4548
+      ],
+      "latency_p50_ms": 25.21,
+      "latency_p95_ms": 26.67,
+      "worst_5": [
+        {
+          "problem_id": "874a370e-a7e8-477f-b6be-49e0bd54c4d3",
+          "domain": "public-safety",
+          "is_hard": true,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "a22e73af-ee74-4949-843a-abf34310cc97",
+          "domain": "public-safety",
+          "is_hard": true,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "78f3aabc-f6f5-4160-b08d-08646a29cffe",
+          "domain": "public-safety",
+          "is_hard": true,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "07dfaa03-1895-407b-a294-9566ca0e93db",
+          "domain": "renewable-energy",
+          "is_hard": false,
+          "recall_5": 0.0,
+          "recall_10": 0.25,
+          "mrr": 0.1111111111111111,
+          "ndcg_10": 0.14926017916129347
+        },
+        {
+          "problem_id": "939f0a8f-df82-4d02-9ea0-10f335388fd4",
+          "domain": "digital-inclusion",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.25,
+          "mrr": 0.2,
+          "ndcg_10": 0.17096843307907036
+        }
+      ]
+    },
+    {
+      "mode": "bm25",
+      "recall_5": 0.1583,
+      "recall_10": 0.2633,
+      "mrr": 0.3673,
+      "ndcg_10": 0.2486,
+      "ndcg_10_ci95": [
+        0.15,
+        0.3553
+      ],
+      "latency_p50_ms": 2.45,
+      "latency_p95_ms": 3.44,
+      "worst_5": [
+        {
+          "problem_id": "874a370e-a7e8-477f-b6be-49e0bd54c4d3",
+          "domain": "public-safety",
+          "is_hard": true,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "a22e73af-ee74-4949-843a-abf34310cc97",
+          "domain": "public-safety",
+          "is_hard": true,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "78f3aabc-f6f5-4160-b08d-08646a29cffe",
+          "domain": "public-safety",
+          "is_hard": true,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "07dfaa03-1895-407b-a294-9566ca0e93db",
+          "domain": "renewable-energy",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.125,
+          "mrr": 0.2,
+          "ndcg_10": 0.09785159463516042
+        },
+        {
+          "problem_id": "d2435a96-4d0e-4af0-aaec-902d16a71a32",
+          "domain": "sustainable-agriculture",
+          "is_hard": true,
+          "recall_5": 0.125,
+          "recall_10": 0.125,
+          "mrr": 0.25,
+          "ndcg_10": 0.10893649261775588
+        }
+      ]
+    },
+    {
+      "mode": "hybrid_rrf",
+      "recall_5": 0.2161,
+      "recall_10": 0.3161,
+      "mrr": 0.58,
+      "ndcg_10": 0.3473,
+      "ndcg_10_ci95": [
+        0.2363,
+        0.4639
+      ],
+      "latency_p50_ms": 29.47,
+      "latency_p95_ms": 71.82,
+      "worst_5": [
+        {
+          "problem_id": "874a370e-a7e8-477f-b6be-49e0bd54c4d3",
+          "domain": "public-safety",
+          "is_hard": true,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "a22e73af-ee74-4949-843a-abf34310cc97",
+          "domain": "public-safety",
+          "is_hard": true,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "78f3aabc-f6f5-4160-b08d-08646a29cffe",
+          "domain": "public-safety",
+          "is_hard": true,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "f3ba461e-e52f-4ede-b32b-d1dd800c5197",
+          "domain": "financial-inclusion",
+          "is_hard": false,
+          "recall_5": 0.2,
+          "recall_10": 0.2,
+          "mrr": 0.25,
+          "ndcg_10": 0.14606834984270645
+        },
+        {
+          "problem_id": "07dfaa03-1895-407b-a294-9566ca0e93db",
+          "domain": "renewable-energy",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.25,
+          "mrr": 0.2,
+          "ndcg_10": 0.17399493535254396
+        }
+      ]
+    },
+    {
+      "mode": "hybrid_weighted",
+      "recall_5": 0.2189,
+      "recall_10": 0.3328,
+      "mrr": 0.6189,
+      "ndcg_10": 0.3611,
+      "ndcg_10_ci95": [
+        0.2455,
+        0.4749
+      ],
+      "latency_p50_ms": 33.38,
+      "latency_p95_ms": 41.38,
+      "worst_5": [
+        {
+          "problem_id": "874a370e-a7e8-477f-b6be-49e0bd54c4d3",
+          "domain": "public-safety",
+          "is_hard": true,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "a22e73af-ee74-4949-843a-abf34310cc97",
+          "domain": "public-safety",
+          "is_hard": true,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "78f3aabc-f6f5-4160-b08d-08646a29cffe",
+          "domain": "public-safety",
+          "is_hard": true,
+          "recall_5": 0.0,
+          "recall_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_10": 0.0
+        },
+        {
+          "problem_id": "f3ba461e-e52f-4ede-b32b-d1dd800c5197",
+          "domain": "financial-inclusion",
+          "is_hard": false,
+          "recall_5": 0.2,
+          "recall_10": 0.2,
+          "mrr": 0.3333333333333333,
+          "ndcg_10": 0.16958010263680806
+        },
+        {
+          "problem_id": "07dfaa03-1895-407b-a294-9566ca0e93db",
+          "domain": "renewable-energy",
+          "is_hard": false,
+          "recall_5": 0.125,
+          "recall_10": 0.25,
+          "mrr": 0.25,
+          "ndcg_10": 0.1850798333351394
+        }
+      ]
+    }
+  ]
+}

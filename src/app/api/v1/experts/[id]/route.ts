@@ -18,6 +18,7 @@ const UpdateExpertSchema = z
       .array(z.enum(["mentoring", "pilot", "consulting", "funding", "data_access", "infrastructure"]))
       .optional(),
     languages: z.array(z.string().max(50)).max(10).optional(),
+    discoverable: z.boolean().optional(),
   })
   .strict();
 
@@ -42,9 +43,22 @@ export const PATCH = withApiHandler(
       return apiError("VALIDATION_ERROR", "Invalid profile update", 400, ctx.requestId, parsed.error.flatten());
     }
 
-    const updated = await prisma.expertProfile.update({
-      where: { id },
-      data: parsed.data,
+    const updated = await prisma.$transaction(async (tx) => {
+      const prof = await tx.expertProfile.update({
+        where: { id },
+        data: {
+          ...parsed.data,
+          ...(parsed.data.discoverable === false ? { indexStatus: "excluded" } : { indexStatus: "pending" }),
+        },
+      });
+      await tx.indexJob.create({
+        data: {
+          entityType: "profile",
+          entityId: id,
+          operation: parsed.data.discoverable === false ? "delete" : "upsert",
+        },
+      });
+      return prof;
     });
     return apiSuccess(updated, ctx.requestId);
   },

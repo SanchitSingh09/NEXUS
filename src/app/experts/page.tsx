@@ -1,10 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Search, Building2, Briefcase } from "lucide-react";
 import { useApiQuery } from "@/hooks/useApi";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
+
+const FindCollaboratorsPanel = dynamic(
+  () => import("@/components/search/FindCollaboratorsPanel").then((m) => m.FindCollaboratorsPanel),
+  { ssr: false }
+);
 
 type ExpertItem = {
   id: string;
@@ -20,6 +27,7 @@ type ExpertItem = {
 };
 
 export default function ExpertsPage() {
+  const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [availability, setAvailability] = useState("");
   const [cursor, setCursor] = useState<string | undefined>(undefined);
@@ -42,6 +50,8 @@ export default function ExpertsPage() {
           Connect with practitioners, engineers, and programme leaders across partner organisations.
         </p>
       </div>
+
+      {user && <FindCollaboratorsPanel defaultProfileType="expert" />}
 
       <GlassCard className="p-4 sm:p-5">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

@@ -13,3 +13,8 @@
 | **Unit II — Task planning / goal-oriented planning** | `ai-service/app/services/breakdown.py`, `src/components/ai/ProblemBreakdownCard.tsx` | `suggest_problem_breakdown`, `POST /api/v1/ai/problems/breakdown` |
 | **Unit II — Basic reasoning strategies** | `ai-service/app/schemas/problem.py` (`ProblemStructureCoT`), `ai-service/app/services/extraction.py` | `scratchpad`-first CoT ordering & 3-run self-consistency |
 | **Practical 2 — Comparing prompting strategies on open LLM** | `ai-service/eval/prompt_eval.py`, `src/app/admin/page.tsx` (Prompt Lab) | End-to-end prompt evaluation harness & Admin Prompt Lab |
+| **Unit IV — Embeddings and semantic search** | `ai-service/app/embeddings/service.py`, `ai-service/app/api/v1/search.py` | `BAAI/bge-small-en-v1.5`, query/passage prefixes, `POST /ai/v1/search/profiles` |
+| **Unit IV — Chunking and indexing strategies** | `ai-service/app/retrieval/chunkers.py`, `ai-service/eval/chunking_experiment.py`, `docs/chunking-report.md` | 4 chunkers (`fixed_tokens`, `sentence_window`, `structure_aware`, `whole_document`) + incremental `index_jobs` |
+| **Unit IV — Vector databases** | `ai-service/app/retrieval/vectorstore/base.py`, `faiss_store.py`, `chroma_store.py` | `VectorStore` ABC, FAISS `IndexIDMap2(IndexFlatIP)`, ChromaDB backend + contract suite |
+| **Unit IV — Retrieval pipelines (retrieval half)** | `ai-service/app/retrieval/bm25.py`, `fusion.py`, `src/components/search/FindCollaboratorsPanel.tsx` | Hybrid RRF (`k=60`), profile aggregation, evidence snippets, "Find Collaborators" UI |
+| **Practical 6 — Embeddings & FAISS semantic search** | `ai-service/app/retrieval/`, `ai-service/eval/retrieval_experiment.py`, `docs/retrieval-report.md` | End-to-end semantic + hybrid retrieval & evaluation |

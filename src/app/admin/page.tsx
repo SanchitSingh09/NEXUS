@@ -1,11 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import { Shield } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useApiQuery } from "@/hooks/useApi";
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
+
+const FindCollaboratorsPanel = dynamic(
+  () => import("@/components/search/FindCollaboratorsPanel").then((m) => m.FindCollaboratorsPanel),
+  { ssr: false }
+);
 
 type AdminUser = {
   id: string;
@@ -74,7 +80,7 @@ type EvalReport = {
 
 export default function AdminConsolePage() {
   const { user, showToast } = useAuth();
-  const [tab, setTab] = useState<"users" | "problems" | "audit" | "ai" | "promptlab">("users");
+  const [tab, setTab] = useState<"users" | "problems" | "audit" | "ai" | "promptlab" | "searchlab">("users");
   const [labText, setLabText] = useState("Across 14 villages in Nalgonda, handpumps show fluoride above 3.2 mg/L in summer affecting 18,500 residents.");
   const [labVariant, setLabVariant] = useState("fewshot");
   const [labOutput, setLabOutput] = useState<unknown>(null);
@@ -86,6 +92,9 @@ export default function AdminConsolePage() {
   const auditLogs = useApiQuery<AuditEntry[]>(isAdmin && tab === "audit" ? "/audit-log?limit=30" : null);
   const aiStatus = useApiQuery<AiStatusResponse>(isAdmin && tab === "ai" ? "/ai/status" : null);
   const evalReport = useApiQuery<EvalReport>(isAdmin && tab === "promptlab" ? "/ai/eval" : null);
+  const searchAdmin = useApiQuery<{ info: Record<string, unknown> | null; failedJobs: Array<{ id: string; entityType: string; entityId: string; lastError?: string | null }> }>(
+    isAdmin && tab === "searchlab" ? "/search/admin" : null
+  );
 
   if (!isAdmin) {
     return (
@@ -126,7 +135,7 @@ export default function AdminConsolePage() {
           Admin Console
         </h1>
         <div role="tablist" aria-label="Admin sections" className="flex flex-wrap gap-2">
-          {(["users", "problems", "audit", "ai", "promptlab"] as const).map((t) => (
+          {(["users", "problems", "audit", "ai", "promptlab", "searchlab"] as const).map((t) => (
             <button
               key={t}
               role="tab"
@@ -138,7 +147,7 @@ export default function AdminConsolePage() {
                   : "border border-slate-600 text-slate-300 hover:bg-slate-800/60"
               }`}
             >
-              {t === "audit" ? "Audit Log" : t === "ai" ? "AI Status" : t === "promptlab" ? "Prompt Lab" : t}
+              {t === "audit" ? "Audit Log" : t === "ai" ? "AI Status" : t === "promptlab" ? "Prompt Lab" : t === "searchlab" ? "Search Lab" : t}
             </button>
           ))}
         </div>
@@ -424,6 +433,67 @@ export default function AdminConsolePage() {
               </GlassCard>
             )}
           </StateView>
+        </div>
+      )}
+      {tab === "searchlab" && (
+        <div className="space-y-6">
+          <GlassCard className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold text-white">Index Health &amp; Operations</h2>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await apiClient.post("/search/admin", { action: "verify" });
+                    showToast("Consistency check complete.", "success");
+                    searchAdmin.refetch();
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-slate-600 text-xs text-slate-200 hover:bg-slate-800"
+                >
+                  Verify &amp; Repair
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await apiClient.post("/search/admin", { action: "rebuild" });
+                    showToast("Full index rebuild triggered.", "success");
+                    searchAdmin.refetch();
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium"
+                >
+                  Rebuild All Indexes
+                </button>
+              </div>
+            </div>
+            {searchAdmin.data?.info && (
+              <pre className="p-3 rounded-xl bg-slate-950/70 border border-slate-700/50 text-xs text-cyan-200 overflow-x-auto">
+                {JSON.stringify(searchAdmin.data.info, null, 2)}
+              </pre>
+            )}
+            {searchAdmin.data?.failedJobs && searchAdmin.data.failedJobs.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold text-rose-300">Failed Index Jobs</h3>
+                {searchAdmin.data.failedJobs.map((j) => (
+                  <div key={j.id} className="flex items-center justify-between p-2 rounded-lg bg-rose-950/40 text-xs">
+                    <span>{j.entityType}:{j.entityId} — {j.lastError}</span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await apiClient.post("/search/admin", { retryJobId: j.id });
+                        showToast("Job re-queued.", "info");
+                        searchAdmin.refetch();
+                      }}
+                      className="px-2 py-1 rounded bg-rose-700 text-white"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </GlassCard>
+
+          <FindCollaboratorsPanel defaultQuery="rural fluoride water filtration" />
         </div>
       )}
     </div>
