@@ -3,8 +3,7 @@ import { Geist, Geist_Mono, Noto_Sans_Devanagari, Noto_Sans_Gurmukhi } from "nex
 import "./globals.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
+import { AppChrome } from "@/components/layout/AppChrome";
 import { GlobalErrorBoundary } from "@/components/layout/ErrorBoundary";
 
 const geistSans = Geist({
@@ -76,11 +75,7 @@ export default function RootLayout({
         <GlobalErrorBoundary>
           <I18nProvider>
             <AuthProvider>
-              <Navbar />
-              <main id="main-content" className="flex-1">
-                {children}
-              </main>
-              <Footer />
+              <AppChrome>{children}</AppChrome>
             </AuthProvider>
           </I18nProvider>
         </GlobalErrorBoundary>
