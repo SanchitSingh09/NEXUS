@@ -4,6 +4,9 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, Globe2, Microscope, Briefcase, Building2, FileText } from "lucide-react";
 import { useApiQuery } from "@/hooks/useApi";
+import { useI18n } from "@/components/i18n/I18nProvider";
+import { localiseDomain, localiseUrgency } from "@/lib/i18n/domain-labels";
+import { TranslationToggle } from "@/components/i18n/TranslationToggle";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
 
 type PlatformStats = {
@@ -35,35 +38,38 @@ type ProblemItem = {
 };
 
 export default function HomePage() {
+  const { t, locale } = useI18n();
   const stats = useApiQuery<PlatformStats>("/stats");
   const domains = useApiQuery<DomainItem[]>("/domains?limit=6");
   const problems = useApiQuery<ProblemItem[]>("/problems?limit=3");
+  const isIndic = locale === "hi" || locale === "pa";
+  const indicLocale = locale as "hi" | "pa";
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
       {/* Hero */}
       <section className="glass-panel-elevated rounded-3xl p-8 sm:p-12 lg:p-16 relative overflow-hidden">
         <div className="max-w-3xl space-y-6">
-          <StatusBadge label="University–Industry Collaboration Platform" variant="info" />
+          <StatusBadge label={t("home.badge")} variant="info" />
           <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-tight">
-            Connecting Real-World Societal Challenges with Research &amp; Industry Expertise
+            {t("home.heroTitle")}
           </h1>
           <p className="text-base sm:text-lg text-slate-200 leading-relaxed">
-            NEXUS Match crowdsources grounded field challenges from communities, hospitals, municipalities, and NGOs, linking them with vetted academic researchers and industry practitioners.
+            {t("home.heroSubtitle")}
           </p>
           <div className="flex flex-wrap gap-4 pt-2">
             <Link
               href="/problems"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition-colors"
             >
-              Explore Challenges
+              {t("home.exploreChallenges")}
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
             <Link
               href="/problems/new"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-slate-500/60 hover:bg-slate-800/70 text-slate-100 font-medium transition-colors"
             >
-              Submit a Challenge
+              {t("home.submitChallenge")}
             </Link>
           </div>
         </div>
@@ -81,10 +87,10 @@ export default function HomePage() {
           {(s) => (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
               {[
-                { label: "Societal Challenges", value: s.problems, icon: FileText },
-                { label: "Academic Researchers", value: s.researchers, icon: Microscope },
-                { label: "Industry Experts", value: s.experts, icon: Briefcase },
-                { label: "Partner Institutions", value: s.institutions, icon: Building2 },
+                { label: t("home.stats.challenges"), value: s.problems, icon: FileText },
+                { label: t("home.stats.researchers"), value: s.researchers, icon: Microscope },
+                { label: t("home.stats.experts"), value: s.experts, icon: Briefcase },
+                { label: t("home.stats.institutions"), value: s.institutions, icon: Building2 },
               ].map((item) => (
                 <GlassCard key={item.label} className="flex items-center gap-4">
                   <div className="p-3 rounded-xl bg-indigo-600/20 border border-indigo-400/30 text-indigo-300">
@@ -106,17 +112,17 @@ export default function HomePage() {
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 id="domains-heading" className="text-2xl font-bold text-white">
-              Challenge Domains
+              {t("home.domainsHeading")}
             </h2>
             <p className="text-sm text-slate-300 mt-1">
-              Browse societal challenges organised by UN SDG-aligned focus areas.
+              {t("home.domainsSubheading")}
             </p>
           </div>
           <Link
             href="/domains"
             className="text-sm font-medium text-indigo-300 hover:text-indigo-200 inline-flex items-center gap-1"
           >
-            View all domains <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            {t("home.viewAllDomains")} <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
 
@@ -136,12 +142,27 @@ export default function HomePage() {
                       <span className="text-2xl" aria-hidden="true">
                         {domain.icon || "🌐"}
                       </span>
-                      <StatusBadge label={`${domain._count?.problems ?? 0} problems`} variant="info" />
+                      <StatusBadge
+                        label={t("domains.problemCount", { count: String(domain._count?.problems ?? 0) })}
+                        variant="info"
+                      />
                     </div>
                     <h3 className="text-lg font-semibold text-white group-hover:text-indigo-300 transition-colors mb-2">
-                      {domain.name}
+                      {localiseDomain(domain.slug, domain.name, t)}
                     </h3>
-                    <p className="text-sm text-slate-300 line-clamp-2">{domain.description}</p>
+                    {domain.description && (
+                      <div>
+                        <p className="text-sm text-slate-300 line-clamp-2">{domain.description}</p>
+                        {isIndic && (
+                          <TranslationToggle
+                            originalText={domain.description}
+                            targetLocale={indicLocale}
+                            variant="compact"
+                            className="mt-1.5"
+                          />
+                        )}
+                      </div>
+                    )}
                   </GlassCard>
                 </Link>
               ))}
@@ -155,17 +176,17 @@ export default function HomePage() {
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 id="recent-problems-heading" className="text-2xl font-bold text-white">
-              Recent Field Challenges
+              {t("home.recentHeading")}
             </h2>
             <p className="text-sm text-slate-300 mt-1">
-              Real submissions seeking research and implementation partners.
+              {t("home.recentSubheading")}
             </p>
           </div>
           <Link
             href="/problems"
             className="text-sm font-medium text-indigo-300 hover:text-indigo-200 inline-flex items-center gap-1"
           >
-            All problems <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            {t("home.allProblems")} <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
 
@@ -185,17 +206,29 @@ export default function HomePage() {
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <StatusBadge
-                          label={p.urgency}
+                          label={localiseUrgency(p.urgency, t)}
                           variant={p.urgency === "critical" ? "danger" : p.urgency === "high" ? "warning" : "neutral"}
                         />
                         {p.domain && (
-                          <span className="text-xs text-slate-300">{p.domain.name}</span>
+                          <span className="text-xs text-slate-300">
+                            {localiseDomain(p.domain.slug, p.domain.name, t)}
+                          </span>
                         )}
                       </div>
                       <h3 className="text-base font-semibold text-white group-hover:text-indigo-300 transition-colors mb-2 line-clamp-2">
                         {p.title}
                       </h3>
-                      <p className="text-sm text-slate-300 line-clamp-3">{p.description}</p>
+                      <div>
+                        <p className="text-sm text-slate-300 line-clamp-3">{p.description}</p>
+                        {isIndic && (
+                          <TranslationToggle
+                            originalText={p.description}
+                            targetLocale={indicLocale}
+                            variant="compact"
+                            className="mt-1.5"
+                          />
+                        )}
+                      </div>
                     </div>
                     {p.geography && (
                       <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-4 pt-3 border-t border-slate-700/50">
