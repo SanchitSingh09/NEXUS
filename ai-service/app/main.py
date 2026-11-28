@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.agent import router as agent_router
 from app.api.v1.analyze import router as analyze_router
 from app.api.v1.health import router as health_router
+from app.api.v1.lang import router as lang_router
 from app.api.v1.learning import router as learning_router
 from app.api.v1.match import router as match_router
 from app.api.v1.ops import router as ops_router
@@ -91,6 +92,7 @@ def create_app() -> FastAPI:
     app.include_router(learning_router)
     app.include_router(safety_router)
     app.include_router(ops_router)
+    app.include_router(lang_router)
 
     return app
 
