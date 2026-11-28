@@ -1,0 +1,57 @@
+{
+  "forbidden_features_checked": [
+    "city",
+    "country",
+    "gender",
+    "h_index",
+    "hindex",
+    "institution",
+    "institution_name",
+    "institution_prestige",
+    "prestige",
+    "region"
+  ],
+  "counterfactual_probes": {
+    "institution_type": {
+      "n_pairs": 50,
+      "mean_abs_diff": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "outcome_diff_rate": 0.0
+    },
+    "region": {
+      "n_pairs": 50,
+      "mean_abs_diff": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "outcome_diff_rate": 0.0
+    },
+    "gender": {
+      "n_pairs": 50,
+      "mean_abs_diff": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "outcome_diff_rate": 0.0
+    },
+    "name_style": {
+      "n_pairs": 50,
+      "mean_abs_diff": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "outcome_diff_rate": 0.0
+    }
+  },
+  "exposure_gini_baseline": 0.4568,
+  "limitations": [
+    "Synthetic counterfactual probes verify scoring invariance, not upstream profile text completeness.",
+    "Absence of measured disparity on seeded probes is not proof of fairness in live production."
+  ]
+}

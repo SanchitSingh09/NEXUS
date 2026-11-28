@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { GlassCard, StatusBadge } from "@/components/ui/GlassPrimitives";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { WhyMatchedDrawer } from "@/components/safety/WhyMatchedDrawer";
+import { ReportContestModal } from "@/components/safety/ReportContestModal";
 
 type EvidenceItem = {
   id: string;
@@ -109,6 +111,8 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
   const [selectedEvidence, setSelectedEvidence] = useState<EvidenceItem | null>(null);
   const [openBreakdownId, setOpenBreakdownId] = useState<string | null>(null);
   const [howMadeMatch, setHowMadeMatch] = useState<MatchItem | null>(null);
+  const [whyMatchedId, setWhyMatchedId] = useState<string | null>(null);
+  const [contestModal, setContestModal] = useState<{ mode: "contest" | "report"; id: string } | null>(null);
   const [rejectTargetId, setRejectTargetId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState<string>("wrong domain");
   const [ratedIds, setRatedIds] = useState<Record<string, number>>({});
@@ -504,6 +508,21 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
                     <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
                     How was this match made?
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setWhyMatchedId(m.id)}
+                    className="inline-flex items-center gap-1 text-xs text-cyan-300 hover:text-cyan-200"
+                  >
+                    <Info className="w-3.5 h-3.5" aria-hidden="true" />
+                    Why was I matched?
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setContestModal({ mode: "contest", id: m.id })}
+                    className="inline-flex items-center gap-1 text-xs text-rose-300 hover:text-rose-200"
+                  >
+                    Contest
+                  </button>
                 </div>
 
                 {m.explanationStatus === "generated" && (
@@ -680,6 +699,21 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
           </div>
         </div>
       )}
+
+      <WhyMatchedDrawer
+        matchId={whyMatchedId}
+        onClose={() => setWhyMatchedId(null)}
+        onContest={(id) => {
+          setWhyMatchedId(null);
+          setContestModal({ mode: "contest", id });
+        }}
+      />
+      <ReportContestModal
+        mode={contestModal?.mode ?? null}
+        entityId={contestModal?.id ?? null}
+        entityType="match"
+        onClose={() => setContestModal(null)}
+      />
     </GlassCard>
   );
 }

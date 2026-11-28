@@ -72,7 +72,7 @@ async def guardrails_check(req: GuardrailCheckRequest) -> dict[str, Any]:
         "reason_code": res.reason_code,
         "severity": res.severity,
         "sanitized_text": res.sanitized_text,
-        "pii_found": res.pii_found,
+        "pii_found": res.details.get("pii_found", []),
         "latency_ms": res.latency_ms,
         "details": res.details,
         "safe_mode": _SAFE_MODE_STATE["enabled"],

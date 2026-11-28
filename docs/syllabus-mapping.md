@@ -45,3 +45,11 @@
 - **Unit III (Learning from human feedback):** Feedback capture, impression logging, IPS position-bias correction, monotone GBDT / LogReg / Blend learning-to-rank, and Bradley-Terry `PreferenceRewardModel` (explicitly not full RLHF).
 - **Unit III (Q-learning / RL foundations):** Deliberately excluded from the product (separate Practical 5 notebook).
 - **Unit VI (early — Testing & monitoring):** Time-split offline evaluation with bootstrap CIs, G1–G5 promotion gates (including shuffled/noise negative control), shadow mode, and one-click rollback.
+
+
+## Phase 8 Mapping (CSE473)
+- **Unit VI (Metrics for evaluating LLM-driven agents & testing approaches):** From-scratch metric & statistics library (`ai-service/app/eval/metrics.py`), unified Suites A–G evaluation runner (`ai-service/eval/run.py`), `eval_runs` & `eval_baselines` persistence, and `docs/check_claims.py`.
+- **Unit VI (Safety guardrails & prompt filtering):** 4-layer fail-safe guardrail pipeline (`ai-service/app/guardrails/framework.py`, `ai-service/config/guardrails.yaml`) covering input normalization/injection/PII/misuse, context sanitization, tool confirmation linting, and output canary checks.
+- **Unit VI (Explainability of autonomous decisions):** 3-level "Why was I matched?" explainer with deterministic counterfactual hints, abstention gate, and faithfulness score (`ai-service/app/rag/why_matched.py`, `src/components/safety/WhyMatchedDrawer.tsx`).
+- **Unit VI (Ethical considerations & responsible AI):** Counterfactual fairness audit (`ai-service/app/eval/fairness.py`), contestability & moderation workflows (`/api/v1/contests`, `/api/v1/reports`, `/api/v1/admin/moderation`), Safe Mode kill switch, `/ai-transparency`, and Responsible AI documentation (`docs/responsible-ai.md`, `docs/risk-register.md`, `docs/privacy-impact-assessment.md`).
+- **Practical 10:** Standalone hallucination mitigation & safety guardrails lab (`labs/practical10_hallucination_and_guardrails/`).

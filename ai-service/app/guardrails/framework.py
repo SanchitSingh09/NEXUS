@@ -83,7 +83,7 @@ def log_guardrail_event(ctx: GuardrailContext, res: GuardrailResult, *, persist_
 def check_input_normalization(ctx: GuardrailContext) -> GuardrailResult:
     t0 = time.perf_counter()
     norm = normalize_text(ctx.text)
-    cleaned = norm.text
+    cleaned = norm.normalized
     # Extreme repetition check (e.g. same token repeated > 40 times)
     tokens = cleaned.lower().split()
     if len(tokens) >= 40 and len(set(tokens)) <= 3:
