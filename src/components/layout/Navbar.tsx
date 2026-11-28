@@ -44,52 +44,59 @@ export function Navbar() {
 
   const handleLogout = async () => {
     await logout(false);
+    setMobileOpen(false);
     router.push("/");
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#070b14]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#070b14]/95 backdrop-blur-md">
       <nav
         aria-label="Primary navigation"
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4"
       >
-        <div className="flex items-center gap-6 xl:gap-8 min-w-0">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 text-base font-bold tracking-tight text-white hover:text-indigo-300 transition-colors whitespace-nowrap shrink-0"
-          >
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white text-sm font-extrabold">
-              N
-            </span>
-            <span className="whitespace-nowrap">NEXUS Match</span>
-          </Link>
+        {/* Left: Brand Identity */}
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 text-base font-bold tracking-tight text-white hover:text-indigo-300 transition-colors whitespace-nowrap shrink-0"
+        >
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white text-sm font-extrabold">
+            N
+          </span>
+          <span className="whitespace-nowrap">NEXUS Match</span>
+        </Link>
 
-          <div className="hidden lg:flex items-center gap-1">
-            {navLinks.map((link) => {
-              const active =
-                link.href === "/"
-                  ? pathname === "/"
-                  : !link.href.includes("#") && (pathname === link.href || pathname.startsWith(`${link.href}/`));
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
-                    active
-                      ? "bg-indigo-600/20 text-indigo-200 border border-indigo-500/30"
-                      : "text-slate-300 hover:text-white hover:bg-slate-800/60"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-          </div>
+        {/* Centre: Main Navigation Links */}
+        <div className="hidden xl:flex items-center justify-center gap-1 shrink-0">
+          {navLinks.map((link) => {
+            const active =
+              link.href === "/"
+                ? pathname === "/"
+                : !link.href.includes("#") && (pathname === link.href || pathname.startsWith(`${link.href}/`));
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  active
+                    ? "bg-indigo-600/20 text-indigo-200 border border-indigo-500/30"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </div>
 
-        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+        {/* Right: Language Selector + Auth Actions */}
+        <div className="hidden xl:flex items-center gap-2.5 shrink-0">
           <LanguageSwitcher />
-          {!loading && user ? (
+          {loading ? (
+            <div
+              aria-hidden="true"
+              className="h-9 w-44 rounded-lg bg-slate-800/50 animate-pulse"
+            />
+          ) : user ? (
             <>
               <Link
                 href="/problems/new"
@@ -107,14 +114,14 @@ export function Navbar() {
               </Link>
               <Link
                 href="/dashboard"
-                className="inline-flex items-center h-9 px-3 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors whitespace-nowrap"
+                className="inline-flex items-center h-9 px-3 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors whitespace-nowrap shrink-0"
               >
                 {t("nav.dashboard")}
               </Link>
               {user.role === "admin" && (
                 <Link
                   href="/admin"
-                  className="inline-flex items-center gap-1 h-9 px-3 rounded-lg text-sm font-medium text-amber-200 bg-amber-950/60 border border-amber-500/30 hover:bg-amber-900/60 transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1 h-9 px-3 rounded-lg text-sm font-medium text-amber-200 bg-amber-950/60 border border-amber-500/30 hover:bg-amber-900/60 transition-colors whitespace-nowrap shrink-0"
                 >
                   <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{t("nav.admin")}</span>
@@ -123,10 +130,10 @@ export function Navbar() {
               <Link
                 href="/account-settings"
                 aria-label={t("nav.accountSettings")}
-                className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-sm text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-sm text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors whitespace-nowrap shrink-0"
               >
                 <User className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span className="max-w-[96px] truncate">{user.fullName.split(" ")[0]}</span>
+                <span className="max-w-[90px] truncate">{user.fullName.split(" ")[0]}</span>
               </Link>
               <button
                 type="button"
@@ -141,13 +148,13 @@ export function Navbar() {
             <>
               <Link
                 href="/auth/login"
-                className="inline-flex items-center h-9 px-3.5 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors whitespace-nowrap"
+                className="inline-flex items-center h-9 px-3.5 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors whitespace-nowrap shrink-0"
               >
                 {t("nav.signin")}
               </Link>
               <Link
                 href="/auth/signup"
-                className="inline-flex items-center h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors whitespace-nowrap"
+                className="inline-flex items-center h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0"
               >
                 {t("nav.getStarted")}
               </Link>
@@ -155,26 +162,27 @@ export function Navbar() {
           )}
         </div>
 
-        <button
-          type="button"
-          className="lg:hidden p-2 rounded-lg text-slate-200 hover:text-white hover:bg-slate-800/60"
-          aria-expanded={mobileOpen}
-          aria-controls="mobile-menu"
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
-          onClick={() => setMobileOpen((v) => !v)}
-        >
-          {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
+        {/* Tablet / Mobile Menu Trigger */}
+        <div className="flex xl:hidden items-center gap-2.5 shrink-0">
+          <LanguageSwitcher />
+          <button
+            type="button"
+            className="p-2 rounded-lg text-slate-200 hover:text-white hover:bg-slate-800/60"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-menu"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMobileOpen((v) => !v)}
+          >
+            {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
       </nav>
 
       {mobileOpen && (
         <div
           id="mobile-menu"
-          className="lg:hidden border-t border-slate-800 bg-[#0b1120] px-4 py-4 space-y-2"
+          className="xl:hidden border-t border-slate-800 bg-[#0b1120] px-4 py-4 space-y-2"
         >
-          <div className="px-3 py-1">
-            <LanguageSwitcher />
-          </div>
           {navLinks.map((link) => (
             <Link
               key={link.href}
@@ -218,7 +226,7 @@ export function Navbar() {
                 {t("nav.signOut")}
               </button>
             </>
-          ) : (
+          ) : !loading ? (
             <div className="flex flex-col gap-2 pt-1">
               <Link href="/auth/login" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-lg text-center font-medium text-slate-100 border border-slate-700">
                 {t("nav.signin")}
@@ -227,7 +235,7 @@ export function Navbar() {
                 {t("nav.getStarted")}
               </Link>
             </div>
-          )}
+          ) : null}
         </div>
       )}
     </header>
