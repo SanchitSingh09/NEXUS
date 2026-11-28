@@ -81,6 +81,14 @@ body {
   line-height: 1.65;
 }
 
+[lang="hi"] {
+  font-family: var(--font-noto-devanagari), var(--font-geist-sans), system-ui, sans-serif;
+}
+
+[lang="pa"] {
+  font-family: var(--font-noto-gurmukhi), var(--font-geist-sans), system-ui, sans-serif;
+}
+
 .bidi-plaintext {
   unicode-bidi: plaintext;
 }

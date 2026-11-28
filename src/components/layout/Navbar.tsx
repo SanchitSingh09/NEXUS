@@ -6,9 +6,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { Menu, X, Bell, Shield, LogOut, User, PlusCircle } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { useI18n } from "@/components/i18n/I18nProvider";
 
 export function Navbar() {
   const { user, loading, logout } = useAuth();
+  const { t } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -22,10 +24,10 @@ export function Navbar() {
   }, []);
 
   const navLinks = [
-    { href: "/domains", label: "Domains" },
-    { href: "/problems", label: "Problems" },
-    { href: "/researchers", label: "Researchers" },
-    { href: "/experts", label: "Experts" },
+    { href: "/domains", label: t("nav.domains") },
+    { href: "/problems", label: t("nav.problems") },
+    { href: "/researchers", label: t("nav.researchers") },
+    { href: "/experts", label: t("nav.experts") },
   ];
 
   const handleLogout = async () => {
@@ -126,13 +128,13 @@ export function Navbar() {
                 href="/auth/login"
                 className="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors"
               >
-                Sign In
+                {t("nav.signin")}
               </Link>
               <Link
                 href="/auth/signup"
                 className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors"
               >
-                Get Started
+                {t("nav.getStarted")}
               </Link>
             </>
           )}
@@ -150,11 +152,14 @@ export function Navbar() {
         </button>
       </nav>
 
-      {mobileOpen && (
+          {mobileOpen && (
         <div
           id="mobile-menu"
           className="md:hidden glass-panel-elevated border-t border-slate-700/50 px-4 py-4 space-y-2"
         >
+          <div className="px-3 py-1">
+            <LanguageSwitcher />
+          </div>
           {navLinks.map((link) => (
             <Link
               key={link.href}

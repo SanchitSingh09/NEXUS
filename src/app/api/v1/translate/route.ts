@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { withApiHandler, apiSuccess, apiError, requireRole } from "@/lib/api/handler";
+import { withApiHandler, apiSuccess, apiError } from "@/lib/api/handler";
 import { callAssistantAi } from "@/lib/ai/assistant-proxy";
 
 export const runtime = "nodejs";
@@ -14,7 +14,6 @@ const TranslateBodySchema = z.object({
 });
 
 export const POST = withApiHandler(async (request: NextRequest, ctx) => {
-  const session = requireRole(ctx.session, ["citizen", "researcher", "expert", "admin"]);
   const body = await request.json();
   const parsed = TranslateBodySchema.safeParse(body);
   if (!parsed.success) {
@@ -26,7 +25,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
       method: "POST",
       body: {
         ...parsed.data,
-        auth_scope: `user:${session.sub}`,
+        auth_scope: ctx.session?.sub ? `user:${ctx.session.sub}` : "public",
       },
     });
     if (resp.ok) return apiSuccess(await resp.json(), ctx.requestId);
