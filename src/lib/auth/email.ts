@@ -9,18 +9,24 @@ type EmailOptions = {
 };
 
 async function getTransporter() {
-  if (process.env.EMAIL_PROVIDER === "console" || process.env.NODE_ENV === "development") {
+  if (process.env.EMAIL_PROVIDER === "console") {
     return null;
   }
 
+  const host = process.env.SMTP_HOST;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+
+  if (!host || !user || !pass) {
+    return null;
+  }
+
+  const port = parseInt(process.env.SMTP_PORT || "587", 10);
   return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: parseInt(process.env.SMTP_PORT || "587"),
-    secure: process.env.SMTP_PORT === "465",
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
-    },
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
   });
 }
 
@@ -44,9 +50,10 @@ export async function sendEmail(options: EmailOptions): Promise<void> {
   }
 
   await transporter.sendMail({
-    from: process.env.SMTP_FROM || "NEXUS Match <noreply@nexusmatch.example>",
+    from: process.env.SMTP_FROM || `NEXUS Match <${process.env.SMTP_USER}>`,
     ...options,
   });
+  console.log(`[Email] Sent "${options.subject}" to ${options.to} via ${process.env.SMTP_HOST}`);
 }
 
 export function emailVerificationTemplate(name: string, verifyUrl: string): EmailOptions["html"] {
