@@ -187,52 +187,55 @@ export default function HomePage() {
   return (
     <div className="divide-y divide-slate-800/80">
       {/* SECTION 2: HERO */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 lg:pt-16 lg:pb-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/90 px-3.5 py-1 text-xs font-medium text-indigo-300">
-              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t("home.badge")}</span>
+      <section className="relative bg-[radial-gradient(ellipse_at_top_left,rgba(99,102,241,0.09),transparent_58%)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 lg:pt-16 lg:pb-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-14 items-center">
+            <div className="lg:col-span-7 max-w-2xl space-y-5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-slate-900/90 px-3.5 py-1 text-xs font-medium text-indigo-300">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{t("home.badge")}</span>
+              </div>
+
+              <h1 className="text-3xl sm:text-4xl lg:text-[2.65rem] xl:text-[3rem] font-bold tracking-normal text-white leading-[1.15]">
+                Turning Real-World Challenges
+                <br className="hidden sm:inline" /> into Collaborative Solutions.
+              </h1>
+
+              <p className="text-base sm:text-lg text-slate-200 font-medium leading-relaxed max-w-xl">
+                Connecting real-world societal challenges with the people, research, and expertise capable of addressing them.
+              </p>
+
+              <p className="text-sm sm:text-[15px] text-slate-400 leading-relaxed max-w-xl">
+                NEXUS Match uses semantic analysis and knowledge indexing to discover relevant research, identify expertise, and create opportunities for collaboration across universities, industries, and communities.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                <Link
+                  href="/problems/new"
+                  className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors whitespace-nowrap"
+                >
+                  <span>{t("home.submitChallenge")}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/problems"
+                  className="inline-flex items-center justify-center h-11 px-5 rounded-xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-white text-sm font-semibold transition-colors whitespace-nowrap"
+                >
+                  {t("home.exploreChallenges")}
+                </Link>
+                <Link
+                  href="#how-it-works"
+                  className="inline-flex items-center gap-1.5 px-2 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap"
+                >
+                  <span>Discover How It Works</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.12]">
-              Turning Real-World Challenges into Collaborative Solutions.
-            </h1>
-
-            <p className="text-lg sm:text-xl text-slate-200 font-medium leading-snug">
-              Bridging the gap between societal challenges and the people, research, and expertise capable of solving them.
-            </p>
-
-            <p className="text-sm sm:text-base text-slate-400 leading-relaxed max-w-2xl">
-              A collaborative innovation platform connecting communities, researchers, universities, industries, and domain experts through intelligent problem discovery and semantic matching.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <Link
-                href="/problems/new"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors"
-              >
-                {t("home.submitChallenge")}
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/problems"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-100 text-sm font-semibold transition-colors"
-              >
-                {t("home.exploreChallenges")}
-              </Link>
-              <Link
-                href="#how-it-works"
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors"
-              >
-                Discover How It Works
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </Link>
+            <div className="lg:col-span-5">
+              <HeroNetworkDiagram />
             </div>
-          </div>
-
-          <div className="lg:col-span-5">
-            <HeroNetworkDiagram />
           </div>
         </div>
       </section>

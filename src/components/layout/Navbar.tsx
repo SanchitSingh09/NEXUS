@@ -10,7 +10,7 @@ import { useI18n } from "@/components/i18n/I18nProvider";
 
 export function Navbar() {
   const { user, loading, logout } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -23,14 +23,24 @@ export function Navbar() {
     return () => window.removeEventListener("keydown", handleKey);
   }, []);
 
-  const navLinks = [
-    { href: "/", label: "Home" },
-    { href: "/problems", label: t("nav.problems") },
-    { href: "/#how-it-works", label: "How It Works" },
-    { href: "/researchers", label: t("nav.researchers") },
-    { href: "/experts", label: t("nav.experts") },
-    { href: "/ai-transparency", label: "About" },
-  ];
+  const navLinks =
+    locale === "en"
+      ? [
+          { href: "/", label: "Home" },
+          { href: "/problems", label: "Challenges" },
+          { href: "/#how-it-works", label: "How It Works" },
+          { href: "/researchers", label: "Researchers" },
+          { href: "/experts", label: "Industry" },
+          { href: "/ai-transparency", label: "About" },
+        ]
+      : [
+          { href: "/", label: "Home" },
+          { href: "/problems", label: t("nav.problems") },
+          { href: "/#how-it-works", label: "How It Works" },
+          { href: "/researchers", label: t("nav.researchers") },
+          { href: "/experts", label: t("nav.experts") },
+          { href: "/ai-transparency", label: "About" },
+        ];
 
   const handleLogout = async () => {
     await logout(false);
@@ -38,20 +48,20 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 glass-panel border-b border-slate-700/40">
+    <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#070b14]/90 backdrop-blur-md">
       <nav
         aria-label="Primary navigation"
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4"
       >
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-6 xl:gap-8 min-w-0">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white hover:text-indigo-300 transition-colors"
+            className="flex items-center gap-2.5 text-base font-bold tracking-tight text-white hover:text-indigo-300 transition-colors whitespace-nowrap shrink-0"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white text-sm font-extrabold shadow-sm">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white text-sm font-extrabold">
               N
             </span>
-            <span>NEXUS Match</span>
+            <span className="whitespace-nowrap">NEXUS Match</span>
           </Link>
 
           <div className="hidden lg:flex items-center gap-1">
@@ -64,9 +74,9 @@ export function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                     active
-                      ? "bg-indigo-600/25 text-indigo-200 border border-indigo-400/30"
+                      ? "bg-indigo-600/20 text-indigo-200 border border-indigo-500/30"
                       : "text-slate-300 hover:text-white hover:bg-slate-800/60"
                   }`}
                 >
@@ -77,52 +87,52 @@ export function Navbar() {
           </div>
         </div>
 
-        <div className="hidden lg:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
           <LanguageSwitcher />
           {!loading && user ? (
             <>
               <Link
                 href="/problems/new"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0"
               >
-                <PlusCircle className="w-4 h-4" aria-hidden="true" />
-                {t("nav.submitProblem")}
+                <PlusCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{locale === "en" ? "Submit a Challenge" : t("nav.submitProblem")}</span>
               </Link>
               <Link
                 href="/notifications"
                 aria-label={t("dash.notifications")}
-                className="p-2 rounded-lg text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors"
+                className="inline-flex items-center justify-center h-9 w-9 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors shrink-0"
               >
                 <Bell className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/dashboard"
-                className="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors"
+                className="inline-flex items-center h-9 px-3 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors whitespace-nowrap"
               >
                 {t("nav.dashboard")}
               </Link>
               {user.role === "admin" && (
                 <Link
                   href="/admin"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium text-amber-200 bg-amber-950/60 border border-amber-500/30 hover:bg-amber-900/60 transition-colors"
+                  className="inline-flex items-center gap-1 h-9 px-3 rounded-lg text-sm font-medium text-amber-200 bg-amber-950/60 border border-amber-500/30 hover:bg-amber-900/60 transition-colors whitespace-nowrap"
                 >
-                  <Shield className="w-3.5 h-3.5" aria-hidden="true" />
-                  {t("nav.admin")}
+                  <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t("nav.admin")}</span>
                 </Link>
               )}
               <Link
                 href="/account-settings"
-                aria-label="Account settings"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors"
+                aria-label={t("nav.accountSettings")}
+                className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-sm text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors whitespace-nowrap"
               >
-                <User className="w-4 h-4" aria-hidden="true" />
-                <span className="max-w-[110px] truncate">{user.fullName.split(" ")[0]}</span>
+                <User className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="max-w-[96px] truncate">{user.fullName.split(" ")[0]}</span>
               </Link>
               <button
                 type="button"
                 onClick={handleLogout}
-                aria-label="Sign out"
-                className="p-2 rounded-lg text-slate-300 hover:text-rose-300 hover:bg-slate-800/60 transition-colors"
+                aria-label={t("nav.signOut")}
+                className="inline-flex items-center justify-center h-9 w-9 rounded-lg text-slate-300 hover:text-rose-300 hover:bg-slate-800/60 transition-colors shrink-0"
               >
                 <LogOut className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -131,13 +141,13 @@ export function Navbar() {
             <>
               <Link
                 href="/auth/login"
-                className="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors"
+                className="inline-flex items-center h-9 px-3.5 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 transition-colors whitespace-nowrap"
               >
                 {t("nav.signin")}
               </Link>
               <Link
                 href="/auth/signup"
-                className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors"
+                className="inline-flex items-center h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors whitespace-nowrap"
               >
                 {t("nav.getStarted")}
               </Link>
@@ -157,10 +167,10 @@ export function Navbar() {
         </button>
       </nav>
 
-          {mobileOpen && (
+      {mobileOpen && (
         <div
           id="mobile-menu"
-          className="lg:hidden glass-panel-elevated border-t border-slate-700/50 px-4 py-4 space-y-2"
+          className="lg:hidden border-t border-slate-800 bg-[#0b1120] px-4 py-4 space-y-2"
         >
           <div className="px-3 py-1">
             <LanguageSwitcher />
@@ -169,34 +179,35 @@ export function Navbar() {
             <Link
               key={link.href}
               href={link.href}
+              onClick={() => setMobileOpen(false)}
               className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70"
             >
               {link.label}
             </Link>
           ))}
-          <hr className="border-slate-700/50 my-2" />
-          {user ? (
+          <hr className="border-slate-800 my-2" />
+          {!loading && user ? (
             <>
-              <Link href="/dashboard" className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
+              <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
                 {t("nav.dashboard")}
               </Link>
-              <Link href="/problems/new" className="block px-3 py-2 rounded-lg text-base font-medium text-indigo-300 hover:bg-slate-800/70">
-                {t("nav.submitProblem")}
+              <Link href="/problems/new" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-lg text-base font-medium text-indigo-300 hover:bg-slate-800/70">
+                {locale === "en" ? "Submit a Challenge" : t("nav.submitProblem")}
               </Link>
-              <Link href="/my-problems" className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
+              <Link href="/my-problems" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
                 {t("nav.myProblems")}
               </Link>
               {(user.role === "researcher" || user.role === "expert") && (
-                <Link href="/profile" className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
+                <Link href="/profile" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
                   {t("nav.myProfile")}
                 </Link>
               )}
               {user.role === "admin" && (
-                <Link href="/admin" className="block px-3 py-2 rounded-lg text-base font-medium text-amber-300 hover:bg-slate-800/70">
+                <Link href="/admin" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-lg text-base font-medium text-amber-300 hover:bg-slate-800/70">
                   {t("dash.adminConsole")}
                 </Link>
               )}
-              <Link href="/account-settings" className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
+              <Link href="/account-settings" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-lg text-base font-medium text-slate-100 hover:bg-slate-800/70">
                 {t("nav.accountSettings")}
               </Link>
               <button
@@ -209,11 +220,11 @@ export function Navbar() {
             </>
           ) : (
             <div className="flex flex-col gap-2 pt-1">
-              <Link href="/auth/login" className="px-3 py-2 rounded-lg text-center font-medium text-slate-100 border border-slate-600/60">
+              <Link href="/auth/login" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-lg text-center font-medium text-slate-100 border border-slate-700">
                 {t("nav.signin")}
               </Link>
-              <Link href="/auth/signup" className="px-3 py-2 rounded-lg text-center font-medium bg-indigo-600 text-white">
-                {t("auth.createAccount")}
+              <Link href="/auth/signup" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-lg text-center font-medium bg-indigo-600 text-white">
+                {t("nav.getStarted")}
               </Link>
             </div>
           )}
