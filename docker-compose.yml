@@ -1,56 +1,245 @@
 services:
   postgres:
     image: postgres:16-alpine
+    profiles: ["core"]
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: nexus_match
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-nexus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-nexus_match}
     volumes:
-      - pg_data:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - data_net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d nexus_match"]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nexus} -d ${POSTGRES_DB:-nexus_match}"]
+      interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1024M
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["core"]
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redisdata:/data
+    networks:
+      - data_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 300M
 
   ai-service:
     build:
       context: ./ai-service
       dockerfile: Dockerfile
+    profiles: ["core"]
     environment:
-      AI_SERVICE_ENV: development
-      MODEL_CACHE_DIR: /app/model_cache
-      ATTENTION_MODEL_NAME: ${ATTENTION_MODEL_NAME:-distilbert-base-uncased}
-      EMBEDDING_MODEL_NAME: ${EMBEDDING_MODEL_NAME:-BAAI/bge-small-en-v1.5}
-      MAX_INPUT_CHARS: ${MAX_INPUT_CHARS:-5000}
-      ALLOWED_ORIGINS: http://localhost:3000
-      SERVICE_SHARED_SECRET: ${AI_SERVICE_SHARED_SECRET:-nexus-dev-ai-shared-secret-change-me}
-      LOG_LEVEL: INFO
-    ports:
-      - "8000:8000"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD:-nexus_dev}@postgres:5432/${POSTGRES_DB:-nexus_match}
+      REDIS_URL: redis://redis:6379/0
+      SERVICE_SHARED_SECRET: ${SERVICE_SHARED_SECRET:-nexus-dev-ai-shared-secret-change-me}
+      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
+      OLLAMA_BASE_URL: http://ollama:11434
+      AI_WORKERS: ${AI_WORKERS:-1}
+      LLM_MAX_CONCURRENCY: ${LLM_MAX_CONCURRENCY:-2}
     volumes:
-      - ai_model_cache:/app/model_cache
+      - models_cache:/models
+      - index_data:/app/data/indexes
+      - logs_data:/app/logs
+    networks:
+      - app_net
+      - data_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2048M
+
+  worker:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    profiles: ["core"]
+    command: ["python3", "-m", "app.jobs.worker"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD:-nexus_dev}@postgres:5432/${POSTGRES_DB:-nexus_match}
+      REDIS_URL: redis://redis:6379/0
+      SERVICE_SHARED_SECRET: ${SERVICE_SHARED_SECRET:-nexus-dev-ai-shared-secret-change-me}
+      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+    volumes:
+      - models_cache:/models
+      - index_data:/app/data/indexes
+    networks:
+      - app_net
+      - data_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
 
   web:
     build:
       context: .
-      dockerfile: Dockerfile.web
+      dockerfile: Dockerfile
+    profiles: ["core"]
     environment:
-      DATABASE_URL: postgresql://postgres:password@postgres:5432/nexus_match
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD:-nexus_dev}@postgres:5432/${POSTGRES_DB:-nexus_match}
+      REDIS_URL: redis://redis:6379/0
       AI_SERVICE_URL: http://ai-service:8000
-      AI_SERVICE_SHARED_SECRET: ${AI_SERVICE_SHARED_SECRET:-nexus-dev-ai-shared-secret-change-me}
-      AI_FEATURES_ENABLED: "true"
-      APP_URL: http://localhost:3000
-    ports:
-      - "3000:3000"
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change-me-access-secret-32-chars-min}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-refresh-secret-32-chars-min}
+      SERVICE_SHARED_SECRET: ${SERVICE_SHARED_SECRET:-nexus-dev-ai-shared-secret-change-me}
+    networks:
+      - frontend
+      - app_net
+      - data_net
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       ai-service:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/v1/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1024M
+
+  proxy:
+    image: caddy:2.8-alpine
+    profiles: ["core"]
+    ports:
+      - "8080:80"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - frontend
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["llm"]
+    volumes:
+      - models_cache:/root/.ollama
+    networks:
+      - app_net
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 3584M
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    profiles: ["obs"]
+    volumes:
+      - ./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "9090:9090"
+    networks:
+      - app_net
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    profiles: ["obs"]
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3001:3000"
+    networks:
+      - app_net
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.108.0
+    profiles: ["obs"]
+    volumes:
+      - ./infra/otel-collector.yml:/etc/otelcol-contrib/config.yaml:ro
+    networks:
+      - app_net
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    profiles: ["obs"]
+    volumes:
+      - ./infra/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "9093:9093"
+    networks:
+      - app_net
+    restart: unless-stopped
+
+  adminer:
+    image: adminer:4
+    profiles: ["dev"]
+    ports:
+      - "8081:8080"
+    networks:
+      - data_net
 
 volumes:
-  pg_data:
-  ai_model_cache:
+  pgdata:
+  redisdata:
+  models_cache:
+  index_data:
+  logs_data:
+
+networks:
+  frontend:
+  app_net:
+    internal: true
+  data_net:
+    internal: true

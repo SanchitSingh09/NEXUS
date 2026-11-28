@@ -1,0 +1,10 @@
+.git
+.next
+node_modules
+ai-service
+labs
+docs
+.env
+.env.local
+uploads
+*.log

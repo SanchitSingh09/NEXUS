@@ -1,0 +1,26 @@
+{
+  auto_https disable_redirects
+}
+
+:80 {
+  header {
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "DENY"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    -Server
+  }
+
+  # Block external access to internal ai-service prefix
+  @internal_ai path /ai/*
+  respond @internal_ai 403
+
+  # SSE streaming routes: disable buffering
+  @sse path /api/v1/*/stream
+  reverse_proxy @sse web:3000 {
+    flush_interval -1
+  }
+
+  reverse_proxy web:3000
+}
