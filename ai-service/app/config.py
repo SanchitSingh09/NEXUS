@@ -37,7 +37,7 @@ class Settings(BaseSettings):
 
     # Google Gemini Developer API settings (free-tier compatible, server-side only)
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-3.8-flash"
+    GEMINI_MODEL: str = "gemini-3.1-flash-lite"
     GEMINI_MAX_OUTPUT_TOKENS: int = 4096
     GEMINI_REQUEST_TIMEOUT_MS: int = 60000
     WEB_API_BASE_URL: str = "http://localhost:3000"
