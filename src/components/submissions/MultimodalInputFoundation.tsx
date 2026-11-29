@@ -6,6 +6,7 @@ import { apiClient, ApiClientError } from "@/lib/api/client";
 import { StatusBadge } from "@/components/ui/GlassPrimitives";
 import type { InputMethod, SubmissionProcessingStatus } from "@/lib/submissions/types";
 import { ScanHandwrittenNotes } from "./ScanHandwrittenNotes";
+import { DocumentUploadWorkspace } from "./DocumentUploadWorkspace";
 
 export type SubmissionAssetSummary = {
   id: string;
@@ -37,10 +38,10 @@ const INPUT_METHODS: Array<{
   },
   {
     id: "document",
-    label: "Document Upload",
-    subtitle: "Upload PDF/DOCX/TXT (parsing in Phase 2)",
+    label: "Upload Documents",
+    subtitle: "PDF, DOCX, PPTX, XLSX, TXT, MD (active)",
     icon: FileText,
-    accept: "application/pdf,.docx,.txt,text/plain",
+    accept: ".pdf,.docx,.pptx,.xlsx,.txt,.md",
   },
   {
     id: "voice",
@@ -162,11 +163,21 @@ export function MultimodalInputFoundation({
         />
       )}
 
-      {(inputMethod === "document" || inputMethod === "voice") && (
+      {inputMethod === "document" && (
+        <DocumentUploadWorkspace
+          submissionId={submissionId}
+          assets={assets}
+          onAssetsChange={onAssetsChange}
+          ensureDraftSubmission={(m) => ensureDraftSubmission(m)}
+          onConfirmTranscription={(txt, andAnalyse) => onConfirmTranscription?.(txt, andAnalyse)}
+        />
+      )}
+
+      {inputMethod === "voice" && (
         <div className="p-3 rounded-xl bg-slate-950/60 border border-dashed border-indigo-500/40 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs text-slate-300">
-              Attach source files for your challenge ({activeSpec.label}). Automated content extraction will connect in Phase 2; you can attach files and enter or edit your description below.
+              Attach source files for your challenge ({activeSpec.label}). Automated speech-to-text will connect in Phase 4; you can attach files and enter or edit your description below.
             </div>
             <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium cursor-pointer">
               <Upload className="w-3.5 h-3.5" aria-hidden="true" />

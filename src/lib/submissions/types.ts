@@ -39,6 +39,18 @@ export function getMaxUploadBytes(): number {
   return Number.isFinite(raw) && raw > 0 ? raw : 15 * 1024 * 1024;
 }
 
+export function getDocumentLimits() {
+  const maxDocuments = Math.max(1, Number(process.env.SUBMISSION_MAX_DOCUMENTS || 5));
+  const maxFileBytes = getMaxUploadBytes();
+  const maxTotalBytes = Math.max(
+    maxFileBytes,
+    Number(process.env.SUBMISSION_MAX_TOTAL_DOC_BYTES || 50 * 1024 * 1024)
+  );
+  const maxTotalPages = Math.max(1, Number(process.env.SUBMISSION_MAX_TOTAL_PAGES || 60));
+  const maxExtractedChars = Math.max(1000, Number(process.env.SUBMISSION_MAX_EXTRACTED_CHARS || 120_000));
+  return { maxDocuments, maxFileBytes, maxTotalBytes, maxTotalPages, maxExtractedChars };
+}
+
 export function sanitizeFilename(rawName: string): string {
   const base = path.basename(rawName || "upload.bin").replace(/[\x00-\x1f<>:"/\\|?*]+/g, "_");
   const cleaned = base.replace(/\.{2,}/g, ".").trim();
@@ -90,7 +102,7 @@ export const ALLOWED_ASSET_SPECS: readonly FileSpec[] = [
       b.subarray(0, 4).toString("ascii") === "RIFF" &&
       b.subarray(8, 12).toString("ascii") === "WEBP",
   },
-  // Documents (PDFs, plain text, DOCX)
+  // Documents (PDF, DOCX, PPTX, XLSX, TXT, MD)
   {
     mime: "application/pdf",
     ext: "pdf",
@@ -104,10 +116,28 @@ export const ALLOWED_ASSET_SPECS: readonly FileSpec[] = [
     verifySignature: isLikelyPlainText,
   },
   {
+    mime: "text/markdown",
+    ext: "md",
+    category: "document",
+    verifySignature: isLikelyPlainText,
+  },
+  {
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ext: "docx",
     category: "document",
-    verifySignature: (b) => hasPrefix(b, [0x50, 0x4b, 0x03, 0x04]),
+    verifySignature: (b) => hasPrefix(b, [0x50, 0x4b, 0x03, 0x04]) && b.includes(Buffer.from("word/")),
+  },
+  {
+    mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ext: "pptx",
+    category: "document",
+    verifySignature: (b) => hasPrefix(b, [0x50, 0x4b, 0x03, 0x04]) && b.includes(Buffer.from("ppt/")),
+  },
+  {
+    mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ext: "xlsx",
+    category: "document",
+    verifySignature: (b) => hasPrefix(b, [0x50, 0x4b, 0x03, 0x04]) && b.includes(Buffer.from("xl/")),
   },
   // Voice recordings
   {
@@ -172,14 +202,19 @@ export function validateUploadedFile(
   const extFromName = path.extname(cleanName).replace(/^\./, "").toLowerCase();
   const normalizedExt = extFromName === "jpeg" ? "jpg" : extFromName;
 
-  const spec = ALLOWED_ASSET_SPECS.find(
-    (s) => s.mime === normMime || (normMime === "application/octet-stream" && s.ext === normalizedExt)
-  );
+  const spec =
+    (normalizedExt === "md" &&
+    (normMime === "text/markdown" || normMime === "text/plain" || normMime === "application/octet-stream" || normMime === "text/x-markdown")
+      ? ALLOWED_ASSET_SPECS.find((s) => s.ext === "md")
+      : undefined) ||
+    ALLOWED_ASSET_SPECS.find(
+      (s) => s.mime === normMime || (normMime === "application/octet-stream" && s.ext === normalizedExt)
+    );
   if (!spec) {
     return {
       ok: false,
       code: "INVALID_FILE_TYPE",
-      message: `Unsupported file type (${normMime || extFromName || "unknown"}). Allowed: PNG, JPEG, WEBP, PDF, DOCX, TXT, WAV, MP3, OGG, WEBM, M4A.`,
+      message: `Unsupported file type (${normMime || extFromName || "unknown"}). Allowed: PNG, JPEG, WEBP, PDF, DOCX, PPTX, XLSX, TXT, MD, WAV, MP3, OGG, WEBM, M4A.`,
     };
   }
   if (requestedCategory && spec.category !== requestedCategory) {

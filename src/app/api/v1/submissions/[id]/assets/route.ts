@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import prisma from "@/lib/db";
 import { withApiHandler, apiSuccess, apiError, requireVerified } from "@/lib/api/handler";
 import { getStorageProvider } from "@/lib/submissions/storage";
-import { InputMethod, validateUploadedFile } from "@/lib/submissions/types";
+import { getDocumentLimits, InputMethod, validateUploadedFile } from "@/lib/submissions/types";
 
 export const runtime = "nodejs";
 
@@ -124,6 +124,31 @@ export const POST = withApiHandler(
           "MAX_PAGES_EXCEEDED",
           `Maximum ${maxImages} handwritten image pages allowed per submission.`,
           400,
+          ctx.requestId
+        );
+      }
+    }
+
+    if (validation.category === "document") {
+      const limits = getDocumentLimits();
+      const existingDocs = await prisma.submissionAsset.findMany({
+        where: { problemId: id, inputCategory: "document" },
+        select: { sizeBytes: true },
+      });
+      if (existingDocs.length >= limits.maxDocuments) {
+        return apiError(
+          "MAX_DOCUMENTS_EXCEEDED",
+          `Maximum ${limits.maxDocuments} documents allowed per submission.`,
+          400,
+          ctx.requestId
+        );
+      }
+      const totalBytes = existingDocs.reduce((acc, d) => acc + d.sizeBytes, 0) + buffer.length;
+      if (totalBytes > limits.maxTotalBytes) {
+        return apiError(
+          "TOTAL_SIZE_EXCEEDED",
+          `Total uploaded document size exceeds ${Math.round(limits.maxTotalBytes / (1024 * 1024))} MB limit.`,
+          413,
           ctx.requestId
         );
       }

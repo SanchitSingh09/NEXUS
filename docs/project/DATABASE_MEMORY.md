@@ -13,7 +13,8 @@
 - **`publications`** (`id`, `researcherProfileId` FK, `title`, `abstract`, `year`, `venue`, `url`, `doi`, `keywords[]`): Scholarly works linked to researchers.
 - **`projects`** (`id`, `ownerProfileId`, `ownerType`, `title`, `summary`, `outcome`, `year`, `domain`, `status`): Research/applied projects.
 - **`skills` / `profile_skills`**: Canonical skill taxonomy and many-to-many profile skill levels (`1..5`).
-- **`domains` / `sdgs` / `problems` / `problem_sdgs`**: Societal challenges (`structured` JSONB, `urgency`, `visibility`, `status`).
+- **`domains` / `sdgs` / `problems` / `problem_sdgs`**: Societal challenges (`structured` JSONB, `extractedText`, `userConfirmedText`, `processingStatus`, `urgency`, `visibility`, `status`).
+- **`submission_assets`**: Uploaded multimodal attachments (`problemId`, `ownerId`, `storageKey`, `mimeType`, `extension`, `sizeBytes`, `sha256`, `inputCategory`, `pageCount`, `mediaMetadata` JSONB storing page/doc order, rotation, extracted fileType/tablesCount/scannedPages/warnings, `processingStatus`).
 - **`chunks`**: Indexed text chunks (`entityType`, `entityId`, `sourceType`, `faissId`, `contentHash`, `metadata` JSONB).
 - **`matches` / `match_runs` / `explanation_cache` / `shortlists` / `feedback_events`**: Matching runs, grounded evidence explanations, shortlists, and relevance feedback.
 - **`external_sources` / `external_records` / `import_jobs` / `entity_links`**:

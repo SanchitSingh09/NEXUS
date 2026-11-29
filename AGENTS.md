@@ -20,6 +20,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Backend API (Web):** Next.js Route Handlers (`/api/v1/*`) with Prisma `6.19.3`, PostgreSQL, JWT (`jose` + httpOnly cookies + CSRF `nexus_csrf`), Argon2 passwords, and `proxyToAiService` / SSE streaming proxies.
 - **AI Service:** Python FastAPI (`ai-service/`) on port `8000`, authenticated via `X-Service-Token` (`SERVICE_SHARED_SECRET`).
   - **LLM Provider:** Google Gemini Developer API via official `google-genai` SDK (`GEMINI_MODEL=gemini-3.1-flash-lite`, free-tier, server-side only).
+  - **Multimodal & Document Intelligence:** Handwritten image OCR (`image_prep.py` + `submissions_vision.py`) and local-first PDF/DOCX/PPTX/XLSX/TXT/MD extraction (`doc_extractors.py` + `doc_intelligence.py` + `submissions_docs.py` using PyMuPDF, `python-docx`, `python-pptx`, `openpyxl`, `defusedxml`) with Gemini Vision fallback for scanned pages and multi-document consolidation.
   - **Embeddings & Reranking:** Local `BAAI/bge-small-en-v1.5` (384-d) + `cross-encoder/ms-marco-MiniLM-L-6-v2` + `distilbert-base-uncased` (attention transparency).
   - **Hybrid Retrieval:** FAISS vector store + BM25 lexical index + Reciprocal Rank Fusion (RRF) + deterministic provenance classification.
 - **External Scholarly Data:** OpenAlex (primary works/authors/institutions), Crossref (DOI verification & bibliographic metadata), ROR (institutional registry), optional ORCID & Semantic Scholar.
