@@ -116,11 +116,16 @@ export function ScanHandwrittenNotes({
       }
       setConfirmed(false);
     } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Image upload failed. Supported formats: PNG, JPEG, WebP (up to 15 MB)."
-      );
+      if (err instanceof ApiClientError) {
+        const ref = err.requestId ? ` (Ref: ${err.requestId.slice(0, 8)})` : "";
+        if (err.status >= 500) {
+          setError(`Upload service encountered a server error${ref}. Please try again.`);
+        } else {
+          setError(`${err.message}${ref}`);
+        }
+      } else {
+        setError("Image upload failed. Supported formats: PNG, JPEG, WebP (up to 15 MB).");
+      }
     } finally {
       setUploading(false);
     }
