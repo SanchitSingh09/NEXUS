@@ -10,12 +10,14 @@ from pydantic import ValidationError
 from app.config import get_settings
 from app.core.text import basic_quality_flags, detect_language, detect_pii, normalize_text
 from app.llm.base import LLMClient, LLMMessage
+from app.llm.errors import LLMTimeout, LLMUnavailable
 from app.llm.factory import get_llm_client
 from app.llm.prompts.loader import get_prompt
 from app.models.loader import load_all_models
 from app.models.registry import registry
 from app.schemas.problem import ProblemStructure, ProblemStructureCoT
 from app.services.catalogue import catalogue, init_catalogue
+from app.services.local_semantic_extractor import extract_with_local_embeddings
 
 # 24-hour cache keyed by (text_hash, prompt_version, model)
 _EXTRACT_CACHE: dict[tuple[str, str, str], tuple[float, dict[str, Any]]] = {}
@@ -363,7 +365,14 @@ async def extract_structure(
                 "scratchpad_len": sum(r["scratchpad_len"] for r in runs),
             }
     else:
-        run_out = await _run_single_variant(norm.normalized, chosen_variant, llm, seed=seed, temperature=0.0)
+        try:
+            run_out = await _run_single_variant(norm.normalized, chosen_variant, llm, seed=seed, temperature=0.0)
+        except (LLMUnavailable, LLMTimeout):
+            # When external Ollama/hosted LLM is unreachable, use local BAAI/bge-small-en-v1.5 semantic extraction
+            if llm_client is not None:
+                raise
+            run_out = extract_with_local_embeddings(norm.normalized)
+            flags.append("local_semantic_engine")
 
     error_code: str | None = None
     parsed: ProblemStructure | None = run_out["parsed"]

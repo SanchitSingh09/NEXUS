@@ -14,7 +14,7 @@ const Schema = z
 
 export const POST = withApiHandler(
   async (request: NextRequest, ctx) => {
-    requireRole(ctx.session, ["citizen", "admin"]);
+    requireRole(ctx.session, ["citizen", "researcher", "expert", "admin"]);
     const body = await request.json();
     const parsed = Schema.safeParse(body);
     if (!parsed.success) {

@@ -132,16 +132,16 @@ export default function SubmitProblemPage() {
 
       const { structure } = res.data;
       setAiResult(res.data);
-      // Pre-fill editable fields without auto-submitting
-      setTitle(structure.title_suggestion);
-      setDomainSlug(structure.domain);
-      setSubdomain(structure.subdomain);
-      setGeography(structure.geography || "");
+      // Pre-fill editable fields without overwriting manually entered values unless empty
+      setTitle((prev) => prev.trim() || structure.title_suggestion);
+      setDomainSlug((prev) => prev || structure.domain);
+      setSubdomain((prev) => prev.trim() || structure.subdomain);
+      setGeography((prev) => prev.trim() || structure.geography || "");
       setUrgency(structure.urgency);
-      setStakeholdersRaw(structure.stakeholders.join(", "));
+      setStakeholdersRaw((prev) => prev.trim() || structure.stakeholders.join(", "));
       setSelectedSdgs(structure.sdg_tags);
       setRequiredSkills(structure.required_skills);
-      setDesiredOutcome(structure.desired_outcome || "");
+      setDesiredOutcome((prev) => prev.trim() || structure.desired_outcome || "");
       setAiMarkers({
         title: true,
         domain: true,
