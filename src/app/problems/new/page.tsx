@@ -15,6 +15,7 @@ import {
 } from "@/components/submissions/MultimodalInputFoundation";
 import { MultilingualChallengeBar } from "@/components/submissions/MultilingualChallengeBar";
 import { GuidedChallengeAssistant } from "@/components/submissions/GuidedChallengeAssistant";
+import { RelatedChallengesPanel } from "@/components/submissions/RelatedChallengesPanel";
 import {
   VersionHistoryDrawer,
   type DraftRevisionItem,
@@ -1412,6 +1413,22 @@ export default function SubmitProblemPage() {
                   <option value="private">Private (visible only to you and admins)</option>
                 </select>
               </div>
+
+              {AI_ENABLED && (
+                <RelatedChallengesPanel
+                  mode="presubmit"
+                  sourceProblemId={submissionId}
+                  title={title}
+                  description={description}
+                  domain={domainSlug}
+                  subdomain={subdomain}
+                  geography={geography}
+                  stakeholders={stakeholdersRaw.split(",").map((s) => s.trim()).filter(Boolean)}
+                  requiredSkills={requiredSkills}
+                  sdgTags={selectedSdgs}
+                  desiredOutcome={desiredOutcome}
+                />
+              )}
 
               <div className="flex justify-between pt-2">
                 <button type="button" onClick={() => setStep(2)} className="px-4 py-2 rounded-xl border border-slate-600 text-sm text-slate-200">

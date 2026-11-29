@@ -18,6 +18,7 @@ from app.api.v1.ops import router as ops_router
 from app.api.v1.problems import router as problems_router
 from app.api.v1.safety import router as safety_router
 from app.api.v1.search import router as search_router
+from app.api.v1.similarity import router as similarity_router
 from app.api.v1.submissions_audio import router as submissions_audio_router
 from app.api.v1.submissions_docs import router as submissions_docs_router
 from app.api.v1.submissions_vision import router as submissions_vision_router
@@ -105,6 +106,7 @@ def create_app() -> FastAPI:
     app.include_router(submissions_audio_router)
     app.include_router(multilingual_router)
     app.include_router(guided_router)
+    app.include_router(similarity_router)
 
     return app
 

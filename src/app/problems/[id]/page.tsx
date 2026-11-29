@@ -8,6 +8,7 @@ import { ArrowLeft, Globe2, Users } from "lucide-react";
 import { useApiQuery } from "@/hooks/useApi";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
+import { RelatedChallengesPanel } from "@/components/submissions/RelatedChallengesPanel";
 
 const HowNexusReadsPanel = dynamic(
   () => import("@/components/ai/HowNexusReadsPanel").then((m) => m.HowNexusReadsPanel),
@@ -141,6 +142,15 @@ export default function ProblemDetailPage() {
                     <FindCollaboratorsPanel problemId={p.id} />
                   </>
                 )}
+                <RelatedChallengesPanel
+                  mode="detail"
+                  sourceProblemId={p.id}
+                  title={p.title}
+                  description={p.description}
+                  domain={p.domain?.name}
+                  geography={p.geography || undefined}
+                  stakeholders={p.stakeholders}
+                />
                 <HowNexusReadsPanel text={`${p.title}\n\n${p.description}`} />
                 {(user.role === "citizen" || user.role === "admin") && (
                   <ProblemBreakdownCard

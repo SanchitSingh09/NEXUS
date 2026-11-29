@@ -25,6 +25,8 @@
   - Cross-language semantic search in [search.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/api/v1/search.py) canonicalizes non-English queries into English before embedding with `BAAI/bge-small-en-v1.5` (`384`-d), preserving vector-space compatibility with the `2,926`-chunk `profiles` FAISS index.
 - **Guided Challenge Creation & Improvement (Phase 6):**
   - `assess_and_generate_questions()` & `improve_challenge_description()` ([guided_service.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/services/guided_service.py)) assess informational completeness qualitatively, generate up to 5 adaptive plain-language questions (`free_text`, `single_select`, `multi_select`, `numeric_approx`, `optional_geography`, `existing_efforts`) with round limits (`GUIDED_MAX_ROUNDS=2`), and organize confirmed answers into an improved description without inventing facts or overwriting `originalDescription`.
+- **Similar Challenge & Duplicate Discovery (Phase 8):**
+  - `discover_similar_challenges()` ([similarity_service.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/services/similarity_service.py)) embeds canonical descriptions with `BAAI/bge-small-en-v1.5` (`384`-d), scores multi-dimensional structural overlap (domain, skills, stakeholders, geography, SDGs), classifies relationships (`potential_duplicate`, `closely_related`, `complementary`, `broadly_associated`, `unrelated`, `insufficient_evidence`), and optionally refines top `<=2` strong candidates with cached Gemini explanations.
 
 ## 2. Collaborator Discovery & Matching Pipeline
 - **Embedding Model:** `BAAI/bge-small-en-v1.5` (`384`-d normalized vectors).

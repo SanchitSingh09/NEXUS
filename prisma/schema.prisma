@@ -189,6 +189,7 @@ model User {
   agentSessions      AgentSession[]
   agentMemories      AgentMemory[]
   guidedSessions     GuidedSession[]
+  relationshipFeedbacks ChallengeRelationshipFeedback[]
 
   @@index([email])
   @@index([role])
@@ -434,6 +435,8 @@ model Problem {
   agentSessions AgentSession[]
   agentMemories AgentMemory[]
   guidedSessions GuidedSession[]
+  sourceRelationships ChallengeRelationship[] @relation("SourceProblemRelationships")
+  targetRelationships ChallengeRelationship[] @relation("TargetProblemRelationships")
 
   @@index([submitterId])
   @@index([domainId])
@@ -553,6 +556,45 @@ model SubmissionJob {
 
   @@index([problemId, status])
   @@map("submission_jobs")
+}
+
+model ChallengeRelationship {
+  id                String   @id @default(uuid())
+  sourceProblemId   String
+  sourceProblem     Problem  @relation("SourceProblemRelationships", fields: [sourceProblemId], references: [id], onDelete: Cascade)
+  targetProblemId   String
+  targetProblem     Problem  @relation("TargetProblemRelationships", fields: [targetProblemId], references: [id], onDelete: Cascade)
+  relationshipType  String
+  comparisonVersion String   @default("8.0.0")
+  discoveryMethod   String   @default("hybrid_semantic_structured")
+  explanation       Json     @default("{}")
+  comparisonRows    Json     @default("[]")
+  reviewStatus      String   @default("active")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  feedbacks ChallengeRelationshipFeedback[]
+
+  @@unique([sourceProblemId, targetProblemId])
+  @@index([sourceProblemId])
+  @@index([targetProblemId])
+  @@index([relationshipType])
+  @@map("challenge_relationships")
+}
+
+model ChallengeRelationshipFeedback {
+  id             String                @id @default(uuid())
+  relationshipId String
+  relationship   ChallengeRelationship @relation(fields: [relationshipId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feedbackType   String
+  note           String?
+  createdAt      DateTime              @default(now())
+
+  @@unique([relationshipId, userId])
+  @@index([relationshipId])
+  @@map("challenge_relationship_feedbacks")
 }
 
 enum ExplanationStatus {
