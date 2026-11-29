@@ -362,7 +362,17 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
       <div className="space-y-4">
         {matches.map((m) => {
           const fit = m.scoreBreakdown?.fit_label || "Partial";
-          const pct = Math.round(m.score * 100);
+          const qualitativeFit =
+            fit === "Strong"
+              ? "Strong relevance"
+              : fit === "Good"
+              ? "Relevant"
+              : "Potentially complementary";
+          const hasSeedEvidence = (m.evidence ?? []).some(
+            (e) =>
+              /10\.1016\/j\.nexus\.\d{4}\.\d+/i.test(e.display_label) ||
+              /10\.1016\/j\.nexus\.\d{4}\.\d+/i.test(e.text_snippet)
+          );
           const evMap = new Map((m.evidence ?? []).map((e) => [e.id, e]));
           const claims = m.rationale?.claims ?? [];
           const gaps = m.rationale?.gaps ?? [];
@@ -381,9 +391,12 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
                     <StatusBadge label={m.profileType} variant="info" />
                     <StatusBadge label={`Availability: ${m.availability}`} variant="neutral" />
                     <StatusBadge
-                      label={`${fit} fit (${pct}%)`}
+                      label={qualitativeFit}
                       variant={fit === "Strong" ? "success" : fit === "Good" ? "info" : "warning"}
                     />
+                    {hasSeedEvidence && (
+                      <StatusBadge label="Demonstration / Seed Record" variant="neutral" />
+                    )}
                   </div>
                   <p className="text-xs text-slate-300">
                     {[m.title, m.institutionName].filter(Boolean).join(" · ")}

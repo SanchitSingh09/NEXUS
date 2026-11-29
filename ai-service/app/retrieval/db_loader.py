@@ -129,16 +129,22 @@ def fetch_profile_display_map(conn: psycopg.Connection[dict[str, Any]], profile_
     rows = conn.execute(
         """
         SELECT rp.id, 'researcher' AS profile_type, u."fullName" AS full_name, u."avatarUrl" AS avatar_url,
+               u.email AS _email, rp.orcid, rp."updatedAt" AS availability_updated_at,
                rp.title AS headline, rp.department AS subtitle, rp.availability::text, rp."userId" AS user_id,
-               inst.name AS institution_name, inst.country, inst.city
+               inst.name AS institution_name, inst.country, inst.city,
+               COALESCE((SELECT array_agg(pub.doi) FROM publications pub WHERE pub."researcherProfileId" = rp.id AND pub.doi IS NOT NULL), '{}') AS pub_dois,
+               COALESCE((SELECT array_agg(pub.url) FROM publications pub WHERE pub."researcherProfileId" = rp.id AND pub.url IS NOT NULL), '{}') AS pub_urls
         FROM researcher_profiles rp
         JOIN users u ON u.id = rp."userId"
         LEFT JOIN institutions inst ON inst.id = rp."institutionId"
         WHERE rp.id = ANY(%s)
         UNION ALL
         SELECT ep.id, 'expert' AS profile_type, u."fullName" AS full_name, u."avatarUrl" AS avatar_url,
+               u.email AS _email, NULL::text AS orcid, ep."updatedAt" AS availability_updated_at,
                ep."jobTitle" AS headline, ep."industrySector" AS subtitle, ep.availability::text, ep."userId" AS user_id,
-               inst.name AS institution_name, inst.country, inst.city
+               inst.name AS institution_name, inst.country, inst.city,
+               '{}'::text[] AS pub_dois,
+               '{}'::text[] AS pub_urls
         FROM expert_profiles ep
         JOIN users u ON u.id = ep."userId"
         LEFT JOIN institutions inst ON inst.id = ep."institutionId"

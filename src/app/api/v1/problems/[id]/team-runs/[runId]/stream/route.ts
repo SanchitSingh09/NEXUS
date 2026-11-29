@@ -20,7 +20,7 @@ export async function GET(
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const upstream = await fetch(`${AI_URL}/ai/v1/teams/runs/${runId}/stream`, {
-    headers: { "X-Service-Secret": AI_SECRET },
+    headers: { "X-Service-Token": AI_SECRET },
   });
   if (!upstream.ok || !upstream.body) {
     return NextResponse.json({ error: "Stream unavailable" }, { status: 503 });

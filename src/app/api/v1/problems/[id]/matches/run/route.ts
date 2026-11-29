@@ -42,7 +42,7 @@ export const POST = withApiHandler(
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Service-Secret": AI_SECRET,
+          "X-Service-Token": AI_SECRET,
           "X-Request-ID": ctx.requestId,
           ...(idempotencyKey ? { "X-Idempotency-Key": idempotencyKey } : {}),
         },

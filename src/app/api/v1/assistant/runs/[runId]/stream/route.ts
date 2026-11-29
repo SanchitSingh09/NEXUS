@@ -17,7 +17,7 @@ export async function GET(
 
   const upstream = await fetch(`${AI_URL}/ai/v1/agent/runs/${runId}/stream`, {
     headers: {
-      "X-Service-Secret": AI_SECRET,
+      "X-Service-Token": AI_SECRET,
       ...(lastEventId ? { "Last-Event-ID": lastEventId } : {}),
     },
   });

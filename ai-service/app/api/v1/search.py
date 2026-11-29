@@ -14,6 +14,7 @@ from app.core.text import normalize_text
 from app.retrieval.db_loader import fetch_profile_display_map, fetch_public_problems, get_pg_conn
 from app.retrieval.fusion import aggregate_profiles, build_problem_queries, rrf_fuse
 from app.retrieval.indexer import index_manager
+from app.retrieval.provenance import classify_record_provenance, qualitative_match_strength
 
 router = APIRouter(
     prefix="/ai/v1/search",
@@ -134,19 +135,42 @@ async def search_profiles(request: Request, body: ProfileSearchRequest):
         is_semantic_flags.append(False)
 
     fused = rrf_fuse(ranked_lists, k=settings.RRF_K, is_semantic=is_semantic_flags)
-    profiles = aggregate_profiles(
+    raw_profiles = aggregate_profiles(
         fused,
         min_chunks=settings.LOW_EVIDENCE_MIN_CHUNKS,
         sim_floor=settings.LOW_EVIDENCE_SIM_FLOOR,
-    )[: body.k]
+    )
+
+    # Apply weak-evidence penalty & minimum relevance threshold so unrelated profiles are excluded
+    filtered_profiles = []
+    for p in raw_profiles:
+        max_sim = max((ch.semantic_score or 0.0 for ch in p.supporting_chunks), default=0.0)
+        has_kw = len(p.matched_keywords) > 0
+        if body.mode in ("semantic", "hybrid") and max_sim < 0.56 and not has_kw:
+            continue
+        if p.low_evidence and not has_kw and max_sim < 0.60:
+            continue
+        penalized_score = round(p.score * (0.72 if p.low_evidence else 1.0), 6)
+        p.score = penalized_score
+        filtered_profiles.append((p, max_sim))
+
+    filtered_profiles.sort(key=lambda item: (-item[0].score, item[0].profile_id))
+    selected_profiles = filtered_profiles[: body.k]
 
     with get_pg_conn() as conn:
-        display_map = fetch_profile_display_map(conn, [p.profile_id for p in profiles])
+        display_map = fetch_profile_display_map(conn, [p.profile_id for p, _ in selected_profiles])
 
     chunk_texts = index_manager.chunk_texts["profiles"]
     results = []
-    for rank_idx, p in enumerate(profiles, start=1):
+    for rank_idx, (p, max_sim) in enumerate(selected_profiles, start=1):
         disp = display_map.get(p.profile_id, {})
+        prov = classify_record_provenance(
+            email=disp.get("_email"),
+            orcid=disp.get("orcid"),
+            dois=disp.get("pub_dois") or [],
+            source_urls=disp.get("pub_urls") or [],
+        )
+        strength = qualitative_match_strength(max_sim if max_sim > 0 else min(0.65, p.score * 20), low_evidence=p.low_evidence)
         supporting = []
         if body.include_evidence:
             for ch in p.supporting_chunks:
@@ -165,6 +189,7 @@ async def search_profiles(request: Request, body: ProfileSearchRequest):
                         **({"semantic_rank": ch.semantic_rank, "bm25_rank": ch.bm25_rank, "fused_score": round(ch.fused_score, 6)} if body.explain else {}),
                     }
                 )
+        avail_upd = disp.get("availability_updated_at")
         results.append(
             {
                 "profile_id": p.profile_id,
@@ -177,6 +202,10 @@ async def search_profiles(request: Request, body: ProfileSearchRequest):
                 "country": disp.get("country"),
                 "city": disp.get("city"),
                 "availability": disp.get("availability", "open"),
+                "availability_updated_at": avail_upd.isoformat() if hasattr(avail_upd, "isoformat") else avail_upd,
+                "orcid": disp.get("orcid"),
+                "provenance": prov,
+                "match_strength": strength,
                 "score": p.score,
                 "rank": rank_idx,
                 "low_evidence": p.low_evidence,
@@ -196,6 +225,7 @@ async def search_profiles(request: Request, body: ProfileSearchRequest):
             "embedding_model": settings.EMBEDDING_MODEL_NAME,
             "query_variants_used": len(queries),
             "under_filled": under_filled or len(results) < body.k,
+            "no_satisfactory_matches": len(results) == 0,
             "total_candidates": total_candidates,
             "rebuilding": index_manager.rebuilding,
         },

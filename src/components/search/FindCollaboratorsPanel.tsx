@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import Link from "next/link";
 import { Search, BookmarkPlus, ThumbsDown, ChevronDown, ChevronUp, SlidersHorizontal, RefreshCw } from "lucide-react";
 import { apiClient, ApiClientError } from "@/lib/api/client";
@@ -31,6 +31,18 @@ type SearchHit = {
   country?: string | null;
   city?: string | null;
   availability: string;
+  availability_updated_at?: string | null;
+  orcid?: string | null;
+  provenance?: {
+    provenance_status: string;
+    provenance_label: string;
+    is_verified: boolean;
+    source_attribution: string;
+  };
+  match_strength?: {
+    category: string;
+    reason: string;
+  };
   score: number;
   rank: number;
   low_evidence: boolean;
@@ -118,40 +130,8 @@ export function FindCollaboratorsPanel({
     }
   }, [problemId, query, mode, profileType, availability, domain, minYear]);
 
-  useEffect(() => {
-    if (!problemId) return;
-    let active = true;
-    const filters: Record<string, unknown> = {};
-    if (profileType) filters.profile_types = [profileType];
-    if (availability) filters.availability = [availability];
-    if (domain) filters.domains = [domain];
-    if (minYear) filters.min_year = parseInt(minYear);
-
-    apiClient
-      .post<SearchResponse>("/search/profiles", {
-        problem_id: problemId,
-        mode,
-        k: 10,
-        filters,
-        include_evidence: true,
-        explain: true,
-      })
-      .then((res) => {
-        if (active) {
-          setData(res.data);
-          setError(null);
-        }
-      })
-      .catch((err) => {
-        if (active) setError(err instanceof ApiClientError ? err.message : "Search failed.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [problemId, mode, profileType, availability, domain, minYear]);
+  // Note: Do not auto-run search on /problems/[id] mount to avoid contradicting MatchesTabPanel's initial state.
+  // Users explicitly trigger index search via "Search Index" or filter changes after initial search.
 
   const handleShortlist = async (hit: SearchHit) => {
     if (!problemId) return;
@@ -167,21 +147,29 @@ export function FindCollaboratorsPanel({
     }
   };
 
-  const maxScore = data?.results.length ? Math.max(...data.results.map((r) => r.score), 0.001) : 1;
-
   return (
     <GlassCard className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-white flex items-center gap-2">
             <Search className="w-5 h-5 text-indigo-300" aria-hidden="true" />
-            Find Collaborators
+            Search Indexed Profiles
           </h2>
           <p className="text-xs text-slate-300">
-            Evidence-backed matching across discoverable researchers and industry experts.
+            Explore and filter indexed researchers and industry experts with minimum relevance thresholds.
           </p>
         </div>
 
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void runSearch()}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-medium"
+          >
+            <Search className="w-3.5 h-3.5" aria-hidden="true" />
+            {loading ? "Searching..." : "Search Index"}
+          </button>
         <div className="flex items-center gap-1.5" role="group" aria-label="Search mode">
           {(
             [
@@ -202,6 +190,7 @@ export function FindCollaboratorsPanel({
               {m.id}
             </button>
           ))}
+        </div>
         </div>
       </div>
 
@@ -298,7 +287,7 @@ export function FindCollaboratorsPanel({
 
       {/* Results */}
       <div aria-live="polite" className="sr-only">
-        {data ? `Found ${data.results.length} collaborator matches.` : ""}
+        {data ? `Found ${data.results.length} indexed profile results.` : ""}
       </div>
 
       {loading && (
@@ -336,7 +325,6 @@ export function FindCollaboratorsPanel({
       {!loading && data && data.results.length > 0 && (
         <ul className="space-y-4">
           {data.results.map((hit) => {
-            const relPct = Math.round((hit.score / maxScore) * 100);
             const whyOpen = Boolean(expandedWhy[hit.profile_id]);
             const profileHref =
               hit.profile_type === "researcher"
@@ -356,19 +344,38 @@ export function FindCollaboratorsPanel({
                         label={hit.availability}
                         variant={hit.availability === "open" ? "success" : "warning"}
                       />
+                      {hit.provenance && (
+                        <StatusBadge
+                          label={hit.provenance.provenance_label}
+                          variant={hit.provenance.is_verified ? "success" : "neutral"}
+                        />
+                      )}
+                      {hit.match_strength && (
+                        <StatusBadge
+                          label={hit.match_strength.category}
+                          variant={
+                            hit.match_strength.category === "Strong relevance"
+                              ? "success"
+                              : hit.match_strength.category === "Relevant"
+                              ? "info"
+                              : "warning"
+                          }
+                        />
+                      )}
                       {hit.low_evidence && <StatusBadge label="limited evidence" variant="neutral" />}
                     </div>
                     <p className="text-xs text-slate-300 mt-0.5">
                       {hit.headline} {hit.institution_name ? `• ${hit.institution_name}` : ""}
                       {hit.country ? ` (${hit.country})` : ""}
                     </p>
+                    {hit.match_strength?.reason && (
+                      <p className="text-[11px] text-slate-400 mt-1">{hit.match_strength.reason}</p>
+                    )}
                   </div>
 
-                  <div className="w-32 shrink-0" title={`Score: ${hit.score.toFixed(4)}`}>
-                    <div className="text-[11px] text-slate-400 text-right mb-1">Match #{hit.rank}</div>
-                    <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${relPct}%` }} />
-                    </div>
+                  <div className="text-right shrink-0" title={`Score: ${hit.score.toFixed(4)}`}>
+                    <div className="text-[11px] text-slate-400">Rank #{hit.rank}</div>
+                    <div className="text-xs text-indigo-200 font-medium">{hit.score.toFixed(4)}</div>
                   </div>
                 </div>
 

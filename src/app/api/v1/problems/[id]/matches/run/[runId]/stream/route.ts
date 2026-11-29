@@ -23,7 +23,7 @@ export async function GET(
   }
 
   const upstream = await fetch(`${AI_URL}/ai/v1/match/run/${runId}/stream`, {
-    headers: { "X-Service-Secret": AI_SECRET },
+    headers: { "X-Service-Token": AI_SECRET },
   });
   if (!upstream.ok || !upstream.body) {
     return NextResponse.json({ error: "Stream unavailable" }, { status: 503 });

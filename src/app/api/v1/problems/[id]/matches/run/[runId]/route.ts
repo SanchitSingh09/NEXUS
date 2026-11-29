@@ -19,7 +19,7 @@ export const GET = withApiHandler(async (_request: NextRequest, ctx, routeParams
 
   try {
     const resp = await fetch(`${AI_URL}/ai/v1/match/run/${runId}`, {
-      headers: { "X-Service-Secret": AI_SECRET },
+      headers: { "X-Service-Token": AI_SECRET },
       signal: AbortSignal.timeout(5000),
     });
     if (!resp.ok) {

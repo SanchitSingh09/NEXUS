@@ -9,7 +9,7 @@ export async function callAssistantAi(
     method: options.method ?? "GET",
     headers: {
       "Content-Type": "application/json",
-      "X-Service-Secret": AI_SECRET,
+      "X-Service-Token": AI_SECRET,
     },
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     signal: AbortSignal.timeout(options.timeoutMs ?? 8000),
