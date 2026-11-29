@@ -7,6 +7,7 @@ import { Sparkles, RotateCcw, X, HelpCircle, AlertTriangle } from "lucide-react"
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import { useApiQuery } from "@/hooks/useApi";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
 import { GlassCard, StatusBadge } from "@/components/ui/GlassPrimitives";
 
 const HowNexusReadsPanel = dynamic(
@@ -59,7 +60,7 @@ const ANALYSIS_STAGES = [
 
 export default function SubmitProblemPage() {
   const router = useRouter();
-  const { user, showToast } = useAuth();
+  const { user, loading: authLoading, showToast } = useAuth();
   const domains = useApiQuery<Domain[]>("/domains?limit=50");
   const sdgs = useApiQuery<Sdg[]>("/sdgs");
 
@@ -278,17 +279,30 @@ export default function SubmitProblemPage() {
     }
   };
 
-  if (user && !user.emailVerified) {
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/auth/login?callbackUrl=%2Fproblems%2Fnew");
+    }
+  }, [authLoading, user, router]);
+
+  if (authLoading) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-16">
-        <GlassCard className="text-center space-y-3">
-          <h1 className="text-2xl font-bold text-white">Email Verification Required</h1>
-          <p className="text-sm text-slate-300">
-            Please verify your email address before submitting societal challenges.
-          </p>
-        </GlassCard>
+      <div className="max-w-3xl space-y-4">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-8 animate-pulse h-48" />
       </div>
     );
+  }
+
+  if (!user) {
+    return (
+      <div className="max-w-md mx-auto py-12 text-center text-sm text-slate-300">
+        Redirecting to Sign In…
+      </div>
+    );
+  }
+
+  if (!user.emailVerified) {
+    return <EmailVerificationGate email={user.email} returnTo="/problems/new" />;
   }
 
   const confLevel = !aiResult
@@ -300,7 +314,7 @@ export default function SubmitProblemPage() {
     : "low";
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+    <div className="max-w-3xl space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-white">Submit a Societal Challenge</h1>
         <p className="text-sm text-slate-300 mt-1">Step {step} of 3</p>

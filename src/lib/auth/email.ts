@@ -86,8 +86,22 @@ export function passwordResetTemplate(name: string, resetUrl: string): EmailOpti
   `;
 }
 
-export async function sendVerificationEmail(to: string, name: string, token: string): Promise<void> {
-  const verifyUrl = `${process.env.APP_URL || "http://localhost:3000"}/auth/verify-email?token=${token}`;
+export function sanitizeRelativeRedirect(nextPath?: string | null): string | null {
+  if (!nextPath) return null;
+  if (!nextPath.startsWith("/") || nextPath.startsWith("//")) return null;
+  return nextPath;
+}
+
+export async function sendVerificationEmail(
+  to: string,
+  name: string,
+  token: string,
+  nextPath?: string | null
+): Promise<void> {
+  const baseUrl = process.env.APP_URL || "http://localhost:3000";
+  const safeNext = sanitizeRelativeRedirect(nextPath);
+  const nextQuery = safeNext ? `&next=${encodeURIComponent(safeNext)}` : "";
+  const verifyUrl = `${baseUrl}/auth/verify-email?token=${token}${nextQuery}`;
   await sendEmail({
     to,
     subject: "Verify your NEXUS Match email",

@@ -58,6 +58,7 @@ function getPageTitle(pathname: string): string {
 
 function isNavItemActive(pathname: string, href: string): boolean {
   if (pathname === href) return true;
+  if (href === "/problems" && pathname === "/problems/new") return false;
   if (href === "/problems" && pathname.startsWith("/domains")) return true;
   if (href !== "/dashboard" && pathname.startsWith(`${href}/`)) return true;
   return false;
