@@ -408,14 +408,22 @@ model Problem {
   normalizedText     String?
   extractedText      String?
   userConfirmedText  String?
-  processingStatus   SubmissionProcessingStatus @default(draft)
-  submittedAt        DateTime?
-  evaluationSet      Boolean                    @default(false)
-  createdAt          DateTime                   @default(now())
-  updatedAt          DateTime                   @updatedAt
+  processingStatus         SubmissionProcessingStatus @default(draft)
+  draftVersion             Int                        @default(1)
+  workflowStage            String                     @default("input")
+  draftState               Json?
+  submissionIdempotencyKey String?                    @unique
+  deletedAt                DateTime?
+  retentionExpiresAt       DateTime?
+  submittedAt              DateTime?
+  evaluationSet            Boolean                    @default(false)
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime                   @updatedAt
 
   sdgs               ProblemSdg[]
   submissionAssets   SubmissionAsset[]
+  draftRevisions     DraftRevision[]
+  submissionJobs     SubmissionJob[]
   matches            Match[]
   matchRuns     MatchRun[]
   shortlists    Shortlist[]
@@ -507,6 +515,44 @@ model GuidedSession {
   @@index([problemId])
   @@index([status])
   @@map("guided_sessions")
+}
+
+model DraftRevision {
+  id                 String   @id @default(uuid())
+  problemId          String
+  problem            Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  userId             String
+  versionNumber      Int
+  contentFingerprint String
+  actorType          String   @default("user")
+  operationType      String   @default("autosave")
+  title              String
+  description        String
+  draftState         Json?
+  createdAt          DateTime @default(now())
+
+  @@index([problemId, versionNumber])
+  @@index([userId])
+  @@map("draft_revisions")
+}
+
+model SubmissionJob {
+  id            String    @id @default(uuid())
+  problemId     String
+  problem       Problem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  assetId       String?
+  operationType String
+  status        String    @default("queued")
+  configVersion String?
+  retryCount    Int       @default(0)
+  errorCategory String?
+  errorMessage  String?
+  startedAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  completedAt   DateTime?
+
+  @@index([problemId, status])
+  @@map("submission_jobs")
 }
 
 enum ExplanationStatus {

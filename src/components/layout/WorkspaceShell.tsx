@@ -44,6 +44,7 @@ function getPageTitle(pathname: string): string {
   if (pathname.startsWith("/problems/")) return "Challenge Details";
   if (pathname === "/problems" || pathname.startsWith("/domains")) return "Explore Challenges";
   if (pathname.startsWith("/my-problems")) return "My Challenges";
+  if (pathname.startsWith("/drafts")) return "My Drafts";
   if (pathname.startsWith("/researchers")) return "Researchers";
   if (pathname.startsWith("/experts")) return "Industry & Experts";
   if (pathname.startsWith("/assistant")) return "Match Assistant";
@@ -176,6 +177,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { href: "/problems", label: "Explore Challenges", icon: Compass },
     { href: "/my-problems", label: "My Challenges", icon: FileText },
+    { href: "/drafts", label: "My Drafts", icon: FileText },
     { href: "/researchers", label: "Researchers", icon: GraduationCap },
     { href: "/experts", label: "Industry & Experts", icon: Briefcase },
     { href: "/assistant", label: "Match Assistant", icon: Bot },

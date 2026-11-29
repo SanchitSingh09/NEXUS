@@ -25,6 +25,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
   const isProtectedWorkspaceRoute =
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/problems") ||
+    pathname.startsWith("/drafts") ||
     pathname.startsWith("/my-problems") ||
     pathname.startsWith("/notifications") ||
     pathname.startsWith("/account-settings") ||

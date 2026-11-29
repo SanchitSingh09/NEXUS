@@ -15,6 +15,14 @@ import {
 } from "@/components/submissions/MultimodalInputFoundation";
 import { MultilingualChallengeBar } from "@/components/submissions/MultilingualChallengeBar";
 import { GuidedChallengeAssistant } from "@/components/submissions/GuidedChallengeAssistant";
+import {
+  VersionHistoryDrawer,
+  type DraftRevisionItem,
+} from "@/components/submissions/VersionHistoryDrawer";
+import {
+  clearOfflineDraftSnapshot,
+  saveOfflineDraftSnapshot,
+} from "@/lib/submissions/offlineDraftStore";
 import type { InputMethod } from "@/lib/submissions/types";
 import type { TextDirection } from "@/lib/i18n/languages";
 
@@ -122,6 +130,24 @@ export default function SubmitProblemPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
+  const [draftVersion, setDraftVersion] = useState<number>(1);
+  const [saveStatus, setSaveStatus] = useState<
+    "idle" | "unsaved" | "saving" | "saved" | "error" | "offline" | "reconnecting"
+  >("idle");
+  const [revisions, setRevisions] = useState<DraftRevisionItem[]>([]);
+  const [recoveryCandidate, setRecoveryCandidate] = useState<{
+    id: string;
+    title: string;
+    updatedAt: string;
+  } | null>(null);
+  const [conflictInfo, setConflictInfo] = useState<{
+    serverVersion: number;
+    serverTitle: string;
+    serverDescription: string;
+  } | null>(null);
+  const isHydratingDraftRef = useRef(false);
+  const saveSeqRef = useRef(0);
+  const idempotencyKeyRef = useRef<string>("");
   const [inputMethod, setInputMethod] = useState<InputMethod>("text");
   const [assets, setAssets] = useState<SubmissionAssetSummary[]>([]);
 
@@ -325,29 +351,254 @@ export default function SubmitProblemPage() {
           }
         : undefined;
 
-      const res = await apiClient.post<{ id: string }>("/problems", {
-        title,
-        description,
-        domainSlug: domainSlug || undefined,
-        subdomain: subdomain || undefined,
-        geography: geography || undefined,
-        urgency,
-        stakeholders,
-        sdgNumbers: selectedSdgs,
-        visibility,
-        status: "submitted",
-        structured: structuredPayload,
-        ...(submissionId ? { draftId: submissionId, inputMethod } : {}),
-      });
+      if (!idempotencyKeyRef.current) {
+        idempotencyKeyRef.current =
+          typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `sub-${Date.now()}`;
+      }
+      const finalized = submissionId
+        ? await apiClient.post<{ id: string }>(`/submissions/${submissionId}/finalize`, {
+            idempotencyKey: idempotencyKeyRef.current,
+            title,
+            description,
+            domainId: domains.data?.find((d) => d.slug === domainSlug)?.id ?? null,
+            subdomain: subdomain || null,
+            geography: geography || null,
+            urgency,
+            stakeholders,
+            sdgTags: selectedSdgs,
+            visibility,
+            structured: structuredPayload ?? null,
+            userConfirmedText: description,
+          })
+        : await apiClient.post<{ id: string }>("/problems", {
+            title,
+            description,
+            domainSlug: domainSlug || undefined,
+            subdomain: subdomain || undefined,
+            geography: geography || undefined,
+            urgency,
+            stakeholders,
+            sdgNumbers: selectedSdgs,
+            visibility,
+            status: "submitted",
+            structured: structuredPayload,
+          });
 
+      if (submissionId) {
+        await clearOfflineDraftSnapshot(submissionId);
+      }
       showToast("Challenge submitted successfully!", "success");
-      router.push(`/problems/${res.data.id}`);
+      router.push(`/problems/${finalized.data.id}`);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Failed to submit challenge.");
     } finally {
       setSubmitting(false);
     }
   };
+
+  const loadDraftById = async (draftId: string) => {
+    isHydratingDraftRef.current = true;
+    try {
+      const res = await apiClient.get<{
+        id: string;
+        title: string;
+        description: string;
+        inputMethod: InputMethod;
+        draftVersion: number;
+        workflowStage: string;
+        draftState?: Record<string, unknown> | null;
+        submissionAssets?: SubmissionAssetSummary[];
+        draftRevisions?: DraftRevisionItem[];
+      }>(`/submissions/${draftId}`);
+      const d = res.data;
+      setSubmissionId(d.id);
+      setDraftVersion(d.draftVersion || 1);
+      setTitle(d.title === "Untitled Challenge Draft" ? "" : d.title);
+      setDescription(d.description === "Draft societal challenge submission." ? "" : d.description);
+      setInputMethod(d.inputMethod || "text");
+      setAssets(d.submissionAssets || []);
+      setRevisions(d.draftRevisions || []);
+      const st = d.draftState || {};
+      if (typeof st.domainSlug === "string") setDomainSlug(st.domainSlug);
+      if (typeof st.subdomain === "string") setSubdomain(st.subdomain);
+      if (typeof st.geography === "string") setGeography(st.geography);
+      if (typeof st.urgency === "string") setUrgency(st.urgency as "low" | "medium" | "high" | "critical");
+      if (typeof st.stakeholdersRaw === "string") setStakeholdersRaw(st.stakeholdersRaw);
+      if (Array.isArray(st.selectedSdgs)) setSelectedSdgs(st.selectedSdgs as number[]);
+      if (Array.isArray(st.requiredSkills)) setRequiredSkills(st.requiredSkills as string[]);
+      if (typeof st.desiredOutcome === "string") setDesiredOutcome(st.desiredOutcome);
+      if (typeof st.step === "number" && st.step >= 1 && st.step <= 3) setStep(st.step);
+      setRecoveryCandidate(null);
+      setSaveStatus("saved");
+    } catch {
+      showToast("Could not load requested draft.", "error");
+    } finally {
+      setTimeout(() => {
+        isHydratingDraftRef.current = false;
+      }, 150);
+    }
+  };
+
+  const persistDraftNow = async (forceOverwrite = false): Promise<boolean> => {
+    const seq = ++saveSeqRef.current;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setSaveStatus("offline");
+      if (submissionId) {
+        await saveOfflineDraftSnapshot({
+          draftId: submissionId,
+          draftVersion,
+          title: title || "Untitled Challenge Draft",
+          description: description || "Draft societal challenge submission.",
+          workflowStage: `step_${step}`,
+          draftState: {
+            domainSlug,
+            subdomain,
+            geography,
+            urgency,
+            stakeholdersRaw,
+            selectedSdgs,
+            requiredSkills,
+            desiredOutcome,
+            step,
+          },
+          savedAt: new Date().toISOString(),
+        });
+      }
+      return false;
+    }
+
+    setSaveStatus("saving");
+    const workingState = {
+      domainSlug,
+      subdomain,
+      geography,
+      urgency,
+      stakeholdersRaw,
+      selectedSdgs,
+      requiredSkills,
+      desiredOutcome,
+      step,
+    };
+
+    try {
+      if (!submissionId) {
+        const created = await apiClient.post<{ id: string; draftVersion: number }>("/submissions", {
+          inputMethod,
+          title: title.trim() || "Untitled Challenge Draft",
+          description: description.trim() || "Draft societal challenge submission.",
+          originalText: description.trim() || undefined,
+          workflowStage: `step_${step}`,
+          draftState: workingState,
+          visibility: "private",
+        });
+        if (seq !== saveSeqRef.current) return true;
+        setSubmissionId(created.data.id);
+        setDraftVersion(created.data.draftVersion || 1);
+        setSaveStatus("saved");
+        return true;
+      }
+
+      const updated = await apiClient.patch<{ draftVersion: number }>(`/submissions/${submissionId}`, {
+        inputMethod,
+        title: title.trim() || "Untitled Challenge Draft",
+        description: description.trim() || "Draft societal challenge submission.",
+        workflowStage: `step_${step}`,
+        draftState: workingState,
+        expectedVersion: draftVersion,
+        forceOverwrite,
+      });
+      if (seq !== saveSeqRef.current) return true;
+      setDraftVersion(updated.data.draftVersion);
+      setConflictInfo(null);
+      setSaveStatus("saved");
+      await clearOfflineDraftSnapshot(submissionId);
+      return true;
+    } catch (err) {
+      if (err instanceof ApiClientError && err.code === "VERSION_CONFLICT") {
+        const d = (err.details || {}) as {
+          serverVersion?: number;
+          serverTitle?: string;
+          serverDescription?: string;
+        };
+        setConflictInfo({
+          serverVersion: d.serverVersion || draftVersion + 1,
+          serverTitle: d.serverTitle || "",
+          serverDescription: d.serverDescription || "",
+        });
+        setSaveStatus("error");
+        return false;
+      }
+      setSaveStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error");
+      return false;
+    }
+  };
+
+  // Load ?draftId= or check for unfinished draft on mount
+  useEffect(() => {
+    if (!user?.emailVerified) return;
+    const params = new URLSearchParams(window.location.search);
+    const qDraftId = params.get("draftId");
+    if (qDraftId) {
+      const t = setTimeout(() => {
+        void loadDraftById(qDraftId);
+      }, 0);
+      return () => clearTimeout(t);
+    }
+    void apiClient
+      .get<Array<{ id: string; title: string; updatedAt: string }>>("/submissions?status=draft&filter=all&sort=updated")
+      .then((res) => {
+        const first = res.data?.[0];
+        if (first) {
+          setRecoveryCandidate(first);
+        }
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.emailVerified]);
+
+  // 1.5s Debounced Autosave (zero Gemini calls)
+  useEffect(() => {
+    if (!user?.emailVerified || !isDirty || isHydratingDraftRef.current) return;
+    const markTimer = setTimeout(() => {
+      setSaveStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "unsaved");
+    }, 0);
+    const timer = setTimeout(() => {
+      void persistDraftNow(false);
+    }, 1500);
+    return () => {
+      clearTimeout(markTimer);
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    user?.emailVerified,
+    isDirty,
+    title,
+    description,
+    domainSlug,
+    subdomain,
+    geography,
+    urgency,
+    stakeholdersRaw,
+    selectedSdgs,
+    requiredSkills,
+    desiredOutcome,
+    step,
+    inputMethod,
+  ]);
+
+  // Reconnect listener
+  useEffect(() => {
+    const onOnline = () => {
+      if (saveStatus === "offline" && isDirty) {
+        setSaveStatus("reconnecting");
+        void persistDraftNow(false);
+      }
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveStatus, isDirty]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -377,10 +628,128 @@ export default function SubmitProblemPage() {
 
   return (
     <div className="max-w-3xl pt-4 sm:pt-6 pb-12 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-white">Submit a Societal Challenge</h1>
-        <p className="text-sm text-slate-300 mt-1">Step {step} of 3</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold text-white">Submit a Societal Challenge</h1>
+          <p className="text-sm text-slate-300 mt-1">
+            Step {step} of 3
+            {saveStatus !== "idle" && (
+              <span className="ml-3 text-xs font-medium text-slate-400">
+                {saveStatus === "saving" && "· Saving..."}
+                {saveStatus === "saved" && "· Saved"}
+                {saveStatus === "unsaved" && "· Unsaved changes"}
+                {saveStatus === "offline" && "· Offline (buffered locally)"}
+                {saveStatus === "reconnecting" && "· Reconnecting..."}
+                {saveStatus === "error" && "· Save failed"}
+              </span>
+            )}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <VersionHistoryDrawer
+            submissionId={submissionId}
+            revisions={revisions}
+            onRestored={(restored) => {
+              isHydratingDraftRef.current = true;
+              setTitle(restored.title);
+              setDescription(restored.description);
+              setDraftVersion(restored.draftVersion);
+              setSaveStatus("saved");
+              setTimeout(() => {
+                isHydratingDraftRef.current = false;
+              }, 150);
+              showToast("Previous draft version restored.", "success");
+            }}
+          />
+          <button
+            type="button"
+            onClick={async () => {
+              if (isDirty) {
+                const ok = await persistDraftNow(false);
+                if (!ok && saveStatus !== "offline") {
+                  showToast("Could not confirm server save; please retry or check conflict.", "error");
+                  return;
+                }
+              }
+              router.push("/drafts");
+            }}
+            className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700"
+          >
+            Save &amp; Exit
+          </button>
+        </div>
       </div>
+
+      {recoveryCandidate && !submissionId && (
+        <div className="p-3.5 rounded-xl bg-indigo-950/60 border border-indigo-500/40 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="text-slate-200">
+            <span className="font-semibold text-white">
+              You have an unfinished challenge submission. Would you like to continue where you left off?
+            </span>{" "}
+            <span className="text-slate-400">
+              (&ldquo;{recoveryCandidate.title}&rdquo; · {new Date(recoveryCandidate.updatedAt).toLocaleString()})
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void loadDraftById(recoveryCandidate.id)}
+              className="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-semibold"
+            >
+              Continue Draft
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push("/drafts")}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+            >
+              View Drafts
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await apiClient.delete(`/submissions/${recoveryCandidate.id}`).catch(() => {});
+                setRecoveryCandidate(null);
+              }}
+              className="px-2.5 py-1.5 rounded-lg text-rose-300 hover:bg-rose-950/60"
+            >
+              Discard Draft
+            </button>
+          </div>
+        </div>
+      )}
+
+      {conflictInfo && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl bg-amber-950/60 border border-amber-500/50 text-xs text-amber-100 space-y-2"
+        >
+          <div className="font-semibold text-amber-300">
+            Concurrent Edit Conflict Detected (Server v{conflictInfo.serverVersion} vs Local v{draftVersion})
+          </div>
+          <p className="text-amber-200/90">
+            This draft was updated in another tab or device. Choose whether to reload the latest server version or keep
+            your local edits.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => submissionId && void loadDraftById(submissionId)}
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white"
+            >
+              Reload Server Version
+            </button>
+            <button
+              type="button"
+              onClick={() => void persistDraftNow(true)}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold"
+            >
+              Keep My Changes (Overwrite)
+            </button>
+          </div>
+        </div>
+      )}
 
       <GlassCard>
         <form onSubmit={handleSubmit} className="space-y-6">
