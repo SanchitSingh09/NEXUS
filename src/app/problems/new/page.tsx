@@ -9,6 +9,11 @@ import { useApiQuery } from "@/hooks/useApi";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
 import { GlassCard, StatusBadge } from "@/components/ui/GlassPrimitives";
+import {
+  MultimodalInputFoundation,
+  type SubmissionAssetSummary,
+} from "@/components/submissions/MultimodalInputFoundation";
+import type { InputMethod } from "@/lib/submissions/types";
 
 const HowNexusReadsPanel = dynamic(
   () => import("@/components/ai/HowNexusReadsPanel").then((m) => m.HowNexusReadsPanel),
@@ -112,6 +117,9 @@ export default function SubmitProblemPage() {
   const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submissionId, setSubmissionId] = useState<string | null>(null);
+  const [inputMethod, setInputMethod] = useState<InputMethod>("text");
+  const [assets, setAssets] = useState<SubmissionAssetSummary[]>([]);
 
   // AI "Analyse my problem" state
   const [aiLoading, setAiLoading] = useState(false);
@@ -325,6 +333,7 @@ export default function SubmitProblemPage() {
         visibility,
         status: "submitted",
         structured: structuredPayload,
+        ...(submissionId ? { draftId: submissionId, inputMethod } : {}),
       });
 
       showToast("Challenge submitted successfully!", "success");
@@ -380,6 +389,26 @@ export default function SubmitProblemPage() {
           {step === 1 && (
             <div className="space-y-4">
               <h2 className="text-lg font-semibold text-white">1. Core Challenge Brief</h2>
+
+              <MultimodalInputFoundation
+                submissionId={submissionId}
+                inputMethod={inputMethod}
+                onInputMethodChange={setInputMethod}
+                assets={assets}
+                onAssetsChange={setAssets}
+                ensureDraftSubmission={async (method) => {
+                  if (submissionId) return submissionId;
+                  const res = await apiClient.post<{ id: string }>("/submissions", {
+                    inputMethod: method,
+                    title: title.trim() || "Untitled Challenge Draft",
+                    description: description.trim() || "Draft societal challenge submission.",
+                    originalText: description.trim() || undefined,
+                    visibility: "private",
+                  });
+                  setSubmissionId(res.data.id);
+                  return res.data.id;
+                }}
+              />
 
               <div>
                 <label htmlFor="prob-desc" className="block text-sm font-medium text-slate-200 mb-1.5">

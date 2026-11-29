@@ -3,7 +3,7 @@
 ## 1. Database Engine & Migrations
 - **Engine:** PostgreSQL (`nexus_match`) accessed by Next.js via Prisma `6.19.3` (`@prisma/client`) and by `ai-service` via `psycopg` v3.
 - **Backup Location:** `backups/nexus_pre_ingestion_backup.sql` (2.3 MB pre-ingestion snapshot, git-ignored).
-- **Migrations (`prisma/migrations/`):** `init`, `phase3_indexing`, `phase4_matching`, `phase5_agent`, `phase6_multi_agent`, `phase7_learning`, `phase8_safety_eval`, `phase11_multilingual`, `phase12_model_data_api_integrations`.
+- **Migrations (`prisma/migrations/`):** `init`, `phase3_indexing`, `phase4_matching`, `phase5_agent`, `phase6_multi_agent`, `phase7_learning`, `phase8_safety_eval`, `phase11_multilingual`, `phase12_model_data_api_integrations`, `20261129173000_phase1_multimodal_foundation`.
 
 ## 2. Core Domain & Provenance Tables
 - **`users`** (`id`, `email` unique, `passwordHash`, `fullName`, `role`, `emailVerified`, `deletedAt`): Auth & ownership root.

@@ -24,6 +24,8 @@ const CreateProblemSchema = z
     status: z.enum(["draft", "submitted"]).default("submitted"),
     sdgNumbers: z.array(z.number().int().min(1).max(17)).max(17).default([]),
     structured: z.record(z.string(), z.unknown()).optional(),
+    draftId: z.string().uuid().optional(),
+    inputMethod: z.enum(["text", "image", "document", "voice"]).optional(),
   })
   .strict();
 
@@ -75,7 +77,7 @@ export const POST = withApiHandler(
       return apiError("VALIDATION_ERROR", "Invalid problem data", 400, ctx.requestId, parsed.error.flatten());
     }
 
-    const { domainSlug, domainId: inputDomainId, structured, ...rest } = parsed.data;
+    const { domainSlug, domainId: inputDomainId, structured, draftId, inputMethod, ...rest } = parsed.data;
     let domainId = inputDomainId;
     if (!domainId && domainSlug) {
       const domain = await prisma.domain.findUnique({ where: { slug: domainSlug } });
@@ -85,12 +87,47 @@ export const POST = withApiHandler(
       domainId = domain.id;
     }
 
-    const created = await problemsRepository.create({
-      ...rest,
-      structured: structured as Prisma.InputJsonValue | undefined,
-      domainId,
-      submitterId: session.sub,
-    });
+    let created;
+    if (draftId) {
+      const existingDraft = await prisma.problem.findUnique({ where: { id: draftId } });
+      if (!existingDraft || existingDraft.submitterId !== session.sub) {
+        return apiError("FORBIDDEN", "Invalid draft submission reference", 403, ctx.requestId);
+      }
+      created = await prisma.problem.update({
+        where: { id: draftId },
+        data: {
+          title: rest.title,
+          description: rest.description,
+          domainId,
+          subdomain: rest.subdomain,
+          geography: rest.geography,
+          urgency: rest.urgency,
+          stakeholders: rest.stakeholders,
+          visibility: rest.visibility,
+          status: rest.status,
+          inputMethod: inputMethod ?? existingDraft.inputMethod,
+          originalText: existingDraft.originalText ?? rest.description,
+          userConfirmedText: rest.description,
+          processingStatus: rest.status === "submitted" ? "completed" : "draft",
+          submittedAt: rest.status === "submitted" ? new Date() : null,
+          structured: structured as Prisma.InputJsonValue | undefined,
+        },
+      });
+      if (rest.sdgNumbers.length > 0) {
+        await prisma.problemSdg.deleteMany({ where: { problemId: draftId } });
+        await prisma.problemSdg.createMany({
+          data: rest.sdgNumbers.map((sdgNumber) => ({ problemId: draftId, sdgNumber })),
+          skipDuplicates: true,
+        });
+      }
+    } else {
+      created = await problemsRepository.create({
+        ...rest,
+        structured: structured as Prisma.InputJsonValue | undefined,
+        domainId,
+        submitterId: session.sub,
+      });
+    }
 
     await prisma.auditLog.create({
       data: {

@@ -104,6 +104,26 @@ enum IndexStatus {
   excluded
 }
 
+enum InputMethod {
+  text
+  image
+  document
+  voice
+}
+
+enum SubmissionProcessingStatus {
+  draft
+  uploading
+  uploaded
+  queued
+  processing
+  awaiting_user_review
+  ready_for_analysis
+  completed
+  failed
+  cancelled
+}
+
 enum IndexEntityType {
   profile
   publication
@@ -378,14 +398,24 @@ model Problem {
   stakeholders  String[]
   status        ProblemStatus  @default(draft)
   visibility    Visibility     @default(public)
-  structured    Json?
-  attachments   Json?
-  evaluationSet Boolean        @default(false)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  structured         Json?
+  attachments        Json?
+  inputMethod        InputMethod                @default(text)
+  originalLanguage   String?
+  outputLanguage     String?
+  originalText       String?
+  normalizedText     String?
+  extractedText      String?
+  userConfirmedText  String?
+  processingStatus   SubmissionProcessingStatus @default(draft)
+  submittedAt        DateTime?
+  evaluationSet      Boolean                    @default(false)
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
 
-  sdgs          ProblemSdg[]
-  matches       Match[]
+  sdgs               ProblemSdg[]
+  submissionAssets   SubmissionAsset[]
+  matches            Match[]
   matchRuns     MatchRun[]
   shortlists    Shortlist[]
   teams         Team[]
@@ -411,6 +441,36 @@ model ProblemSdg {
 
   @@id([problemId, sdgNumber])
   @@map("problem_sdgs")
+}
+
+model SubmissionAsset {
+  id               String                     @id @default(uuid())
+  problemId        String
+  problem          Problem                    @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  ownerId          String
+  originalFilename String
+  storageKey       String                     @unique
+  mimeType         String
+  extension        String
+  sizeBytes        Int
+  sha256           String
+  idempotencyKey   String?
+  inputCategory    InputMethod
+  uploadStatus     SubmissionProcessingStatus @default(uploaded)
+  processingStatus SubmissionProcessingStatus @default(uploaded)
+  processingError  String?
+  pageCount        Int?
+  mediaMetadata    Json?
+  uploadedAt       DateTime                   @default(now())
+  processedAt      DateTime?
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+
+  @@unique([problemId, sha256])
+  @@index([problemId])
+  @@index([ownerId])
+  @@index([processingStatus])
+  @@map("submission_assets")
 }
 
 enum ExplanationStatus {
