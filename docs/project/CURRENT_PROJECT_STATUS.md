@@ -8,6 +8,7 @@
 - **Phase 1 Multimodal Submission Foundation:** `SubmissionAsset` & `SubmissionJob` models, `LocalStorageProvider`, private asset upload/download APIs (`/api/v1/submissions/[id]/assets`), and `MultimodalInputFoundation` selector in `/problems/new`.
 - **Phase 2 Handwritten Notes & Vision OCR:** `ScanHandwrittenNotes` UI (multi-page PNG/JPEG/WebP up to `SUBMISSION_MAX_IMAGES=5`, drag-and-drop, `Take Photo` rear-camera capture, reorder/rotate/remove, side-by-side zoom/edit/confirm review), `image_prep.py` (EXIF/GPS strip, resize `<=2048px`, quality diagnostics), `POST /ai/v1/submissions/transcribe-images` (Gemini multimodal vision), `POST /api/v1/submissions/[id]/transcribe`, and `PATCH /api/v1/submissions/[id]/assets/reorder`.
 - **Phase 3 PDF & Document Intelligence:** `DocumentUploadWorkspace` UI (PDF, DOCX, PPTX, XLSX, TXT, MD up to `SUBMISSION_MAX_DOCUMENTS=5`, drag-and-drop, multi-select, reorder, inline PDF/section/slide/sheet preview, editable consolidated challenge & sourced evidence review), `doc_extractors.py` (PyMuPDF, `python-docx`, `python-pptx`, `openpyxl`, `defusedxml`), `doc_intelligence.py` (scanned-page Vision OCR, prompt-injection sanitization, zero-budget cache, contradiction & unrelated-doc detection), `POST /ai/v1/submissions/process-documents`, and `POST /api/v1/submissions/[id]/process-documents`.
+- **Phase 4 Voice Recording & Speech Transcription:** `VoiceChallengeWorkspace` UI (browser `MediaRecorder` + live `AnalyserNode` waveform, pause/resume/stop/cancel, 3-minute configurable limit, audio upload for WAV/MP3/OGG/WEBM/M4A/FLAC/AAC/AIFF, seek/speed audio player, verbatim vs readable transcript editor, optional draft organization), `audio_prep.py` (silence detection/trimming, `mutagen` metadata), `POST /ai/v1/submissions/transcribe-audio`, `POST /api/v1/submissions/[id]/transcribe-audio`, and `POST /api/v1/submissions/[id]/improve-voice-description`.
 - Hybrid retrieval (FAISS + BM25 + RRF), CrossEncoder reranking, grounded evidence verification, and `X-Service-Token` auth across all Next.js ↔ `ai-service` routes.
 - Deterministic record provenance classification (`verified_external`, `user_submitted`, `demonstration_seed`).
 
@@ -22,4 +23,4 @@
 - Free-tier Gemini `gemini-3.8-flash` experienced `503`/`429` quota exhaustion; `gemini-3.1-flash-lite` is active and verified.
 - HEIC/HEIF image decoding is not enabled (`pillow-heif` not installed); PNG, JPEG, and WebP are supported.
 - Legacy binary `.doc` format is not supported (native `.docx` is supported).
-- Phase 4 multimodal modality (voice-to-text) is pending implementation.
+- Phase 5 full multilingual translation and normalization is pending implementation.

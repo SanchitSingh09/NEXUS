@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/ui/GlassPrimitives";
 import type { InputMethod, SubmissionProcessingStatus } from "@/lib/submissions/types";
 import { ScanHandwrittenNotes } from "./ScanHandwrittenNotes";
 import { DocumentUploadWorkspace } from "./DocumentUploadWorkspace";
+import { VoiceChallengeWorkspace } from "./VoiceChallengeWorkspace";
 
 export type SubmissionAssetSummary = {
   id: string;
@@ -45,10 +46,10 @@ const INPUT_METHODS: Array<{
   },
   {
     id: "voice",
-    label: "Voice Recording",
-    subtitle: "Upload WAV/MP3/OGG/WEBM/M4A (STT in Phase 2)",
+    label: "Describe Your Challenge by Voice",
+    subtitle: "Record or upload audio (active)",
     icon: Mic,
-    accept: "audio/wav,audio/mpeg,audio/ogg,audio/webm,audio/mp4,.m4a",
+    accept: "audio/wav,audio/mpeg,audio/ogg,audio/webm,audio/mp4,audio/flac,audio/aac,audio/aiff,.m4a",
   },
 ];
 
@@ -174,31 +175,13 @@ export function MultimodalInputFoundation({
       )}
 
       {inputMethod === "voice" && (
-        <div className="p-3 rounded-xl bg-slate-950/60 border border-dashed border-indigo-500/40 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs text-slate-300">
-              Attach source files for your challenge ({activeSpec.label}). Automated speech-to-text will connect in Phase 4; you can attach files and enter or edit your description below.
-            </div>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium cursor-pointer">
-              <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-              {uploading ? "Uploading..." : "Attach File"}
-              <input
-                type="file"
-                accept={activeSpec.accept}
-                disabled={uploading}
-                onChange={(e) => void handleFileUpload(e)}
-                className="sr-only"
-              />
-            </label>
-          </div>
-
-          {uploadError && (
-            <div role="alert" className="flex items-center gap-2 text-xs text-rose-300 bg-rose-950/50 border border-rose-500/40 rounded-lg px-2.5 py-1.5">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>{uploadError}</span>
-            </div>
-          )}
-        </div>
+        <VoiceChallengeWorkspace
+          submissionId={submissionId}
+          assets={assets}
+          onAssetsChange={onAssetsChange}
+          ensureDraftSubmission={(m) => ensureDraftSubmission(m)}
+          onConfirmTranscription={(txt, andAnalyse) => onConfirmTranscription?.(txt, andAnalyse)}
+        />
       )}
 
       {assets.length > 0 && (

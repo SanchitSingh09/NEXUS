@@ -51,6 +51,13 @@ export function getDocumentLimits() {
   return { maxDocuments, maxFileBytes, maxTotalBytes, maxTotalPages, maxExtractedChars };
 }
 
+export function getAudioLimits() {
+  const maxAudioSeconds = Math.max(15, Number(process.env.SUBMISSION_MAX_AUDIO_SECONDS || 180));
+  const maxAudioAttachments = Math.max(1, Number(process.env.SUBMISSION_MAX_AUDIO_ATTACHMENTS || 3));
+  const maxFileBytes = getMaxUploadBytes();
+  return { maxAudioSeconds, maxAudioAttachments, maxFileBytes };
+}
+
 export function sanitizeFilename(rawName: string): string {
   const base = path.basename(rawName || "upload.bin").replace(/[\x00-\x1f<>:"/\\|?*]+/g, "_");
   const cleaned = base.replace(/\.{2,}/g, ".").trim();
@@ -173,6 +180,27 @@ export const ALLOWED_ASSET_SPECS: readonly FileSpec[] = [
     category: "voice",
     verifySignature: (b) => b.length >= 8 && b.subarray(4, 8).toString("ascii") === "ftyp",
   },
+  {
+    mime: "audio/flac",
+    ext: "flac",
+    category: "voice",
+    verifySignature: (b) => b.length >= 4 && b.subarray(0, 4).toString("ascii") === "fLaC",
+  },
+  {
+    mime: "audio/aac",
+    ext: "aac",
+    category: "voice",
+    verifySignature: (b) => b.length >= 2 && b[0] === 0xff && (b[1] & 0xf0) === 0xf0,
+  },
+  {
+    mime: "audio/aiff",
+    ext: "aiff",
+    category: "voice",
+    verifySignature: (b) =>
+      b.length >= 12 &&
+      b.subarray(0, 4).toString("ascii") === "FORM" &&
+      (b.subarray(8, 12).toString("ascii") === "AIFF" || b.subarray(8, 12).toString("ascii") === "AIFC"),
+  },
 ];
 
 export type FileValidationResult =
@@ -198,7 +226,13 @@ export function validateUploadedFile(
   }
 
   const cleanName = sanitizeFilename(originalFilename);
-  const normMime = declaredMime.split(";")[0].trim().toLowerCase();
+  let normMime = declaredMime.split(";")[0].trim().toLowerCase();
+  if (normMime === "audio/x-wav" || normMime === "audio/wave") normMime = "audio/wav";
+  if (normMime === "audio/mp3") normMime = "audio/mpeg";
+  if (normMime === "audio/x-m4a") normMime = "audio/mp4";
+  if (normMime === "audio/x-flac") normMime = "audio/flac";
+  if (normMime === "audio/x-aiff") normMime = "audio/aiff";
+  if (normMime === "video/webm" && requestedCategory === "voice") normMime = "audio/webm";
   const extFromName = path.extname(cleanName).replace(/^\./, "").toLowerCase();
   const normalizedExt = extFromName === "jpeg" ? "jpg" : extFromName;
 

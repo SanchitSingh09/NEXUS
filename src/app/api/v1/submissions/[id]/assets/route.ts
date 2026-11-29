@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import prisma from "@/lib/db";
 import { withApiHandler, apiSuccess, apiError, requireVerified } from "@/lib/api/handler";
 import { getStorageProvider } from "@/lib/submissions/storage";
-import { getDocumentLimits, InputMethod, validateUploadedFile } from "@/lib/submissions/types";
+import { getAudioLimits, getDocumentLimits, InputMethod, validateUploadedFile } from "@/lib/submissions/types";
 
 export const runtime = "nodejs";
 
@@ -149,6 +149,21 @@ export const POST = withApiHandler(
           "TOTAL_SIZE_EXCEEDED",
           `Total uploaded document size exceeds ${Math.round(limits.maxTotalBytes / (1024 * 1024))} MB limit.`,
           413,
+          ctx.requestId
+        );
+      }
+    }
+
+    if (validation.category === "voice") {
+      const audioLimits = getAudioLimits();
+      const existingVoiceCount = await prisma.submissionAsset.count({
+        where: { problemId: id, inputCategory: "voice" },
+      });
+      if (existingVoiceCount >= audioLimits.maxAudioAttachments) {
+        return apiError(
+          "MAX_AUDIO_EXCEEDED",
+          `Maximum ${audioLimits.maxAudioAttachments} voice recordings allowed per submission.`,
+          400,
           ctx.requestId
         );
       }

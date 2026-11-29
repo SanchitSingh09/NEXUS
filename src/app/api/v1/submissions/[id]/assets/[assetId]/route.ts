@@ -21,7 +21,13 @@ export const GET = withApiHandler(async (request: NextRequest, ctx, routeParams)
   const url = new URL(request.url);
   const download = url.searchParams.get("download") === "1";
   const inline = url.searchParams.get("inline") === "1";
-  if (download || (inline && (asset.mimeType.startsWith("image/") || asset.mimeType === "application/pdf"))) {
+  if (
+    download ||
+    (inline &&
+      (asset.mimeType.startsWith("image/") ||
+        asset.mimeType === "application/pdf" ||
+        asset.mimeType.startsWith("audio/")))
+  ) {
     try {
       const buf = await getStorageProvider().getObject(asset.storageKey);
       const disp = download

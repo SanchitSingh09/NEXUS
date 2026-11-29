@@ -368,6 +368,119 @@ class GeminiLLMClient(LLMClient):
             raise last_exc
         raise LLMUnavailable("Gemini multimodal inference failed.")
 
+    async def generate_audio(
+        self,
+        *,
+        system_instruction: str,
+        user_prompt: str,
+        audio_bytes: bytes,
+        mime_type: str,
+        temperature: float = 0.0,
+        max_tokens: int = 2048,
+        json_schema: dict[str, Any] | None = None,
+        timeout: float = 60.0,
+    ) -> LLMResult:
+        """Single-turn, stateless audio understanding/transcription with inline audio Part."""
+        client = self._get_client()
+        contents: list[Any] = [
+            user_prompt,
+            types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),
+        ]
+
+        effective_max_tokens = min(max(max_tokens, 512), self.max_output_tokens)
+        config_kwargs: dict[str, Any] = {
+            "temperature": temperature,
+            "max_output_tokens": effective_max_tokens,
+            "system_instruction": system_instruction,
+        }
+        if json_schema is not None:
+            config_kwargs["response_mime_type"] = "application/json"
+            config_kwargs["response_json_schema"] = json_schema
+
+        config = types.GenerateContentConfig(**config_kwargs)
+        req_timeout_s = min(timeout, self.timeout_ms / 1000.0)
+        t0 = time.perf_counter()
+        last_exc: Exception | None = None
+        max_attempts = 3
+
+        async with self._sem:
+            for attempt in range(max_attempts):
+                try:
+                    response = await asyncio.wait_for(
+                        asyncio.to_thread(
+                            client.models.generate_content,
+                            model=self.model,
+                            contents=contents,
+                            config=config,
+                        ),
+                        timeout=req_timeout_s,
+                    )
+                    text = (response.text or "").strip()
+                    if not text:
+                        raise LLMBadOutput("Gemini returned an empty audio transcription response.")
+
+                    parsed: dict[str, Any] | None = None
+                    if json_schema is not None:
+                        try:
+                            parsed = json.loads(text)
+                        except json.JSONDecodeError:
+                            parsed = None
+
+                    usage = getattr(response, "usage_metadata", None)
+                    prompt_toks = int(getattr(usage, "prompt_token_count", 0) or 0)
+                    comp_toks = int(getattr(usage, "candidates_token_count", 0) or 0)
+                    latency_ms = max(1, int((time.perf_counter() - t0) * 1000))
+
+                    logger.info(
+                        "gemini_audio_success",
+                        model=self.model,
+                        http_status=200,
+                        latency_ms=latency_ms,
+                        attempts=attempt + 1,
+                        prompt_tokens=prompt_toks,
+                        completion_tokens=comp_toks,
+                    )
+                    return LLMResult(
+                        text=text,
+                        parsed=parsed,
+                        model=self.model,
+                        prompt_tokens=prompt_toks,
+                        completion_tokens=comp_toks,
+                        estimated_tokens=(prompt_toks == 0),
+                        latency_ms=latency_ms,
+                        finish_reason="stop",
+                        raw_meta={"provider": "gemini", "sdk": "google-genai", "attempts": attempt + 1},
+                    )
+                except asyncio.TimeoutError:
+                    last_exc = LLMTimeout("Gemini audio transcription timed out.")
+                    if attempt < max_attempts - 1:
+                        await asyncio.sleep(min(8.0, (1.0 * (2 ** attempt)) + random.uniform(0.15, 0.5)))
+                        continue
+                    break
+                except genai_errors.APIError as api_err:
+                    mapped = self._map_api_error(api_err)
+                    if isinstance(mapped, (LLMAuthError, LLMQuotaExhausted, LLMRateLimited, LLMBadOutput)):
+                        raise mapped
+                    last_exc = mapped
+                    if attempt < max_attempts - 1:
+                        retry_after = self._extract_retry_after_s(api_err)
+                        delay = retry_after if retry_after is not None else min(10.0, (1.0 * (2 ** attempt)) + random.uniform(0.15, 0.6))
+                        await asyncio.sleep(delay)
+                        continue
+                    raise mapped
+                except LLMBadOutput:
+                    raise
+                except Exception as exc:
+                    last_exc = LLMUnavailable(f"Gemini audio network error: {self._sanitize_error(str(exc))[:180]}")
+                    if attempt < max_attempts - 1:
+                        await asyncio.sleep(min(8.0, (1.0 * (2 ** attempt)) + random.uniform(0.15, 0.5)))
+                        continue
+                    raise last_exc
+
+        if last_exc is not None:
+            raise last_exc
+        raise LLMUnavailable("Gemini audio inference failed.")
+
     async def health_check(self) -> tuple[bool, str | None]:
         """Verify configuration & model metadata reachability (zero token cost)."""
         if not self._is_configured():
