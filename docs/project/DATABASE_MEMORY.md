@@ -1,0 +1,31 @@
+# Database Memory — PostgreSQL & Prisma (`prisma/schema.prisma`)
+
+## 1. Database Engine & Migrations
+- **Engine:** PostgreSQL (`nexus_match`) accessed by Next.js via Prisma `6.19.3` (`@prisma/client`) and by `ai-service` via `psycopg` v3.
+- **Backup Location:** `backups/nexus_pre_ingestion_backup.sql` (2.3 MB pre-ingestion snapshot, git-ignored).
+- **Migrations (`prisma/migrations/`):** `init`, `phase3_indexing`, `phase4_matching`, `phase5_agent`, `phase6_multi_agent`, `phase7_learning`, `phase8_safety_eval`, `phase11_multilingual`, `phase12_model_data_api_integrations`.
+
+## 2. Core Domain & Provenance Tables
+- **`users`** (`id`, `email` unique, `passwordHash`, `fullName`, `role`, `emailVerified`, `deletedAt`): Auth & ownership root.
+- **`institutions`** (`id`, `name`, `country`, `city`, `website`, `rorId`): Normalised academic & industry organisations.
+- **`researcher_profiles`** (`id`, `userId` unique, `institutionId` FK, `title`, `department`, `bio`, `researchAreas[]`, `orcid`, `availability`, `discoverable`, `indexStatus`, `contentHash`): Academic researcher records.
+- **`expert_profiles`** (`id`, `userId` unique, `institutionId` FK, `jobTitle`, `industrySector`, `engagementTypes[]`, `availability`, `discoverable`, `indexStatus`, `contentHash`): Industry/practitioner profiles.
+- **`publications`** (`id`, `researcherProfileId` FK, `title`, `abstract`, `year`, `venue`, `url`, `doi`, `keywords[]`): Scholarly works linked to researchers.
+- **`projects`** (`id`, `ownerProfileId`, `ownerType`, `title`, `summary`, `outcome`, `year`, `domain`, `status`): Research/applied projects.
+- **`skills` / `profile_skills`**: Canonical skill taxonomy and many-to-many profile skill levels (`1..5`).
+- **`domains` / `sdgs` / `problems` / `problem_sdgs`**: Societal challenges (`structured` JSONB, `urgency`, `visibility`, `status`).
+- **`chunks`**: Indexed text chunks (`entityType`, `entityId`, `sourceType`, `faissId`, `contentHash`, `metadata` JSONB).
+- **`matches` / `match_runs` / `explanation_cache` / `shortlists` / `feedback_events`**: Matching runs, grounded evidence explanations, shortlists, and relevance feedback.
+- **`external_sources` / `external_records` / `import_jobs` / `entity_links`**:
+  - `external_records` enforces `@@unique([source, externalId, entityType])` for idempotent ingestion and links external IDs (`openalex`, `crossref`, `ror`, `orcid`) to internal `entityId` with `payloadHash`, `licence`, `attributionText`, `retrievedAt`, and `status`.
+  - `import_jobs` tracks ingestion runs (`source`, `type`, `params`, `status`, `counters`, `startedAt`, `finishedAt`, `error`).
+
+## 3. Database Record Counts & Provenance Reconciliation (2026-11-29)
+| Model / Table | Baseline (Demo Seed) | Post-Ingestion Total | External Verified (`OpenAlex/Crossref/ROR`) |
+|---|---:|---:|---:|
+| `researcher_profiles` | 40 | 1,022 | 982 |
+| `expert_profiles` | 30 | 30 | 0 (not auto-generated from academics) |
+| `publications` | 120 | 1,120 | 1,000 |
+| `projects` | 60 | 60 | 0 (not fabricated from publications) |
+| `institutions` | 15 | 684 | 669 |
+| `external_records` | 0 | 2,651 | 2,651 |

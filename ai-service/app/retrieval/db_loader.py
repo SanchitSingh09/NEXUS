@@ -160,5 +160,15 @@ def fetch_profile_display_map(conn: psycopg.Connection[dict[str, Any]], profile_
 def allocate_faiss_ids(conn: psycopg.Connection[dict[str, Any]], n: int) -> list[int]:
     if n <= 0:
         return []
+    conn.execute("CREATE SEQUENCE IF NOT EXISTS chunks_faiss_id_seq")
+    conn.execute(
+        """
+        SELECT setval(
+            'chunks_faiss_id_seq',
+            GREATEST(COALESCE((SELECT MAX("faissId") FROM chunks), 0), 1),
+            true
+        )
+        """
+    )
     rows = conn.execute("SELECT nextval('chunks_faiss_id_seq') AS fid FROM generate_series(1, %s)", (n,)).fetchall()
     return [int(r["fid"]) for r in rows]

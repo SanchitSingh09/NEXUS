@@ -1,0 +1,23 @@
+# AI & Matching Memory — NEXUS Match
+
+## 1. Challenge Analysis Pipeline (`ai-service`)
+- **Primary LLM Provider:** Google Gemini Developer API (`google-genai` `2.33.0`) via `GeminiLLMClient` ([gemini.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/llm/gemini.py)).
+  - **Model:** `gemini-3.1-flash-lite` (free-tier, `GEMINI_MAX_OUTPUT_TOKENS=4096`, `GEMINI_REQUEST_TIMEOUT_MS=60000`).
+  - **Resilience:** Bounded 3-attempt exponential backoff with jitter + `Retry-After` support for transient 5xx/timeouts; immediate fail (no retry) on auth (`401/403`), bad output (`400`), and quota exhaustion (`429`).
+  - **Strict No-Mock Policy:** When Gemini is configured, inference errors propagate honestly; user's description and manual edits are preserved in [page.tsx](file:///Users/sanchitsingh/Desktop/NEXUS/src/app/problems/new/page.tsx).
+- **Prompts & Taxonomy:**
+  - `extract_v2_reasoning` ([templates.yaml](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/llm/prompts/templates.yaml)): Domain-agnostic 8-step conceptual analysis with `<problem_text>` prompt-injection isolation.
+  - Hierarchical taxonomy (`TAXONOMY_VERSION = "2.0.0"`) in `taxonomy.py` + `ProblemStructure` schema + `validate_semantic_consistency()` in `consistency.py`.
+- **State & Cache Isolation:**
+  - Frontend tracks per-field provenance (`"empty" | "ai" | "user"`), `latestRequestSeqRef`, `AbortSignal`, and `isAnalysisStale`.
+  - Backend `_EXTRACT_CACHE` is keyed by `(text_hash, variant, model_id, SCHEMA_VERSION, TAXONOMY_VERSION, LOCAL_ENGINE_VERSION)` using `copy.deepcopy()`.
+
+## 2. Collaborator Discovery & Matching Pipeline
+- **Embedding Model:** `BAAI/bge-small-en-v1.5` (`384`-d normalized vectors).
+- **Hybrid Retrieval ([search.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/api/v1/search.py)):**
+  - Semantic FAISS search + BM25 lexical search fused via RRF (`rrf_fuse`).
+  - **Minimum Relevance Thresholds:** Filters out unrelated hits (`max_sim < 0.56` without keyword overlap; `low_evidence` penalized by `0.72` and filtered below `0.60` without keywords). Returns `no_satisfactory_matches: true` rather than padding to `k=10`.
+  - **Qualitative Match Strength:** `Strong relevance`, `Relevant`, `Potentially complementary`, `Insufficient evidence` (no arbitrary percentages).
+- **Reranking & Grounded Explanations (`rerank.py`, `rag/pipeline.py`, `verification/grounding.py`):**
+  - `CrossEncoderReranker` (`cross-encoder/ms-marco-MiniLM-L-6-v2`) + evidence-pack citation verification.
+- **Team Builder & Match Assistant:** Uses retrieved indexed records via Greedy + Repair (`teams.py`) and grounded RAG (`agent.py`).

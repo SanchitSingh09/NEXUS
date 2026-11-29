@@ -46,6 +46,7 @@ class ProfileSearchRequest(BaseModel):
     filters: SearchFilters | None = None
     include_evidence: bool = True
     explain: bool = False
+    include_demonstration: bool = False
     requester_profile_id: str | None = None
 
 
@@ -146,23 +147,21 @@ async def search_profiles(request: Request, body: ProfileSearchRequest):
     for p in raw_profiles:
         max_sim = max((ch.semantic_score or 0.0 for ch in p.supporting_chunks), default=0.0)
         has_kw = len(p.matched_keywords) > 0
-        if body.mode in ("semantic", "hybrid") and max_sim < 0.56 and not has_kw:
+        if body.mode in ("semantic", "hybrid") and max_sim < 0.62 and not has_kw:
             continue
-        if p.low_evidence and not has_kw and max_sim < 0.60:
+        if p.low_evidence and not has_kw and max_sim < 0.64:
             continue
         penalized_score = round(p.score * (0.72 if p.low_evidence else 1.0), 6)
         p.score = penalized_score
         filtered_profiles.append((p, max_sim))
 
     filtered_profiles.sort(key=lambda item: (-item[0].score, item[0].profile_id))
-    selected_profiles = filtered_profiles[: body.k]
-
     with get_pg_conn() as conn:
-        display_map = fetch_profile_display_map(conn, [p.profile_id for p, _ in selected_profiles])
+        display_map = fetch_profile_display_map(conn, [p.profile_id for p, _ in filtered_profiles])
 
     chunk_texts = index_manager.chunk_texts["profiles"]
     results = []
-    for rank_idx, (p, max_sim) in enumerate(selected_profiles, start=1):
+    for p, max_sim in filtered_profiles:
         disp = display_map.get(p.profile_id, {})
         prov = classify_record_provenance(
             email=disp.get("_email"),
@@ -170,6 +169,12 @@ async def search_profiles(request: Request, body: ProfileSearchRequest):
             dois=disp.get("pub_dois") or [],
             source_urls=disp.get("pub_urls") or [],
         )
+        # Exclude demonstration seed records from verified collaborator recommendations by default
+        if not body.include_demonstration and prov["provenance_status"] == "demonstration_seed":
+            continue
+        if len(results) >= body.k:
+            break
+        rank_idx = len(results) + 1
         strength = qualitative_match_strength(max_sim if max_sim > 0 else min(0.65, p.score * 20), low_evidence=p.low_evidence)
         supporting = []
         if body.include_evidence:

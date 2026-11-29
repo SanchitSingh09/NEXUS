@@ -1,0 +1,19 @@
+# Current Project Status — NEXUS Match
+
+**Last Updated:** 2026-11-29
+
+## 1. Completed Functionality
+- Public landing page, WorkspaceShell authenticated UI, JWT + CSRF + Email verification auth flow.
+- Real Google Gemini (`gemini-3.1-flash-lite`) challenge analysis with `extract_v2_reasoning`, semantic consistency validation, request/state isolation, and provenance-aware form editing.
+- Hybrid retrieval (FAISS + BM25 + RRF), CrossEncoder reranking, grounded evidence verification, and `X-Service-Token` auth across all Next.js ↔ `ai-service` routes.
+- Deterministic record provenance classification (`verified_external`, `user_submitted`, `demonstration_seed`).
+
+## 2. Database & External Data Status (Post-Ingestion)
+- **PostgreSQL Totals:** `1,022` researchers (`982` OpenAlex + `40` demo seed), `1,120` publications (`1,000` OpenAlex + `120` demo seed, with `24/25` sampled DOIs verified via Crossref), `684` institutions (`669` OpenAlex/ROR + `15` demo seed), `30` expert profiles, `60` projects, `2,651` `external_records`.
+- **Search Index:** Rebuilt `profiles` FAISS + BM25 index (`2,232` docs, `2,926` chunks).
+- **Admin UI:** `/admin` ("Search Lab" tab) includes `AdminResearchDataPanel` showing live provenance counts, provider status, and ingestion controls.
+
+## 3. Known Limitations
+- `demonstration_seed` records remain in PostgreSQL for dev compatibility and are excluded by default (`include_demonstration=false`) from verified collaborator search.
+- Industry `expert_profiles` (`30`) and `projects` (`60`) remain demonstration/user records until external practitioner/project datasets are connected.
+- Free-tier Gemini `gemini-3.8-flash` experienced `503`/`429` quota exhaustion; `gemini-3.1-flash-lite` is active and verified.

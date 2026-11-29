@@ -40,6 +40,10 @@ const AdminMultilingualPanel = dynamic(
   () => import("@/components/i18n/AdminMultilingualPanel").then((m) => m.AdminMultilingualPanel),
   { ssr: false }
 );
+const AdminResearchDataPanel = dynamic(
+  () => import("@/components/admin/AdminResearchDataPanel").then((m) => m.AdminResearchDataPanel),
+  { ssr: false }
+);
 
 type AdminUser = {
   id: string;
@@ -465,6 +469,7 @@ export default function AdminConsolePage() {
       )}
       {tab === "searchlab" && (
         <div className="space-y-6">
+          <AdminResearchDataPanel />
           <GlassCard className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-semibold text-white">Index Health &amp; Operations</h2>

@@ -1,0 +1,9 @@
+# Project Changelog — NEXUS Match
+
+## 2026-11-29
+- **Project Memory & Real Scholarly Data Expansion:** Updated `AGENTS.md` and created `docs/project/` (9 documents). Backed up PostgreSQL (`backups/nexus_pre_ingestion_backup.sql`). Built OpenAlex + Crossref + ROR ingestion engine (`ai-service/app/ingestion/`), imported `1,000` genuine scholarly works (`982` researchers, `669` institutions, `2,651` `external_records`), rebuilt `profiles` FAISS/BM25 index (`2,232` docs, `2,926` chunks), excluded `demonstration_seed` from verified collaborator search, and added `AdminResearchDataPanel` to `/admin`.
+- **Collaborator Discovery & Provenance (`e3fcde9`):** Fixed `X-Service-Token` mismatch across 6 Next.js routes, added `provenance.py` (`demonstration_seed` / `verified_external` / `user_submitted`), added minimum relevance thresholds & weak-evidence penalties in `search.py`, unified `MatchesTabPanel` & `FindCollaboratorsPanel` state, and added `test_matching_evaluation.py`.
+- **Gemini 3.1 Flash Lite Switch (`c10fcca`):** Switched `GEMINI_MODEL` to free-tier `gemini-3.1-flash-lite` after `gemini-3.8-flash` exhausted free-tier quota; verified genuine structured JSON output (`2157` in / `322` out tokens, `consistency_checks.passed = true`).
+- **Gemini Retry & Diagnostics (`6e3599d`):** Added 3-attempt exponential backoff with jitter, `Retry-After` handling, and separated `connectivity`, `basic_text_inference`, and `structured_output` diagnostics (`50s` timeout).
+- **Google GenAI Integration (`8a3ca6e`, `4995f94`):** Integrated official `google-genai` SDK (`2.33.0`), root `.env` loading, and strict zero-mock error handling.
+- **Domain-Agnostic AI Analysis (`5f27570`, `769d956`):** Fixed cross-request state contamination in `/problems/new`, added `extract_v2_reasoning`, `taxonomy.py` (`2.0.0`), `consistency.py`, prompt-injection stripping, and 20-domain + held-out Macro-F1 evaluation suite (`75` pytest tests passing).

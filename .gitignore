@@ -68,3 +68,4 @@ ai-service/.pytest_cache/
 ai-service/.mypy_cache/
 ai-service/.ruff_cache/
 ai-service/**/__pycache__/
+backups/
