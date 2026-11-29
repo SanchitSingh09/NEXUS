@@ -5,6 +5,7 @@ import { FileText, Image as ImageIcon, Mic, Type, Upload, Trash2, Download, Aler
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import { StatusBadge } from "@/components/ui/GlassPrimitives";
 import type { InputMethod, SubmissionProcessingStatus } from "@/lib/submissions/types";
+import { ScanHandwrittenNotes } from "./ScanHandwrittenNotes";
 
 export type SubmissionAssetSummary = {
   id: string;
@@ -29,8 +30,8 @@ const INPUT_METHODS: Array<{
   { id: "text", label: "Written Description", subtitle: "Direct text entry (active)", icon: Type },
   {
     id: "image",
-    label: "Image Scan",
-    subtitle: "Upload PNG/JPEG/WEBP (OCR in Phase 2)",
+    label: "Scan Handwritten Notes",
+    subtitle: "Photo / camera OCR (active)",
     icon: ImageIcon,
     accept: "image/png,image/jpeg,image/webp",
   },
@@ -63,6 +64,7 @@ export function MultimodalInputFoundation({
   assets,
   onAssetsChange,
   ensureDraftSubmission,
+  onConfirmTranscription,
 }: {
   submissionId: string | null;
   inputMethod: InputMethod;
@@ -70,6 +72,7 @@ export function MultimodalInputFoundation({
   assets: SubmissionAssetSummary[];
   onAssetsChange: React.Dispatch<React.SetStateAction<SubmissionAssetSummary[]>>;
   ensureDraftSubmission: (method: InputMethod) => Promise<string>;
+  onConfirmTranscription?: (confirmedText: string, runAiAnalysis: boolean) => void;
 }) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -149,7 +152,17 @@ export function MultimodalInputFoundation({
         })}
       </div>
 
-      {inputMethod !== "text" && (
+      {inputMethod === "image" && (
+        <ScanHandwrittenNotes
+          submissionId={submissionId}
+          assets={assets}
+          onAssetsChange={onAssetsChange}
+          ensureDraftSubmission={(m) => ensureDraftSubmission(m)}
+          onConfirmTranscription={(txt, andAnalyse) => onConfirmTranscription?.(txt, andAnalyse)}
+        />
+      )}
+
+      {(inputMethod === "document" || inputMethod === "voice") && (
         <div className="p-3 rounded-xl bg-slate-950/60 border border-dashed border-indigo-500/40 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs text-slate-300">

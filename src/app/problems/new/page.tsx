@@ -408,6 +408,12 @@ export default function SubmitProblemPage() {
                   setSubmissionId(res.data.id);
                   return res.data.id;
                 }}
+                onConfirmTranscription={(confirmedText, andAnalyse) => {
+                  setDescription(confirmedText);
+                  if (andAnalyse) {
+                    void runAnalysis(confirmedText);
+                  }
+                }}
               />
 
               <div>

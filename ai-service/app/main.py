@@ -16,6 +16,7 @@ from app.api.v1.ops import router as ops_router
 from app.api.v1.problems import router as problems_router
 from app.api.v1.safety import router as safety_router
 from app.api.v1.search import router as search_router
+from app.api.v1.submissions_vision import router as submissions_vision_router
 from app.api.v1.teams import router as teams_router
 from app.config import get_settings
 from app.core.errors import AIServiceError, ai_error_handler, unhandled_error_handler
@@ -95,6 +96,7 @@ def create_app() -> FastAPI:
     app.include_router(ops_router)
     app.include_router(lang_router)
     app.include_router(ingestion_router)
+    app.include_router(submissions_vision_router)
 
     return app
 

@@ -5,6 +5,8 @@
 ## 1. Completed Functionality
 - Public landing page, WorkspaceShell authenticated UI, JWT + CSRF + Email verification auth flow.
 - Real Google Gemini (`gemini-3.1-flash-lite`) challenge analysis with `extract_v2_reasoning`, semantic consistency validation, request/state isolation, and provenance-aware form editing.
+- **Phase 1 Multimodal Submission Foundation:** `SubmissionAsset` & `SubmissionJob` models, `LocalStorageProvider`, private asset upload/download APIs (`/api/v1/submissions/[id]/assets`), and `MultimodalInputFoundation` selector in `/problems/new`.
+- **Phase 2 Handwritten Notes & Vision OCR:** `ScanHandwrittenNotes` UI (multi-page PNG/JPEG/WebP up to `SUBMISSION_MAX_IMAGES=5`, drag-and-drop, `Take Photo` rear-camera capture, reorder/rotate/remove, side-by-side zoom/edit/confirm review), `image_prep.py` (EXIF/GPS strip, resize `<=2048px`, quality diagnostics), `POST /ai/v1/submissions/transcribe-images` (Gemini multimodal vision), `POST /api/v1/submissions/[id]/transcribe`, and `PATCH /api/v1/submissions/[id]/assets/reorder`.
 - Hybrid retrieval (FAISS + BM25 + RRF), CrossEncoder reranking, grounded evidence verification, and `X-Service-Token` auth across all Next.js ↔ `ai-service` routes.
 - Deterministic record provenance classification (`verified_external`, `user_submitted`, `demonstration_seed`).
 
@@ -17,3 +19,5 @@
 - `demonstration_seed` records remain in PostgreSQL for dev compatibility and are excluded by default (`include_demonstration=false`) from verified collaborator search.
 - Industry `expert_profiles` (`30`) and `projects` (`60`) remain demonstration/user records until external practitioner/project datasets are connected.
 - Free-tier Gemini `gemini-3.8-flash` experienced `503`/`429` quota exhaustion; `gemini-3.1-flash-lite` is active and verified.
+- HEIC/HEIF image decoding is not enabled (`pillow-heif` not installed); PNG, JPEG, and WebP are supported.
+- Phase 3 multimodal modalities (document parsing and voice-to-text) are pending implementation.

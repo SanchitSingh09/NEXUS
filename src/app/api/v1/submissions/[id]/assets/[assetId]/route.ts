@@ -18,15 +18,20 @@ export const GET = withApiHandler(async (request: NextRequest, ctx, routeParams)
     return apiError("FORBIDDEN", "You do not have access to this attachment", 403, ctx.requestId);
   }
 
-  const download = new URL(request.url).searchParams.get("download") === "1";
-  if (download) {
+  const url = new URL(request.url);
+  const download = url.searchParams.get("download") === "1";
+  const inline = url.searchParams.get("inline") === "1";
+  if (download || (inline && asset.mimeType.startsWith("image/"))) {
     try {
       const buf = await getStorageProvider().getObject(asset.storageKey);
+      const disp = download
+        ? `attachment; filename="${asset.originalFilename.replace(/"/g, "")}"`
+        : `inline; filename="${asset.originalFilename.replace(/"/g, "")}"`;
       return new NextResponse(new Uint8Array(buf), {
         status: 200,
         headers: {
           "Content-Type": asset.mimeType,
-          "Content-Disposition": `attachment; filename="${asset.originalFilename.replace(/"/g, "")}"`,
+          "Content-Disposition": disp,
           "X-Content-Type-Options": "nosniff",
           "Cache-Control": "private, no-store",
         },

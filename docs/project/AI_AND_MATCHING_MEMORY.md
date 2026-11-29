@@ -11,6 +11,9 @@
 - **State & Cache Isolation:**
   - Frontend tracks per-field provenance (`"empty" | "ai" | "user"`), `latestRequestSeqRef`, `AbortSignal`, and `isAnalysisStale`.
   - Backend `_EXTRACT_CACHE` is keyed by `(text_hash, variant, model_id, SCHEMA_VERSION, TAXONOMY_VERSION, LOCAL_ENGINE_VERSION)` using `copy.deepcopy()`.
+- **Multimodal Handwritten Vision OCR (Phase 2):**
+  - `preprocess_handwritten_image()` ([image_prep.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/services/image_prep.py)) normalizes EXIF orientation, strips all EXIF/GPS metadata, rejects oversized images (`>24M` pixels or `>6000px` edge), resizes to `<=2048px`, and computes quality flags (`low_resolution`, `poor_illumination`, `severe_glare`, `low_contrast`, `blurry`).
+  - `POST /ai/v1/submissions/transcribe-images` ([submissions_vision.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/api/v1/submissions_vision.py)) sends ordered PNG/JPEG/WebP bytes via `GeminiLLMClient.generate_multimodal()` (`types.Part.from_bytes`) and validates against `HandwrittenTranscriptionResult` ([transcription.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/schemas/transcription.py)). Uncertain/unreadable regions are flagged (`[UNCERTAIN: ...]` / `[UNREADABLE]`), never fabricated.
 
 ## 2. Collaborator Discovery & Matching Pipeline
 - **Embedding Model:** `BAAI/bge-small-en-v1.5` (`384`-d normalized vectors).

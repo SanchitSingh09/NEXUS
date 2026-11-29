@@ -114,6 +114,21 @@ export const POST = withApiHandler(
       return apiSuccess({ ...existingDup, deduplicated: true }, ctx.requestId, 200);
     }
 
+    const maxImages = Math.max(1, Number(process.env.SUBMISSION_MAX_IMAGES || 5));
+    if (validation.category === "image") {
+      const existingCount = await prisma.submissionAsset.count({
+        where: { problemId: id, inputCategory: "image" },
+      });
+      if (existingCount >= maxImages) {
+        return apiError(
+          "MAX_PAGES_EXCEEDED",
+          `Maximum ${maxImages} handwritten image pages allowed per submission.`,
+          400,
+          ctx.requestId
+        );
+      }
+    }
+
     const assetId = crypto.randomUUID();
     const storageKey = `${id}/${assetId}.${validation.ext}`;
     const storage = getStorageProvider();
@@ -125,6 +140,7 @@ export const POST = withApiHandler(
     }
 
     try {
+      const currentTotal = await prisma.submissionAsset.count({ where: { problemId: id } });
       const created = await prisma.submissionAsset.create({
         data: {
           id: assetId,
@@ -140,6 +156,8 @@ export const POST = withApiHandler(
           inputCategory: validation.category,
           uploadStatus: "uploaded",
           processingStatus: "uploaded",
+          pageCount: currentTotal + 1,
+          mediaMetadata: { pageOrder: currentTotal + 1, rotationDeg: 0 },
         },
         select: ASSET_PUBLIC_SELECT,
       });
