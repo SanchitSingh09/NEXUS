@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
 import time
 from typing import Any
 
@@ -87,9 +88,27 @@ class GeminiLLMClient(LLMClient):
             return LLMRateLimited("Gemini API rate limit exceeded. Please wait and retry.")
         if status in (408, 504) or "deadline" in lower or "timeout" in lower:
             return LLMTimeout("Gemini API request timed out.")
+        if status == 503 or "unavailable" in lower or "high demand" in lower:
+            return LLMUnavailable(
+                "The Gemini AI service is temporarily experiencing high demand. Your challenge description has been preserved — please retry shortly."
+            )
         if status == 400:
             return LLMBadOutput(f"Gemini rejected the request parameters: {raw_msg[:200]}")
         return LLMUnavailable(f"Gemini service error (HTTP {status}): {raw_msg[:200]}")
+
+    @staticmethod
+    def _extract_retry_after_s(err: genai_errors.APIError) -> float | None:
+        resp = getattr(err, "response", None)
+        headers = getattr(resp, "headers", None) if resp is not None else None
+        if not headers:
+            return None
+        val = headers.get("Retry-After") or headers.get("retry-after")
+        if not val:
+            return None
+        try:
+            return max(0.5, min(15.0, float(val)))
+        except (TypeError, ValueError):
+            return None
 
     async def generate(
         self,
@@ -129,10 +148,13 @@ class GeminiLLMClient(LLMClient):
 
         t0 = time.perf_counter()
         last_exc: Exception | None = None
+        max_attempts = 3
 
         async with self._sem:
-            # Bounded retry: at most 1 retry for transient 5xx/network errors only; never retry auth/quota
-            for attempt in range(2):
+            # Bounded retry (max 3 attempts): exponential backoff + jitter for transient 5xx/network only.
+            # Never retries invalid API keys, malformed requests, or quota exhaustion.
+            for attempt in range(max_attempts):
+                http_status: int | None = None
                 try:
                     response = await asyncio.wait_for(
                         asyncio.to_thread(
@@ -159,6 +181,16 @@ class GeminiLLMClient(LLMClient):
                     comp_toks = int(getattr(usage, "candidates_token_count", 0) or 0)
                     latency_ms = max(1, int((time.perf_counter() - t0) * 1000))
 
+                    logger.info(
+                        "gemini_inference_success",
+                        model=self.model,
+                        http_status=200,
+                        latency_ms=latency_ms,
+                        attempts=attempt + 1,
+                        prompt_tokens=prompt_toks,
+                        completion_tokens=comp_toks,
+                    )
+
                     return LLMResult(
                         text=text,
                         parsed=parsed,
@@ -168,26 +200,53 @@ class GeminiLLMClient(LLMClient):
                         estimated_tokens=(prompt_toks == 0),
                         latency_ms=latency_ms,
                         finish_reason="stop",
-                        raw_meta={"provider": "gemini", "sdk": "google-genai"},
+                        raw_meta={"provider": "gemini", "sdk": "google-genai", "attempts": attempt + 1},
                     )
                 except asyncio.TimeoutError:
                     last_exc = LLMTimeout("Gemini API request timed out.")
+                    logger.warning(
+                        "gemini_inference_timeout",
+                        model=self.model,
+                        http_status=504,
+                        latency_ms=int((time.perf_counter() - t0) * 1000),
+                        attempt=attempt + 1,
+                    )
+                    if attempt < max_attempts - 1:
+                        await asyncio.sleep(min(8.0, (1.0 * (2 ** attempt)) + random.uniform(0.1, 0.5)))
+                        continue
                     break
                 except genai_errors.APIError as api_err:
+                    http_status = getattr(api_err, "code", None)
                     mapped = self._map_api_error(api_err)
+                    logger.warning(
+                        "gemini_api_error",
+                        model=self.model,
+                        http_status=http_status,
+                        error_code=getattr(mapped, "code", "UNKNOWN"),
+                        latency_ms=int((time.perf_counter() - t0) * 1000),
+                        attempt=attempt + 1,
+                    )
                     if isinstance(mapped, (LLMAuthError, LLMQuotaExhausted, LLMRateLimited, LLMBadOutput)):
                         raise mapped
                     last_exc = mapped
-                    if attempt == 0:
-                        await asyncio.sleep(0.6)
+                    if attempt < max_attempts - 1:
+                        retry_after = self._extract_retry_after_s(api_err)
+                        delay = retry_after if retry_after is not None else min(10.0, (1.0 * (2 ** attempt)) + random.uniform(0.15, 0.6))
+                        await asyncio.sleep(delay)
                         continue
                     raise mapped
                 except LLMBadOutput:
                     raise
                 except Exception as exc:
                     last_exc = LLMUnavailable(f"Gemini network error: {self._sanitize_error(str(exc))[:180]}")
-                    if attempt == 0:
-                        await asyncio.sleep(0.6)
+                    logger.warning(
+                        "gemini_network_error",
+                        model=self.model,
+                        latency_ms=int((time.perf_counter() - t0) * 1000),
+                        attempt=attempt + 1,
+                    )
+                    if attempt < max_attempts - 1:
+                        await asyncio.sleep(min(8.0, (1.0 * (2 ** attempt)) + random.uniform(0.15, 0.5)))
                         continue
                     raise last_exc
 

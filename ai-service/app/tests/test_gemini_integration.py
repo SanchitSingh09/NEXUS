@@ -119,3 +119,40 @@ def test_gemini_diagnostics_endpoint_requires_auth_and_hides_secret(monkeypatch)
 
     get_settings.cache_clear()
     get_llm_client.cache_clear()
+
+
+def test_gemini_bounded_retry_on_503_and_no_retry_on_quota(monkeypatch):
+    """Verify max 3 attempts on transient 503 and immediate fail (1 attempt) on 429 quota."""
+    from google.genai import errors as genai_errors
+
+    client = GeminiLLMClient(api_key="test-key-value", model="gemini-3.8-flash")
+    calls = {"count": 0}
+
+    class _503Models:
+        def generate_content(self, **kwargs):
+            calls["count"] += 1
+            raise genai_errors.APIError(503, {"error": {"message": "high demand", "status": "UNAVAILABLE"}}, None)
+
+    class _Fake503Client:
+        models = _503Models()
+
+    monkeypatch.setattr(client, "_get_client", lambda: _Fake503Client())
+    with pytest.raises(Exception) as exc_info:
+        asyncio.run(client.generate([LLMMessage(role="user", content="Hi")]))
+    assert getattr(exc_info.value, "code", None) == "LLM_UNAVAILABLE"
+    assert calls["count"] == 3
+
+    calls["count"] = 0
+
+    class _429Models:
+        def generate_content(self, **kwargs):
+            calls["count"] += 1
+            raise genai_errors.APIError(429, {"error": {"message": "quota exceeded", "status": "RESOURCE_EXHAUSTED"}}, None)
+
+    class _Fake429Client:
+        models = _429Models()
+
+    monkeypatch.setattr(client, "_get_client", lambda: _Fake429Client())
+    with pytest.raises(LLMQuotaExhausted):
+        asyncio.run(client.generate([LLMMessage(role="user", content="Hi")]))
+    assert calls["count"] == 1

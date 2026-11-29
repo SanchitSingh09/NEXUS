@@ -102,38 +102,77 @@ async def inference_health():
 
 @router.get("/ai/v1/health/gemini-diagnostics", dependencies=[Depends(verify_service_token)])
 async def gemini_diagnostics(probe: bool = Query(default=False)):
-    """Service-authenticated Gemini diagnostic check (never exposes API key)."""
+    """Service-authenticated Gemini diagnostic check separating connectivity, text inference, and structured output."""
     settings = get_settings()
     configured = settings.is_gemini_configured
     client = get_llm_client()
     reachable, model_name = await client.health_check() if configured else (False, settings.GEMINI_MODEL)
 
-    structured_ok: bool | None = None
+    basic_text_result: dict[str, object] = {"status": "not_run", "latency_ms": None, "error_code": None}
+    structured_result: dict[str, object] = {"status": "not_run", "latency_ms": None, "error_code": None}
     quota_error = False
     error_code: str | None = None
     message: str | None = None
+    probe_timeout_s = 50.0
 
     if not configured:
         error_code = "AI_NOT_CONFIGURED"
         message = "GEMINI_API_KEY is missing or still set to the placeholder value."
     elif probe:
+        # Step 1: Minimal basic text inference
         try:
-            res = await client.generate(
-                [LLMMessage(role="user", content='Return JSON: {"ok": true}')],
-                max_tokens=32,
-                json_schema={"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]},
-                timeout=15.0,
+            t_res = await client.generate(
+                [LLMMessage(role="user", content="Reply with OK.")],
+                max_tokens=16,
+                timeout=probe_timeout_s,
             )
-            structured_ok = bool(res.parsed and res.parsed.get("ok") is True)
+            basic_text_result = {
+                "status": "passed" if bool(t_res.text.strip()) else "failed",
+                "latency_ms": t_res.latency_ms,
+                "error_code": None,
+            }
         except LLMQuotaExhausted as exc:
-            structured_ok = False
             quota_error = True
             error_code = exc.code
             message = exc.message
+            basic_text_result = {"status": "failed", "latency_ms": None, "error_code": exc.code}
         except LLMError as exc:
-            structured_ok = False
             error_code = exc.code
             message = exc.message
+            basic_text_result = {
+                "status": "timed_out" if exc.code == "LLM_TIMEOUT" else "failed",
+                "latency_ms": None,
+                "error_code": exc.code,
+            }
+
+        # Step 2: Minimal structured JSON output inference
+        if not quota_error:
+            try:
+                s_res = await client.generate(
+                    [LLMMessage(role="user", content='Return JSON: {"ok": true}')],
+                    max_tokens=32,
+                    json_schema={"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]},
+                    timeout=probe_timeout_s,
+                )
+                ok = bool(s_res.parsed and s_res.parsed.get("ok") is True)
+                structured_result = {
+                    "status": "passed" if ok else "failed",
+                    "latency_ms": s_res.latency_ms,
+                    "error_code": None if ok else "LLM_BAD_OUTPUT",
+                }
+            except LLMQuotaExhausted as exc:
+                quota_error = True
+                error_code = exc.code
+                message = exc.message
+                structured_result = {"status": "failed", "latency_ms": None, "error_code": exc.code}
+            except LLMError as exc:
+                error_code = error_code or exc.code
+                message = message or exc.message
+                structured_result = {
+                    "status": "timed_out" if exc.code == "LLM_TIMEOUT" else "failed",
+                    "latency_ms": None,
+                    "error_code": exc.code,
+                }
 
     return {
         "provider": "gemini",
@@ -141,8 +180,10 @@ async def gemini_diagnostics(probe: bool = Query(default=False)):
         "api_key_configured": configured,
         "model_configured": settings.GEMINI_MODEL,
         "model_reported": model_name,
-        "provider_reachable": reachable,
-        "structured_output_ok": structured_ok,
+        "connectivity": {"provider_reachable": reachable},
+        "basic_text_inference": basic_text_result,
+        "structured_output": structured_result,
+        "probe_timeout_seconds": probe_timeout_s,
         "quota_error": quota_error,
         "error_code": error_code,
         "message": message,
