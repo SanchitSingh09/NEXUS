@@ -1,8 +1,11 @@
+import copy
 import hashlib
 import json
 import re
 import time
+import uuid
 from collections import Counter
+from datetime import datetime, timezone
 from typing import Any
 
 from pydantic import ValidationError
@@ -18,9 +21,13 @@ from app.models.registry import registry
 from app.schemas.problem import ProblemStructure, ProblemStructureCoT
 from app.services.catalogue import catalogue, init_catalogue
 from app.services.local_semantic_extractor import extract_with_local_embeddings
+from app.services.taxonomy import TAXONOMY_VERSION
 
-# 24-hour cache keyed by (text_hash, prompt_version, model)
-_EXTRACT_CACHE: dict[tuple[str, str, str], tuple[float, dict[str, Any]]] = {}
+SCHEMA_VERSION = "2.0"
+LOCAL_ENGINE_VERSION = "local_semantic_v3"
+
+# 24-hour cache keyed by (text_hash, variant, model_id, schema_version, taxonomy_version, engine_version)
+_EXTRACT_CACHE: dict[tuple[str, str, str, str, str, str], tuple[float, dict[str, Any]]] = {}
 _CACHE_TTL_S = 24 * 60 * 60
 
 
@@ -320,12 +327,18 @@ async def extract_structure(
     llm = llm_client or get_llm_client()
     text_hash = hashlib.sha256(norm.normalized.encode("utf-8")).hexdigest()
     model_id = getattr(llm, "model", "configured")
-    cache_key = (text_hash, chosen_variant, model_id)
+    analysis_id = str(uuid.uuid4())
+    timestamp = datetime.now(timezone.utc).isoformat()
+    cache_key = (text_hash, chosen_variant, model_id, SCHEMA_VERSION, TAXONOMY_VERSION, LOCAL_ENGINE_VERSION)
 
     if use_cache and cache_key in _EXTRACT_CACHE:
         ts, cached_val = _EXTRACT_CACHE[cache_key]
         if time.time() - ts < _CACHE_TTL_S:
-            return cached_val
+            cloned = copy.deepcopy(cached_val)
+            cloned["meta"]["analysis_id"] = analysis_id
+            cloned["meta"]["timestamp"] = timestamp
+            cloned["meta"]["cache_hit"] = True
+            return cloned
 
     if chosen_variant == "selfconsistency":
         runs = [
@@ -391,9 +404,16 @@ async def extract_structure(
         }
     )
 
+    extended_meta = run_out.get("extended") or {}
     result = {
         "structure": final_struct.model_dump(),
         "meta": {
+            "schema_version": SCHEMA_VERSION,
+            "taxonomy_version": TAXONOMY_VERSION,
+            "analysis_id": analysis_id,
+            "input_sha256": text_hash,
+            "timestamp": timestamp,
+            "cache_hit": False,
             "variant": chosen_variant,
             "prompt_version": run_out["prompt_version"],
             "model": run_out["model"],
@@ -402,7 +422,7 @@ async def extract_structure(
             "tokens_in": run_out["prompt_tokens"],
             "tokens_out": run_out["completion_tokens"],
             "scratchpad_len": run_out["scratchpad_len"],
-            "flags": flags,
+            "flags": list(flags),
             "error_code": error_code,
             "language": lang.model_dump(),
             "pii_count": len(pii),
@@ -410,10 +430,11 @@ async def extract_structure(
             "domain_disagreement": disagree,
             "alternative_domain": alt_domain,
             "dropped_sdgs": dropped_sdgs,
+            **extended_meta,
         },
     }
 
     if use_cache and error_code is None:
-        _EXTRACT_CACHE[cache_key] = (time.time(), result)
+        _EXTRACT_CACHE[cache_key] = (time.time(), copy.deepcopy(result))
 
     return result

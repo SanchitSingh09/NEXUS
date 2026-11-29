@@ -87,20 +87,24 @@ async function request<T>(
 }
 
 export const apiClient = {
-  get: <T>(path: string) => request<T>(path, { method: "GET" }),
-  post: <T>(path: string, body?: unknown) =>
+  get: <T>(path: string, init?: { signal?: AbortSignal }) =>
+    request<T>(path, { method: "GET", signal: init?.signal }),
+  post: <T>(path: string, body?: unknown, init?: { signal?: AbortSignal }) =>
     request<T>(path, {
       method: "POST",
       body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
+      signal: init?.signal,
     }),
-  patch: <T>(path: string, body?: unknown) =>
+  patch: <T>(path: string, body?: unknown, init?: { signal?: AbortSignal }) =>
     request<T>(path, {
       method: "PATCH",
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: init?.signal,
     }),
-  delete: <T>(path: string, body?: unknown) =>
+  delete: <T>(path: string, body?: unknown, init?: { signal?: AbortSignal }) =>
     request<T>(path, {
       method: "DELETE",
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: init?.signal,
     }),
 };

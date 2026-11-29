@@ -40,6 +40,9 @@ type StructureOutput = {
 };
 
 type StructureMeta = {
+  schema_version?: string;
+  taxonomy_version?: string;
+  analysis_id?: string;
   variant: string;
   prompt_version: string;
   model: string;
@@ -50,6 +53,36 @@ type StructureMeta = {
   skill_matches: Array<{ raw: string; canonical?: string; similarity: number; band: string }>;
   domain_disagreement: boolean;
   alternative_domain?: string | null;
+  research_areas?: string[];
+  keywords?: string[];
+  provisional_domain?: string | null;
+  missing_information?: string[];
+  warnings?: string[];
+};
+
+type FieldKey =
+  | "title"
+  | "domain"
+  | "subdomain"
+  | "geography"
+  | "urgency"
+  | "stakeholders"
+  | "sdgs"
+  | "skills"
+  | "desiredOutcome";
+
+type FieldProvenance = "empty" | "ai" | "user";
+
+const INITIAL_PROVENANCE: Record<FieldKey, FieldProvenance> = {
+  title: "empty",
+  domain: "empty",
+  subdomain: "empty",
+  geography: "empty",
+  urgency: "empty",
+  stakeholders: "empty",
+  sdgs: "empty",
+  skills: "empty",
+  desiredOutcome: "empty",
 };
 
 const ANALYSIS_STAGES = [
@@ -85,13 +118,16 @@ export default function SubmitProblemPage() {
   const [aiStageIdx, setAiStageIdx] = useState(0);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiResult, setAiResult] = useState<{ structure: StructureOutput; meta: StructureMeta } | null>(null);
-  const [aiMarkers, setAiMarkers] = useState<Record<string, boolean>>({});
+  const [analyzedText, setAnalyzedText] = useState<string>("");
+  const [fieldProvenance, setFieldProvenance] = useState<Record<FieldKey, FieldProvenance>>(INITIAL_PROVENANCE);
   const [clarificationAnswers, setClarificationAnswers] = useState<Record<number, string>>({});
   const [showHowDecided, setShowHowDecided] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const latestRequestSeqRef = useRef(0);
 
   const wordCount = description.trim() ? description.trim().split(/\s+/).length : 0;
   const canAnalyze = wordCount >= 40;
+  const isAnalysisStale = Boolean(aiResult && analyzedText && description.trim() !== analyzedText && !aiLoading);
   const isDirty = Boolean(title || description || geography || stakeholdersRaw);
 
   useEffect(() => {
@@ -119,6 +155,7 @@ export default function SubmitProblemPage() {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    const reqSeq = ++latestRequestSeqRef.current;
 
     setAiLoading(true);
     setAiStageIdx(0);
@@ -127,42 +164,49 @@ export default function SubmitProblemPage() {
     try {
       const res = await apiClient.post<{ structure: StructureOutput; meta: StructureMeta }>(
         "/ai/problems/structure",
-        { text: textToAnalyze, variant: "auto" }
+        { text: textToAnalyze, variant: "auto" },
+        { signal: controller.signal }
       );
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || reqSeq !== latestRequestSeqRef.current) return;
 
       const { structure } = res.data;
       setAiResult(res.data);
-      // Pre-fill editable fields without overwriting manually entered values unless empty
-      setTitle((prev) => prev.trim() || structure.title_suggestion);
-      setDomainSlug((prev) => prev || structure.domain);
-      setSubdomain((prev) => prev.trim() || structure.subdomain);
-      setGeography((prev) => prev.trim() || structure.geography || "");
-      setUrgency(structure.urgency);
-      setStakeholdersRaw((prev) => prev.trim() || structure.stakeholders.join(", "));
-      setSelectedSdgs(structure.sdg_tags);
-      setRequiredSkills(structure.required_skills);
-      setDesiredOutcome((prev) => prev.trim() || structure.desired_outcome || "");
-      setAiMarkers({
-        title: true,
-        domain: true,
-        subdomain: true,
-        geography: Boolean(structure.geography),
-        urgency: true,
-        stakeholders: structure.stakeholders.length > 0,
-        sdgs: structure.sdg_tags.length > 0,
-        skills: structure.required_skills.length > 0,
-      });
-      showToast("AI analysis complete — please review pre-filled fields.", "success");
+      setAnalyzedText(textToAnalyze.trim());
+
+      // Atomically replace all AI-owned or empty fields; preserve only fields manually edited by the user
+      if (fieldProvenance.title !== "user") setTitle(structure.title_suggestion);
+      if (fieldProvenance.domain !== "user") setDomainSlug(structure.domain);
+      if (fieldProvenance.subdomain !== "user") setSubdomain(structure.subdomain);
+      if (fieldProvenance.geography !== "user") setGeography(structure.geography || "");
+      if (fieldProvenance.urgency !== "user") setUrgency(structure.urgency);
+      if (fieldProvenance.stakeholders !== "user") setStakeholdersRaw(structure.stakeholders.join(", "));
+      if (fieldProvenance.sdgs !== "user") setSelectedSdgs(structure.sdg_tags);
+      if (fieldProvenance.skills !== "user") setRequiredSkills(structure.required_skills);
+      if (fieldProvenance.desiredOutcome !== "user") setDesiredOutcome(structure.desired_outcome || "");
+
+      setFieldProvenance((prev) => ({
+        title: prev.title === "user" ? "user" : "ai",
+        domain: prev.domain === "user" ? "user" : "ai",
+        subdomain: prev.subdomain === "user" ? "user" : "ai",
+        geography: prev.geography === "user" ? "user" : structure.geography ? "ai" : "empty",
+        urgency: prev.urgency === "user" ? "user" : "ai",
+        stakeholders: prev.stakeholders === "user" ? "user" : structure.stakeholders.length > 0 ? "ai" : "empty",
+        sdgs: prev.sdgs === "user" ? "user" : structure.sdg_tags.length > 0 ? "ai" : "empty",
+        skills: prev.skills === "user" ? "user" : structure.required_skills.length > 0 ? "ai" : "empty",
+        desiredOutcome: prev.desiredOutcome === "user" ? "user" : structure.desired_outcome ? "ai" : "empty",
+      }));
+      showToast("Semantic analysis complete — review and edit extracted fields.", "success");
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || reqSeq !== latestRequestSeqRef.current) return;
       setAiError(
         err instanceof ApiClientError
           ? err.message
-          : "AI analysis is unavailable right now. You can continue filling out the form manually."
+          : "AI analysis is temporarily unavailable. Your original submission has been preserved."
       );
     } finally {
-      setAiLoading(false);
+      if (reqSeq === latestRequestSeqRef.current) {
+        setAiLoading(false);
+      }
     }
   };
 
@@ -178,11 +222,11 @@ export default function SubmitProblemPage() {
     runAnalysis(updatedText);
   };
 
-  const clearMarker = (field: string) => {
-    setAiMarkers((prev) => ({ ...prev, [field]: false }));
+  const clearMarker = (field: FieldKey) => {
+    setFieldProvenance((prev) => ({ ...prev, [field]: "user" }));
   };
 
-  const resetField = (field: string) => {
+  const resetField = (field: FieldKey) => {
     if (!aiResult) return;
     const s = aiResult.structure;
     if (field === "title") setTitle(s.title_suggestion);
@@ -193,25 +237,38 @@ export default function SubmitProblemPage() {
     if (field === "stakeholders") setStakeholdersRaw(s.stakeholders.join(", "));
     if (field === "sdgs") setSelectedSdgs(s.sdg_tags);
     if (field === "skills") setRequiredSkills(s.required_skills);
-    setAiMarkers((prev) => ({ ...prev, [field]: true }));
+    if (field === "desiredOutcome") setDesiredOutcome(s.desired_outcome || "");
+    setFieldProvenance((prev) => ({ ...prev, [field]: "ai" }));
   };
 
-  const renderMarker = (field: string) => {
+  const renderMarker = (field: FieldKey) => {
     if (!aiResult) return null;
-    return aiMarkers[field] ? (
-      <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-500/40">
-        AI suggested
-      </span>
-    ) : (
-      <button
-        type="button"
-        onClick={() => resetField(field)}
-        className="ml-2 inline-flex items-center gap-1 text-[11px] text-cyan-300 hover:underline"
-      >
-        <RotateCcw className="w-3 h-3" aria-hidden="true" />
-        Reset to suggestion
-      </button>
-    );
+    const prov = fieldProvenance[field];
+    if (prov === "ai") {
+      return (
+        <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-500/40">
+          AI suggested
+        </span>
+      );
+    }
+    if (prov === "user") {
+      return (
+        <span className="ml-2 inline-flex items-center gap-1.5">
+          <span className="text-[11px] px-1.5 py-0.5 rounded bg-emerald-950/70 text-emerald-200 border border-emerald-500/40">
+            User edited
+          </span>
+          <button
+            type="button"
+            onClick={() => resetField(field)}
+            className="inline-flex items-center gap-1 text-[11px] text-cyan-300 hover:underline"
+          >
+            <RotateCcw className="w-3 h-3" aria-hidden="true" />
+            Reset to suggestion
+          </button>
+        </span>
+      );
+    }
+    return null;
   };
 
   const toggleSdg = (num: number) => {
@@ -397,8 +454,14 @@ export default function SubmitProblemPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <StatusBadge
-                        label="Semantic Analysis Complete — Review & Edit"
-                        variant="success"
+                        label={
+                          isAnalysisStale
+                            ? "Description Changed — Re-analysis Recommended"
+                            : aiResult.structure.needs_clarification
+                            ? "Partial Result — More Context Recommended"
+                            : "Semantic Analysis Complete — Review & Edit"
+                        }
+                        variant={isAnalysisStale || aiResult.structure.needs_clarification ? "warning" : "success"}
                       />
                     </div>
                     <button
@@ -409,6 +472,26 @@ export default function SubmitProblemPage() {
                       {showHowDecided ? "Hide model details" : "Model & skill details"}
                     </button>
                   </div>
+
+                  {isAnalysisStale && (
+                    <div role="status" className="p-3 rounded-lg bg-amber-950/60 border border-amber-500/40 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
+                      <span>Your challenge description has changed since the last analysis.</span>
+                      <button
+                        type="button"
+                        disabled={!canAnalyze}
+                        onClick={() => runAnalysis(description)}
+                        className="px-3 py-1 rounded-md bg-amber-700 hover:bg-amber-600 disabled:opacity-40 text-white font-medium"
+                      >
+                        Re-analyse now
+                      </button>
+                    </div>
+                  )}
+
+                  {aiResult.meta.provisional_domain && (
+                    <div className="p-2.5 rounded-lg bg-indigo-950/60 border border-indigo-500/30 text-xs text-indigo-200">
+                      Emerging / Interdisciplinary classification detected: <strong>{aiResult.meta.provisional_domain}</strong>
+                    </div>
+                  )}
 
                   {/* Immediately visible & editable extracted analysis fields */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
