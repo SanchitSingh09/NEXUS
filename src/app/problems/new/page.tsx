@@ -13,7 +13,9 @@ import {
   MultimodalInputFoundation,
   type SubmissionAssetSummary,
 } from "@/components/submissions/MultimodalInputFoundation";
+import { MultilingualChallengeBar } from "@/components/submissions/MultilingualChallengeBar";
 import type { InputMethod } from "@/lib/submissions/types";
+import type { TextDirection } from "@/lib/i18n/languages";
 
 const HowNexusReadsPanel = dynamic(
   () => import("@/components/ai/HowNexusReadsPanel").then((m) => m.HowNexusReadsPanel),
@@ -105,6 +107,7 @@ export default function SubmitProblemPage() {
   const [step, setStep] = useState(1);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [descriptionDir, setDescriptionDir] = useState<TextDirection>("ltr");
   const [domainSlug, setDomainSlug] = useState("");
   const [subdomain, setSubdomain] = useState("");
   const [geography, setGeography] = useState("");
@@ -422,6 +425,7 @@ export default function SubmitProblemPage() {
                 </label>
                 <textarea
                   id="prob-desc"
+                  dir={descriptionDir}
                   required
                   minLength={20}
                   rows={6}
@@ -431,6 +435,12 @@ export default function SubmitProblemPage() {
                   className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm"
                 />
               </div>
+
+              <MultilingualChallengeBar
+                description={description}
+                submissionId={submissionId}
+                onDirectionChange={setDescriptionDir}
+              />
 
               {AI_ENABLED && (
                 <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-900/60 border border-indigo-500/30">

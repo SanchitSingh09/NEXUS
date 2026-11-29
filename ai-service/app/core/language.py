@@ -29,7 +29,20 @@ _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?।॥])\s+")
 
 
 def detect_scripts(text: str) -> dict[str, Any]:
-    counts: dict[str, int] = {"Deva": 0, "Guru": 0, "Arab": 0, "Latn": 0, "Other": 0}
+    counts: dict[str, int] = {
+        "Deva": 0,
+        "Guru": 0,
+        "Arab": 0,
+        "Beng": 0,
+        "Taml": 0,
+        "Telu": 0,
+        "Gujr": 0,
+        "Knda": 0,
+        "Mlym": 0,
+        "Orya": 0,
+        "Latn": 0,
+        "Other": 0,
+    }
     for ch in text:
         if ch.isspace() or ch.isdigit() or unicodedata.category(ch).startswith("P"):
             continue
@@ -40,6 +53,20 @@ def detect_scripts(text: str) -> dict[str, Any]:
             counts["Guru"] += 1
         elif 0x0600 <= cp <= 0x06FF:
             counts["Arab"] += 1
+        elif 0x0980 <= cp <= 0x09FF:
+            counts["Beng"] += 1
+        elif 0x0B80 <= cp <= 0x0BFF:
+            counts["Taml"] += 1
+        elif 0x0C00 <= cp <= 0x0C7F:
+            counts["Telu"] += 1
+        elif 0x0A80 <= cp <= 0x0AFF:
+            counts["Gujr"] += 1
+        elif 0x0C80 <= cp <= 0x0CFF:
+            counts["Knda"] += 1
+        elif 0x0D00 <= cp <= 0x0D7F:
+            counts["Mlym"] += 1
+        elif 0x0B00 <= cp <= 0x0B7F:
+            counts["Orya"] += 1
         elif (0x0041 <= cp <= 0x007A) or (0x00C0 <= cp <= 0x024F):
             counts["Latn"] += 1
         else:
@@ -47,9 +74,10 @@ def detect_scripts(text: str) -> dict[str, Any]:
     total = max(1, sum(counts.values()))
     dist = {k: round(v / total, 4) for k, v in counts.items() if v > 0}
     non_zero = [k for k, v in counts.items() if v > 0 and k != "Other"]
+    indic_count = sum(v for k, v in counts.items() if k not in ("Latn", "Other"))
     if len(non_zero) > 1:
         kind = "mixed-script"
-    elif counts["Latn"] > 0 and (counts["Deva"] > 0 or counts["Guru"] > 0):
+    elif counts["Latn"] > 0 and indic_count > 0:
         kind = "latin-with-indic"
     else:
         kind = "single-script"

@@ -12,6 +12,7 @@ from app.api.v1.ingestion import router as ingestion_router
 from app.api.v1.lang import router as lang_router
 from app.api.v1.learning import router as learning_router
 from app.api.v1.match import router as match_router
+from app.api.v1.multilingual import router as multilingual_router
 from app.api.v1.ops import router as ops_router
 from app.api.v1.problems import router as problems_router
 from app.api.v1.safety import router as safety_router
@@ -101,6 +102,7 @@ def create_app() -> FastAPI:
     app.include_router(submissions_vision_router)
     app.include_router(submissions_docs_router)
     app.include_router(submissions_audio_router)
+    app.include_router(multilingual_router)
 
     return app
 

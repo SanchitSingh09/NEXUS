@@ -11,6 +11,8 @@ from app.core.errors import AIServiceError
 from app.core.logging import get_logger
 from app.core.security import verify_service_token
 from app.core.text import normalize_text
+from app.schemas.multilingual import MultilingualProcessRequest
+from app.services.multilingual_service import detect_language_locally, process_multilingual_text
 from app.retrieval.db_loader import fetch_profile_display_map, fetch_public_problems, get_pg_conn
 from app.retrieval.fusion import aggregate_profiles, build_problem_queries, rrf_fuse
 from app.retrieval.indexer import index_manager
@@ -41,6 +43,7 @@ class SearchFilters(BaseModel):
 class ProfileSearchRequest(BaseModel):
     problem_id: str | None = None
     query: str | None = Field(default=None, min_length=3, max_length=2000)
+    canonical_query: str | None = Field(default=None, min_length=3, max_length=2000)
     k: int = Field(default=10, ge=1, le=50)
     mode: Literal["semantic", "keyword", "hybrid"] = "hybrid"
     filters: SearchFilters | None = None
@@ -86,7 +89,23 @@ async def search_profiles(request: Request, body: ProfileSearchRequest):
             raise AIServiceError("NOT_FOUND", "Problem not found", 404)
         queries = build_problem_queries(probs[0])
     else:
-        norm_q = normalize_text(body.query or "").normalized
+        raw_q = (body.query or "").strip()
+        effective_q = (body.canonical_query or "").strip()
+        if not effective_q:
+            det = detect_language_locally(raw_q)
+            if det.detected_language_code not in ("en", "unknown"):
+                ml = await process_multilingual_text(
+                    MultilingualProcessRequest(
+                        source_text=raw_q,
+                        expected_language=det.detected_language_code,
+                        target_display_language="en",
+                        canonical_language="en",
+                    )
+                )
+                effective_q = ml.canonical_text or raw_q
+            else:
+                effective_q = raw_q
+        norm_q = normalize_text(effective_q).normalized
         if len(norm_q) < 3:
             raise AIServiceError("VALIDATION_ERROR", "Query too short after normalisation", 422)
         queries = [norm_q]

@@ -20,6 +20,9 @@
 - **Voice & Audio Transcription (Phase 4):**
   - `inspect_and_prepare_audio()` ([audio_prep.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/services/audio_prep.py)) validates WAV/MP3/OGG/WEBM/M4A/FLAC/AAC/AIFF, extracts duration/sample-rate/channels via `wave` & `mutagen`, skips Gemini on silent WAVs (`rms < 35`), trims >1.5s leading/trailing silence into a separate processing copy, and enforces `SUBMISSION_MAX_AUDIO_SECONDS=180`.
   - `POST /ai/v1/submissions/transcribe-audio` ([submissions_audio.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/api/v1/submissions_audio.py)) sends inline audio via `GeminiLLMClient.generate_audio()` (`types.Part.from_bytes`), caches by `(sha256, AUDIO_TRANSCRIPTION_VERSION, model)`, and returns verbatim + readable transcripts in the original spoken language.
+- **Multilingual & Cross-Language Discovery (Phase 5):**
+  - `detect_language_locally()` & `process_multilingual_text()` ([multilingual_service.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/services/multilingual_service.py)) perform zero-token Unicode NFC normalization, script detection across 13 priority languages (including RTL `ur`), and single-call Gemini canonicalization + display translation with provenance caching (`MULTILINGUAL_VERSION="5.0.0"`).
+  - Cross-language semantic search in [search.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/api/v1/search.py) canonicalizes non-English queries into English before embedding with `BAAI/bge-small-en-v1.5` (`384`-d), preserving vector-space compatibility with the `2,926`-chunk `profiles` FAISS index.
 
 ## 2. Collaborator Discovery & Matching Pipeline
 - **Embedding Model:** `BAAI/bge-small-en-v1.5` (`384`-d normalized vectors).
