@@ -3,7 +3,7 @@
 ## 1. Database Engine & Migrations
 - **Engine:** PostgreSQL (`nexus_match`) accessed by Next.js via Prisma `6.19.3` (`@prisma/client`) and by `ai-service` via `psycopg` v3.
 - **Backup Location:** `backups/nexus_pre_ingestion_backup.sql` (2.3 MB pre-ingestion snapshot, git-ignored).
-- **Migrations (`prisma/migrations/`):** `init`, `phase3_indexing`, `phase4_matching`, `phase5_agent`, `phase6_multi_agent`, `phase7_learning`, `phase8_safety_eval`, `phase11_multilingual`, `phase12_model_data_api_integrations`, `20261129173000_phase1_multimodal_foundation`.
+- **Migrations (`prisma/migrations/`):** `init`, `phase3_indexing`, `phase4_matching`, `phase5_agent`, `phase6_multi_agent`, `phase7_learning`, `phase8_safety_eval`, `phase11_multilingual`, `phase12_model_data_api_integrations`, `20261129173000_phase1_multimodal_foundation`, `20261129181000_phase6_guided_sessions`.
 
 ## 2. Core Domain & Provenance Tables
 - **`users`** (`id`, `email` unique, `passwordHash`, `fullName`, `role`, `emailVerified`, `deletedAt`): Auth & ownership root.
@@ -15,6 +15,7 @@
 - **`skills` / `profile_skills`**: Canonical skill taxonomy and many-to-many profile skill levels (`1..5`).
 - **`domains` / `sdgs` / `problems` / `problem_sdgs`**: Societal challenges (`structured` JSONB, `extractedText`, `userConfirmedText`, `processingStatus`, `urgency`, `visibility`, `status`).
 - **`submission_assets`**: Uploaded multimodal attachments (`problemId`, `ownerId`, `storageKey`, `mimeType`, `extension`, `sizeBytes`, `sha256`, `inputCategory`, `pageCount`, `mediaMetadata` JSONB storing page/doc order, rotation, document extraction summaries, or audio `durationSeconds`/`sampleRate`/`channels`/`languageCode`/`verbatimTranscript`/`readableTranscript`, `processingStatus`).
+- **`guided_sessions`**: Phase 6 adaptive challenge-guidance sessions (`userId`, `problemId`, `originalDescription`, `contentFingerprint`, `assessmentStatus`, `questions` JSONB, `answers` JSONB, `skippedQuestionIds`, `improvedDescription`, `userEditedDescription`, `changeSummary` JSONB, `readinessStatus`, `confirmationStatus`, `roundCount`, `expiresAt`).
 - **`chunks`**: Indexed text chunks (`entityType`, `entityId`, `sourceType`, `faissId`, `contentHash`, `metadata` JSONB).
 - **`matches` / `match_runs` / `explanation_cache` / `shortlists` / `feedback_events`**: Matching runs, grounded evidence explanations, shortlists, and relevance feedback.
 - **`external_sources` / `external_records` / `import_jobs` / `entity_links`**:

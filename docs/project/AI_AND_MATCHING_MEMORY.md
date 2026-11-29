@@ -23,6 +23,8 @@
 - **Multilingual & Cross-Language Discovery (Phase 5):**
   - `detect_language_locally()` & `process_multilingual_text()` ([multilingual_service.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/services/multilingual_service.py)) perform zero-token Unicode NFC normalization, script detection across 13 priority languages (including RTL `ur`), and single-call Gemini canonicalization + display translation with provenance caching (`MULTILINGUAL_VERSION="5.0.0"`).
   - Cross-language semantic search in [search.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/api/v1/search.py) canonicalizes non-English queries into English before embedding with `BAAI/bge-small-en-v1.5` (`384`-d), preserving vector-space compatibility with the `2,926`-chunk `profiles` FAISS index.
+- **Guided Challenge Creation & Improvement (Phase 6):**
+  - `assess_and_generate_questions()` & `improve_challenge_description()` ([guided_service.py](file:///Users/sanchitsingh/Desktop/NEXUS/ai-service/app/services/guided_service.py)) assess informational completeness qualitatively, generate up to 5 adaptive plain-language questions (`free_text`, `single_select`, `multi_select`, `numeric_approx`, `optional_geography`, `existing_efforts`) with round limits (`GUIDED_MAX_ROUNDS=2`), and organize confirmed answers into an improved description without inventing facts or overwriting `originalDescription`.
 
 ## 2. Collaborator Discovery & Matching Pipeline
 - **Embedding Model:** `BAAI/bge-small-en-v1.5` (`384`-d normalized vectors).

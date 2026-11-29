@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.agent import router as agent_router
 from app.api.v1.analyze import router as analyze_router
+from app.api.v1.guided import router as guided_router
 from app.api.v1.health import router as health_router
 from app.api.v1.ingestion import router as ingestion_router
 from app.api.v1.lang import router as lang_router
@@ -103,6 +104,7 @@ def create_app() -> FastAPI:
     app.include_router(submissions_docs_router)
     app.include_router(submissions_audio_router)
     app.include_router(multilingual_router)
+    app.include_router(guided_router)
 
     return app
 

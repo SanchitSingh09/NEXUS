@@ -188,6 +188,7 @@ model User {
   auditLogs          AiRequest[]
   agentSessions      AgentSession[]
   agentMemories      AgentMemory[]
+  guidedSessions     GuidedSession[]
 
   @@index([email])
   @@index([role])
@@ -424,6 +425,7 @@ model Problem {
   teamProposals TeamProposal[]
   agentSessions AgentSession[]
   agentMemories AgentMemory[]
+  guidedSessions GuidedSession[]
 
   @@index([submitterId])
   @@index([domainId])
@@ -471,6 +473,40 @@ model SubmissionAsset {
   @@index([ownerId])
   @@index([processingStatus])
   @@map("submission_assets")
+}
+
+model GuidedSession {
+  id                    String    @id @default(uuid())
+  problemId             String?
+  problem               Problem?  @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  originalDescription   String
+  contentFingerprint    String
+  languageCode          String    @default("en")
+  assessmentStatus      String?
+  assessmentSummary     String?
+  questions             Json      @default("[]")
+  answers               Json      @default("{}")
+  skippedQuestionIds    String[]  @default([])
+  improvedDescription   String?
+  userEditedDescription String?
+  changeSummary         Json      @default("[]")
+  readinessStatus       String?
+  readinessSummary      String?
+  confirmationStatus    String    @default("pending")
+  modelVersion          String?
+  promptVersion         String?
+  roundCount            Int       @default(1)
+  status                String    @default("active")
+  expiresAt             DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([problemId])
+  @@index([status])
+  @@map("guided_sessions")
 }
 
 enum ExplanationStatus {

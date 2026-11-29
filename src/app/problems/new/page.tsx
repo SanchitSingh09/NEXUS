@@ -14,6 +14,7 @@ import {
   type SubmissionAssetSummary,
 } from "@/components/submissions/MultimodalInputFoundation";
 import { MultilingualChallengeBar } from "@/components/submissions/MultilingualChallengeBar";
+import { GuidedChallengeAssistant } from "@/components/submissions/GuidedChallengeAssistant";
 import type { InputMethod } from "@/lib/submissions/types";
 import type { TextDirection } from "@/lib/i18n/languages";
 
@@ -441,6 +442,19 @@ export default function SubmitProblemPage() {
                 submissionId={submissionId}
                 onDirectionChange={setDescriptionDir}
               />
+
+              {AI_ENABLED && (
+                <GuidedChallengeAssistant
+                  description={description}
+                  submissionId={submissionId}
+                  onApplyDescription={(nextText, andAnalyze) => {
+                    setDescription(nextText);
+                    if (andAnalyze) {
+                      void runAnalysis(nextText);
+                    }
+                  }}
+                />
+              )}
 
               {AI_ENABLED && (
                 <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-900/60 border border-indigo-500/30">
