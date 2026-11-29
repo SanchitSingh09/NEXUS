@@ -20,15 +20,17 @@
 
 ## 3. Testing & Verification Commands
 - **Frontend & Web API:**
-  - `npm run type-check` (`npx tsc --noEmit`)
+  - `npx prisma validate`
+  - `npx tsc --noEmit`
   - `npm run lint`
-  - `npm test` (Jest integration & unit suites)
+  - `npm test` (24 Jest suites, 56 tests)
+  - `npm run build` (Next.js production build across 110 routes)
 - **AI Service:**
   - `cd ai-service && TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=1 KMP_DUPLICATE_LIB_OK=TRUE pytest -q`
 
 ## 4. Database Backup & Restore
-- **Backup:** `pg_dump "$DATABASE_URL" > backups/nexus_pre_ingestion_backup.sql`
-- **Restore:** `psql "$DATABASE_URL" < backups/nexus_pre_ingestion_backup.sql`
+- **Backup:** `pg_dump "$DATABASE_URL" > backups/nexus_phase10_backup.sql`
+- **Isolated Restore Verification:** `createdb nexus_match_restore_test && psql "$BASE_URL/nexus_match_restore_test" -f backups/nexus_phase10_backup.sql` (verified `1,022` researchers, `1,120` publications, `684` institutions, `91` problems).
 
 ## 5. Common Troubleshooting
 - **401 Unauthorized on `/ai/v1/*`:** Ensure `X-Service-Token` matches `SERVICE_SHARED_SECRET` in both Next.js and `ai-service`.

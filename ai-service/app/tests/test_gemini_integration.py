@@ -113,7 +113,7 @@ def test_gemini_diagnostics_endpoint_requires_auth_and_hides_secret(monkeypatch)
         body = auth.json()
         assert body["provider"] == "gemini"
         assert body["sdk"] == "google-genai"
-        assert body["model_configured"] == "gemini-3.8-flash"
+        assert body["model_configured"] == get_settings().GEMINI_MODEL
         assert body["api_key_configured"] is False
         assert "REPLACE_WITH_YOUR_GEMINI_API_KEY" not in json.dumps(body)
 

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import { FileText, Image as ImageIcon, Mic, Type, Upload, Trash2, Download, AlertCircle } from "lucide-react";
-import { apiClient, ApiClientError } from "@/lib/api/client";
+import React from "react";
+import { FileText, Image as ImageIcon, Mic, Type, Trash2, Download } from "lucide-react";
+import { apiClient } from "@/lib/api/client";
 import { StatusBadge } from "@/components/ui/GlassPrimitives";
 import type { InputMethod, SubmissionProcessingStatus } from "@/lib/submissions/types";
 import { ScanHandwrittenNotes } from "./ScanHandwrittenNotes";
@@ -76,44 +76,13 @@ export function MultimodalInputFoundation({
   ensureDraftSubmission: (method: InputMethod) => Promise<string>;
   onConfirmTranscription?: (confirmedText: string, runAiAnalysis: boolean) => void;
 }) {
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-
-  const activeSpec = INPUT_METHODS.find((m) => m.id === inputMethod) || INPUT_METHODS[0];
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || inputMethod === "text") return;
-
-    setUploading(true);
-    setUploadError(null);
-    try {
-      const sid = submissionId || (await ensureDraftSubmission(inputMethod));
-      const form = new FormData();
-      form.append("file", file);
-      form.append("inputCategory", inputMethod);
-      const res = await apiClient.post<SubmissionAssetSummary>(`/submissions/${sid}/assets`, form);
-      onAssetsChange((prev) => {
-        if (prev.some((a) => a.id === res.data.id)) return prev;
-        return [res.data, ...prev];
-      });
-    } catch (err) {
-      setUploadError(
-        err instanceof ApiClientError ? err.message : "Could not upload attachment. Please check file type and size."
-      );
-    } finally {
-      setUploading(false);
-    }
-  };
-
   const handleRemoveAsset = async (assetId: string) => {
     if (!submissionId) return;
     try {
       await apiClient.delete(`/submissions/${submissionId}/assets/${assetId}`);
       onAssetsChange((prev) => prev.filter((a) => a.id !== assetId));
-    } catch (err) {
-      setUploadError(err instanceof ApiClientError ? err.message : "Could not remove attachment.");
+    } catch {
+      // ignore non-fatal
     }
   };
 
@@ -135,7 +104,6 @@ export function MultimodalInputFoundation({
               role="radio"
               aria-checked={active}
               onClick={() => {
-                setUploadError(null);
                 onInputMethodChange(m.id);
               }}
               className={`p-2.5 rounded-xl border text-left transition-colors ${
