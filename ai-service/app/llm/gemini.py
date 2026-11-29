@@ -58,7 +58,10 @@ class GeminiLLMClient(LLMClient):
         if self._client is None:
             self._client = genai.Client(
                 api_key=self.api_key,
-                http_options=types.HttpOptions(timeout=self.timeout_ms),
+                http_options=types.HttpOptions(
+                    timeout=self.timeout_ms,
+                    retry_options=types.HttpRetryOptions(attempts=1),
+                ),
             )
         return self._client
 
@@ -132,7 +135,8 @@ class GeminiLLMClient(LLMClient):
             for attempt in range(2):
                 try:
                     response = await asyncio.wait_for(
-                        client.aio.models.generate_content(
+                        asyncio.to_thread(
+                            client.models.generate_content,
                             model=self.model,
                             contents=prompt_content,
                             config=config,
@@ -198,7 +202,7 @@ class GeminiLLMClient(LLMClient):
         try:
             client = self._get_client()
             info = await asyncio.wait_for(
-                client.aio.models.get(model=self.model),
+                asyncio.to_thread(client.models.get, model=self.model),
                 timeout=8.0,
             )
             return True, getattr(info, "name", self.model) or self.model

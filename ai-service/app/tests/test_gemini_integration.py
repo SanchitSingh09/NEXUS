@@ -78,14 +78,11 @@ def test_gemini_structured_output_with_mocked_sdk_response(monkeypatch):
         usage_metadata = _FakeUsage()
 
     class _FakeModels:
-        async def generate_content(self, **kwargs):
+        def generate_content(self, **kwargs):
             return _FakeResponse()
 
-    class _FakeAio:
-        models = _FakeModels()
-
     class _FakeClient:
-        aio = _FakeAio()
+        models = _FakeModels()
 
     monkeypatch.setattr(client, "_get_client", lambda: _FakeClient())
     res = asyncio.run(
