@@ -24,6 +24,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
   // Avoid flashing public navbar on protected workspace routes while auth initializes
   const isProtectedWorkspaceRoute =
     pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/problems") ||
     pathname.startsWith("/my-problems") ||
     pathname.startsWith("/notifications") ||
     pathname.startsWith("/account-settings") ||

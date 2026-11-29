@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Sparkles, RotateCcw, X, HelpCircle, AlertTriangle } from "lucide-react";
+import { Sparkles, RotateCcw, X, AlertTriangle } from "lucide-react";
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import { useApiQuery } from "@/hooks/useApi";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -74,6 +74,7 @@ export default function SubmitProblemPage() {
   const [stakeholdersRaw, setStakeholdersRaw] = useState("");
   const [selectedSdgs, setSelectedSdgs] = useState<number[]>([]);
   const [requiredSkills, setRequiredSkills] = useState<string[]>([]);
+  const [newSkill, setNewSkill] = useState("");
   const [desiredOutcome, setDesiredOutcome] = useState("");
   const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [submitting, setSubmitting] = useState(false);
@@ -174,7 +175,6 @@ export default function SubmitProblemPage() {
       .filter(Boolean)
       .join("\n");
     const updatedText = qaLines ? `${description}\n\nAdditional details:\n${qaLines}` : description;
-    setDescription(updatedText);
     runAnalysis(updatedText);
   };
 
@@ -305,16 +305,8 @@ export default function SubmitProblemPage() {
     return <EmailVerificationGate email={user.email} returnTo="/problems/new" />;
   }
 
-  const confLevel = !aiResult
-    ? null
-    : aiResult.structure.confidence >= 0.75
-    ? "high"
-    : aiResult.structure.confidence >= 0.45
-    ? "medium"
-    : "low";
-
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-3xl pt-4 sm:pt-6 pb-12 space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-white">Submit a Societal Challenge</h1>
         <p className="text-sm text-slate-300 mt-1">Step {step} of 3</p>
@@ -401,27 +393,200 @@ export default function SubmitProblemPage() {
               )}
 
               {aiResult && (
-                <div className="p-4 rounded-xl bg-slate-900/70 border border-indigo-400/40 space-y-3">
+                <div className="p-4 rounded-xl bg-slate-900/75 border border-indigo-400/40 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <StatusBadge
-                        label={`Model confidence: ${confLevel} (${Math.round(aiResult.structure.confidence * 100)}%)`}
-                        variant={confLevel === "high" ? "success" : confLevel === "medium" ? "warning" : "danger"}
+                        label="Semantic Analysis Complete — Review & Edit"
+                        variant="success"
                       />
-                      <span
-                        title="Confidence is the model's own estimate and may be wrong."
-                        className="text-slate-400 cursor-help"
-                      >
-                        <HelpCircle className="w-4 h-4" aria-label="Confidence is the model's own estimate and may be wrong." />
-                      </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShowHowDecided((v) => !v)}
                       className="text-xs text-indigo-300 hover:underline"
                     >
-                      {showHowDecided ? "Hide details" : "How was this decided?"}
+                      {showHowDecided ? "Hide model details" : "Model & skill details"}
                     </button>
+                  </div>
+
+                  {/* Immediately visible & editable extracted analysis fields */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label htmlFor="ai-domain" className="block text-xs font-medium text-slate-300 mb-1">
+                        Primary Domain {renderMarker("domain")}
+                      </label>
+                      <select
+                        id="ai-domain"
+                        value={domainSlug}
+                        onChange={(e) => {
+                          clearMarker("domain");
+                          setDomainSlug(e.target.value);
+                        }}
+                        className="glass-input w-full px-3 py-2 rounded-lg text-xs"
+                      >
+                        <option value="">Select a domain</option>
+                        {domains.data?.map((d) => (
+                          <option key={d.slug} value={d.slug}>{d.name}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label htmlFor="ai-subdomain" className="block text-xs font-medium text-slate-300 mb-1">
+                        Research Area / Subdomain {renderMarker("subdomain")}
+                      </label>
+                      <input
+                        id="ai-subdomain"
+                        type="text"
+                        value={subdomain}
+                        onChange={(e) => {
+                          clearMarker("subdomain");
+                          setSubdomain(e.target.value);
+                        }}
+                        className="glass-input w-full px-3 py-2 rounded-lg text-xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="ai-urgency" className="block text-xs font-medium text-slate-300 mb-1">
+                        Urgency {renderMarker("urgency")}
+                      </label>
+                      <select
+                        id="ai-urgency"
+                        value={urgency}
+                        onChange={(e) => {
+                          clearMarker("urgency");
+                          setUrgency(e.target.value as "low" | "medium" | "high" | "critical");
+                        }}
+                        className="glass-input w-full px-3 py-2 rounded-lg text-xs"
+                      >
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="critical">Critical</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label htmlFor="ai-geography" className="block text-xs font-medium text-slate-300 mb-1">
+                        Geography {renderMarker("geography")}
+                      </label>
+                      <input
+                        id="ai-geography"
+                        type="text"
+                        value={geography}
+                        onChange={(e) => {
+                          clearMarker("geography");
+                          setGeography(e.target.value);
+                        }}
+                        placeholder="e.g., Rural communities, Tiruppur"
+                        className="glass-input w-full px-3 py-2 rounded-lg text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="ai-stakeholders" className="block text-xs font-medium text-slate-300 mb-1">
+                      Stakeholders (comma-separated) {renderMarker("stakeholders")}
+                    </label>
+                    <input
+                      id="ai-stakeholders"
+                      type="text"
+                      value={stakeholdersRaw}
+                      onChange={(e) => {
+                        clearMarker("stakeholders");
+                        setStakeholdersRaw(e.target.value);
+                      }}
+                      className="glass-input w-full px-3 py-2 rounded-lg text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <span className="block text-xs font-medium text-slate-300 mb-1.5">
+                      Required Skills {renderMarker("skills")}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5 mb-2">
+                      {requiredSkills.map((sk) => (
+                        <span
+                          key={sk}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-indigo-950/80 border border-indigo-500/40 text-indigo-100"
+                        >
+                          {sk}
+                          <button
+                            type="button"
+                            aria-label={`Remove ${sk}`}
+                            onClick={() => {
+                              clearMarker("skills");
+                              setRequiredSkills((prev) => prev.filter((x) => x !== sk));
+                            }}
+                            className="hover:text-rose-300"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={newSkill}
+                        onChange={(e) => setNewSkill(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && newSkill.trim()) {
+                            e.preventDefault();
+                            const val = newSkill.trim();
+                            if (!requiredSkills.some((s) => s.toLowerCase() === val.toLowerCase())) {
+                              clearMarker("skills");
+                              setRequiredSkills((prev) => [...prev, val]);
+                            }
+                            setNewSkill("");
+                          }
+                        }}
+                        placeholder="Add a skill and press Enter..."
+                        className="glass-input flex-1 px-3 py-1.5 rounded-lg text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const val = newSkill.trim();
+                          if (val && !requiredSkills.some((s) => s.toLowerCase() === val.toLowerCase())) {
+                            clearMarker("skills");
+                            setRequiredSkills((prev) => [...prev, val]);
+                          }
+                          setNewSkill("");
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="block text-xs font-medium text-slate-300 mb-1.5">
+                      Suggested UN SDGs {renderMarker("sdgs")}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {sdgs.data?.map((s) => {
+                        const active = selectedSdgs.includes(s.number);
+                        return (
+                          <button
+                            key={s.number}
+                            type="button"
+                            onClick={() => toggleSdg(s.number)}
+                            aria-pressed={active}
+                            className={`px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors ${
+                              active
+                                ? "bg-indigo-600 text-white border-indigo-400"
+                                : "bg-slate-800/60 text-slate-400 border-slate-700/60 hover:text-slate-200"
+                            }`}
+                          >
+                            SDG {s.number}: {s.name}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   {!aiResult.structure.is_in_scope && (
@@ -507,8 +672,6 @@ export default function SubmitProblemPage() {
                 />
               </div>
 
-              {AI_ENABLED && <HowNexusReadsPanel text={description} />}
-
               <div className="flex justify-end">
                 <button
                   type="button"
@@ -519,6 +682,12 @@ export default function SubmitProblemPage() {
                   Next: Context &amp; Domain
                 </button>
               </div>
+
+              {AI_ENABLED && (
+                <div className="pt-2 border-t border-slate-800/70">
+                  <HowNexusReadsPanel text={description} defaultOpen={false} />
+                </div>
+              )}
             </div>
           )}
 

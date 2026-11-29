@@ -458,7 +458,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main id="main-content" className="flex-1 px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 lg:pt-10 pb-10 max-w-7xl w-full mx-auto">
           {children}
         </main>
       </div>
