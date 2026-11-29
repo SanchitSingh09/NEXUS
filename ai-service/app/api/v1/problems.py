@@ -9,7 +9,15 @@ from pydantic import BaseModel, Field
 from app.core.errors import AIServiceError
 from app.core.logging import get_logger
 from app.core.security import verify_service_token
-from app.llm.errors import LLMRateLimited, LLMTimeout, LLMUnavailable
+from app.llm.errors import (
+    LLMAuthError,
+    LLMBadOutput,
+    LLMNotConfigured,
+    LLMQuotaExhausted,
+    LLMRateLimited,
+    LLMTimeout,
+    LLMUnavailable,
+)
 from app.llm.prompts.loader import load_prompt_registry
 from app.services.breakdown import suggest_problem_breakdown
 from app.services.extraction import extract_structure
@@ -44,10 +52,20 @@ async def structure_problem(request: Request, body: StructureRequest):
     )
     try:
         return await extract_structure(body.text, variant=body.variant)
-    except (LLMTimeout, LLMUnavailable) as exc:
-        raise AIServiceError("AI_UNAVAILABLE", exc.message, 503) from exc
+    except LLMNotConfigured as exc:
+        raise AIServiceError("AI_NOT_CONFIGURED", exc.message, 503) from exc
+    except LLMAuthError as exc:
+        raise AIServiceError("AI_AUTH_ERROR", exc.message, 502) from exc
+    except LLMQuotaExhausted as exc:
+        raise AIServiceError("AI_QUOTA_EXHAUSTED", exc.message, 429) from exc
     except LLMRateLimited as exc:
         raise AIServiceError("RATE_LIMITED", exc.message, 429) from exc
+    except LLMBadOutput as exc:
+        raise AIServiceError("AI_BAD_OUTPUT", exc.message, 502) from exc
+    except LLMTimeout as exc:
+        raise AIServiceError("AI_TIMEOUT", exc.message, 504) from exc
+    except LLMUnavailable as exc:
+        raise AIServiceError("AI_UNAVAILABLE", exc.message, 503) from exc
 
 
 @router.post("/problems/breakdown")

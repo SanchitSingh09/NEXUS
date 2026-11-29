@@ -15,6 +15,7 @@ from app.core.text import basic_quality_flags, detect_language, detect_pii, norm
 from app.llm.base import LLMClient, LLMMessage
 from app.llm.errors import LLMTimeout, LLMUnavailable
 from app.llm.factory import get_llm_client
+from app.llm.gemini import GeminiLLMClient
 from app.llm.prompts.loader import get_prompt
 from app.models.loader import load_all_models
 from app.models.registry import registry
@@ -383,8 +384,8 @@ async def extract_structure(
         try:
             run_out = await _run_single_variant(norm.normalized, chosen_variant, llm, seed=seed, temperature=0.0)
         except (LLMUnavailable, LLMTimeout):
-            # When external Ollama/hosted LLM is unreachable, use local BAAI/bge-small-en-v1.5 semantic extraction
-            if llm_client is not None:
+            # Never silently fall back when Gemini or an explicit llm_client is configured
+            if llm_client is not None or isinstance(llm, GeminiLLMClient):
                 raise
             run_out = extract_with_local_embeddings(norm.normalized)
             flags.append("local_semantic_engine")

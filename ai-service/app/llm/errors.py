@@ -23,3 +23,18 @@ class LLMBadOutput(LLMError):
 class LLMRateLimited(LLMError):
     def __init__(self, message: str = "LLM provider rate limit exceeded") -> None:
         super().__init__("LLM_RATE_LIMITED", message)
+
+
+class LLMNotConfigured(LLMError):
+    def __init__(self, message: str = "Gemini API key is not configured on the server") -> None:
+        super().__init__("LLM_NOT_CONFIGURED", message)
+
+
+class LLMAuthError(LLMError):
+    def __init__(self, message: str = "Gemini API credentials were rejected by the provider") -> None:
+        super().__init__("LLM_AUTH_ERROR", message)
+
+
+class LLMQuotaExhausted(LLMError):
+    def __init__(self, message: str = "Gemini API free-tier quota has been exhausted; please retry later") -> None:
+        super().__init__("LLM_QUOTA_EXHAUSTED", message)

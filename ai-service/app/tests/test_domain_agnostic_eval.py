@@ -3,9 +3,23 @@
 from __future__ import annotations
 
 import asyncio
+import pytest
 
+from app.config import get_settings
+from app.llm.factory import get_llm_client
 from app.schemas.problem import ProblemStructure
 from app.services.extraction import extract_structure
+
+
+@pytest.fixture(autouse=True)
+def _use_offline_semantic_fallback(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:19999")
+    get_settings.cache_clear()
+    get_llm_client.cache_clear()
+    yield
+    get_settings.cache_clear()
+    get_llm_client.cache_clear()
 
 
 EVAL_CASES_20: list[tuple[str, str, set[str]]] = [

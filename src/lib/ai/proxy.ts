@@ -66,7 +66,7 @@ export async function proxyToAiService(
         "X-Request-ID": ctx.requestId,
       },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(65_000),
     });
 
     const latencyMs = Date.now() - startedAt;
@@ -86,12 +86,13 @@ export async function proxyToAiService(
       }).catch(() => {});
 
       if (res.status >= 500) {
-        return apiError(
-          "AI_UNAVAILABLE",
-          "The AI analysis service encountered an error. You can continue using the form normally.",
-          503,
-          ctx.requestId
-        );
+        const passthroughCodes = new Set(["AI_NOT_CONFIGURED", "AI_AUTH_ERROR", "AI_TIMEOUT", "AI_BAD_OUTPUT"]);
+        const safeCode = errObj?.code && passthroughCodes.has(errObj.code) ? errObj.code : "AI_UNAVAILABLE";
+        const safeMessage =
+          errObj?.code && passthroughCodes.has(errObj.code) && errObj.message
+            ? errObj.message
+            : "The AI analysis service encountered an error. You can continue using the form normally.";
+        return apiError(safeCode, safeMessage, res.status, ctx.requestId);
       }
 
       return apiError(

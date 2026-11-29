@@ -1,6 +1,9 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Query
 
 from app.config import get_settings
+from app.core.security import verify_service_token
+from app.llm.base import LLMMessage
+from app.llm.errors import LLMError, LLMQuotaExhausted
 from app.llm.factory import get_llm_client
 from app.models.registry import registry
 from app.retrieval.indexer import index_manager
@@ -64,14 +67,83 @@ async def inference_health():
         emb_ok = len(vec) == 1 and len(vec[0]) > 0
         emb_dim = len(vec[0]) if emb_ok else 0
 
+    is_gemini = settings.LLM_PROVIDER == "gemini"
+    creds_ok = settings.is_gemini_configured if is_gemini else bool(settings.LLM_API_KEY)
+    configured_model = settings.GEMINI_MODEL if is_gemini else (llm_model or settings.LLM_MODEL)
+
+    if is_gemini and not creds_ok:
+        status = "not_configured"
+        mode = "gemini_unconfigured"
+    elif is_gemini and not llm_ok:
+        status = "degraded"
+        mode = "gemini_unreachable"
+    elif llm_ok:
+        status = "operational"
+        mode = "llm_primary"
+    elif emb_ok:
+        status = "operational"
+        mode = "local_semantic_embedding"
+    else:
+        status = "unavailable"
+        mode = "none"
+
     return {
-        "status": "operational" if (llm_ok or emb_ok) else "unavailable",
-        "extraction_mode": "llm_primary" if llm_ok else ("local_semantic_embedding" if emb_ok else "none"),
+        "status": status,
+        "extraction_mode": mode,
         "embedding_inference_ok": emb_ok,
         "embedding_model": registry.embedding_model_name or settings.EMBEDDING_MODEL_NAME,
         "embedding_dim": emb_dim,
         "llm_provider": settings.LLM_PROVIDER,
-        "llm_model": llm_model or settings.LLM_MODEL,
+        "llm_model": configured_model,
         "llm_reachable": llm_ok,
-        "credentials_configured": bool(settings.LLM_API_KEY),
+        "credentials_configured": creds_ok,
+    }
+
+
+@router.get("/ai/v1/health/gemini-diagnostics", dependencies=[Depends(verify_service_token)])
+async def gemini_diagnostics(probe: bool = Query(default=False)):
+    """Service-authenticated Gemini diagnostic check (never exposes API key)."""
+    settings = get_settings()
+    configured = settings.is_gemini_configured
+    client = get_llm_client()
+    reachable, model_name = await client.health_check() if configured else (False, settings.GEMINI_MODEL)
+
+    structured_ok: bool | None = None
+    quota_error = False
+    error_code: str | None = None
+    message: str | None = None
+
+    if not configured:
+        error_code = "AI_NOT_CONFIGURED"
+        message = "GEMINI_API_KEY is missing or still set to the placeholder value."
+    elif probe:
+        try:
+            res = await client.generate(
+                [LLMMessage(role="user", content='Return JSON: {"ok": true}')],
+                max_tokens=32,
+                json_schema={"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]},
+                timeout=15.0,
+            )
+            structured_ok = bool(res.parsed and res.parsed.get("ok") is True)
+        except LLMQuotaExhausted as exc:
+            structured_ok = False
+            quota_error = True
+            error_code = exc.code
+            message = exc.message
+        except LLMError as exc:
+            structured_ok = False
+            error_code = exc.code
+            message = exc.message
+
+    return {
+        "provider": "gemini",
+        "sdk": "google-genai",
+        "api_key_configured": configured,
+        "model_configured": settings.GEMINI_MODEL,
+        "model_reported": model_name,
+        "provider_reachable": reachable,
+        "structured_output_ok": structured_ok,
+        "quota_error": quota_error,
+        "error_code": error_code,
+        "message": message,
     }
