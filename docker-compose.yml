@@ -51,7 +51,11 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD:-nexus_dev}@postgres:5432/${POSTGRES_DB:-nexus_match}
       REDIS_URL: redis://redis:6379/0
       SERVICE_SHARED_SECRET: ${SERVICE_SHARED_SECRET:-nexus-dev-ai-shared-secret-change-me}
-      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      GEMINI_MAX_OUTPUT_TOKENS: ${GEMINI_MAX_OUTPUT_TOKENS:-4096}
+      GEMINI_REQUEST_TIMEOUT_MS: ${GEMINI_REQUEST_TIMEOUT_MS:-60000}
       LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
       OLLAMA_BASE_URL: http://ollama:11434
       AI_WORKERS: ${AI_WORKERS:-1}
@@ -90,7 +94,9 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD:-nexus_dev}@postgres:5432/${POSTGRES_DB:-nexus_match}
       REDIS_URL: redis://redis:6379/0
       SERVICE_SHARED_SECRET: ${SERVICE_SHARED_SECRET:-nexus-dev-ai-shared-secret-change-me}
-      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
     volumes:
       - models_cache:/models
       - index_data:/app/data/indexes
