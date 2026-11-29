@@ -16,7 +16,7 @@ const FinalizeSchema = z
     urgency: z.enum(["low", "medium", "high", "critical"]).default("medium"),
     stakeholders: z.array(z.string().max(120)).max(25).default([]),
     sdgTags: z.array(z.number().int().min(1).max(17)).max(17).default([]),
-    visibility: z.enum(["public", "private"]).default("public"),
+    visibility: z.enum(["public", "private", "organisation_only", "restricted_collaboration"]).default("private"),
     structured: z.record(z.string(), z.unknown()).nullable().optional(),
     userConfirmedText: z.string().max(20000).nullable().optional(),
   })

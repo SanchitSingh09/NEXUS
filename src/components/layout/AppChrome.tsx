@@ -26,6 +26,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/problems") ||
     pathname.startsWith("/drafts") ||
+    pathname.startsWith("/privacy") ||
     pathname.startsWith("/my-problems") ||
     pathname.startsWith("/notifications") ||
     pathname.startsWith("/account-settings") ||

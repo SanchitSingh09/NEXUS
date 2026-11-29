@@ -127,7 +127,9 @@ export default function SubmitProblemPage() {
   const [requiredSkills, setRequiredSkills] = useState<string[]>([]);
   const [newSkill, setNewSkill] = useState("");
   const [desiredOutcome, setDesiredOutcome] = useState("");
-  const [visibility, setVisibility] = useState<"public" | "private">("public");
+  const [visibility, setVisibility] = useState<
+    "public" | "private" | "organisation_only" | "restricted_collaboration"
+  >("private");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
@@ -1406,11 +1408,17 @@ export default function SubmitProblemPage() {
                 <select
                   id="prob-vis"
                   value={visibility}
-                  onChange={(e) => setVisibility(e.target.value as "public" | "private")}
+                  onChange={(e) =>
+                    setVisibility(
+                      e.target.value as "public" | "private" | "organisation_only" | "restricted_collaboration"
+                    )
+                  }
                   className="glass-input w-full px-3 py-2.5 rounded-xl text-sm"
                 >
-                  <option value="public">Public (visible in directory)</option>
-                  <option value="private">Private (visible only to you and admins)</option>
+                  <option value="private">Private (visible only to you and audited admins)</option>
+                  <option value="organisation_only">Organisation-only (members of your organisation)</option>
+                  <option value="restricted_collaboration">Restricted Collaboration (invited collaborators only)</option>
+                  <option value="public">Public Discovery (challenge text discoverable; raw attachments stay restricted)</option>
                 </select>
               </div>
 

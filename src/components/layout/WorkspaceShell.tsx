@@ -45,6 +45,7 @@ function getPageTitle(pathname: string): string {
   if (pathname === "/problems" || pathname.startsWith("/domains")) return "Explore Challenges";
   if (pathname.startsWith("/my-problems")) return "My Challenges";
   if (pathname.startsWith("/drafts")) return "My Drafts";
+  if (pathname.startsWith("/privacy")) return "Privacy & Sharing";
   if (pathname.startsWith("/researchers")) return "Researchers";
   if (pathname.startsWith("/experts")) return "Industry & Experts";
   if (pathname.startsWith("/assistant")) return "Match Assistant";
@@ -189,6 +190,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       ? [{ href: "/profile", label: "My Profile", icon: UserCheck }]
       : []),
     ...(user?.role === "admin" ? [{ href: "/admin", label: "Admin Console", icon: Shield }] : []),
+    { href: "/privacy", label: "Privacy & Sharing", icon: Shield },
     { href: "/account-settings", label: "Settings", icon: Settings },
     { href: "/ai-transparency", label: "Help & Transparency", icon: HelpCircle },
   ];

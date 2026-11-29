@@ -59,6 +59,8 @@ enum ProblemStatus {
 enum Visibility {
   public
   private
+  organisation_only
+  restricted_collaboration
 }
 
 enum MatchStatus {
@@ -170,6 +172,7 @@ model User {
   autoTranslateContent  Boolean   @default(true)
   showOriginalByDefault Boolean   @default(false)
   feedbackOptOut        Boolean   @default(false)
+  organisationId        String?
   deletedAt          DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
@@ -190,6 +193,9 @@ model User {
   agentMemories      AgentMemory[]
   guidedSessions     GuidedSession[]
   relationshipFeedbacks ChallengeRelationshipFeedback[]
+  collaboratorGrants ChallengeCollaborator[]
+  consentRecords     ConsentRecord[]
+  dataExports        DataExportRequest[]
 
   @@index([email])
   @@index([role])
@@ -399,7 +405,8 @@ model Problem {
   urgency       ProblemUrgency @default(medium)
   stakeholders  String[]
   status        ProblemStatus  @default(draft)
-  visibility    Visibility     @default(public)
+  visibility    Visibility     @default(private)
+  organisationId String?
   structured         Json?
   attachments        Json?
   inputMethod        InputMethod                @default(text)
@@ -437,6 +444,8 @@ model Problem {
   guidedSessions GuidedSession[]
   sourceRelationships ChallengeRelationship[] @relation("SourceProblemRelationships")
   targetRelationships ChallengeRelationship[] @relation("TargetProblemRelationships")
+  collaborators       ChallengeCollaborator[]
+  consentRecords      ConsentRecord[]
 
   @@index([submitterId])
   @@index([domainId])
@@ -595,6 +604,66 @@ model ChallengeRelationshipFeedback {
   @@unique([relationshipId, userId])
   @@index([relationshipId])
   @@map("challenge_relationship_feedbacks")
+}
+
+model ChallengeCollaborator {
+  id              String    @id @default(uuid())
+  problemId       String
+  problem         Problem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  userId          String?
+  user            User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  invitedEmail    String
+  permissionLevel String    @default("view")
+  inviteTokenHash String?
+  status          String    @default("pending")
+  invitedById     String
+  expiresAt       DateTime?
+  acceptedAt      DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([problemId, invitedEmail])
+  @@index([problemId])
+  @@index([userId])
+  @@index([status])
+  @@map("challenge_collaborators")
+}
+
+model ConsentRecord {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problemId      String?
+  problem        Problem?  @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  purpose        String
+  provider       String    @default("google_gemini")
+  dataCategories String[]  @default([])
+  noticeVersion  String    @default("2026-11-29.v1")
+  status         String    @default("granted")
+  grantedAt      DateTime  @default(now())
+  withdrawnAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([userId, purpose])
+  @@index([userId])
+  @@map("consent_records")
+}
+
+model DataExportRequest {
+  id           String    @id @default(uuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status       String    @default("completed")
+  format       String    @default("json")
+  storageKey   String?
+  expiresAt    DateTime?
+  downloadedAt DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId])
+  @@map("data_export_requests")
 }
 
 enum ExplanationStatus {

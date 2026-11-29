@@ -45,13 +45,28 @@ export const POST = withApiHandler(
       }
     }
 
+    const actor = await prisma.user.findUnique({
+      where: { id: session.sub },
+      select: { organisationId: true },
+    });
+
     // Strictly enforce visibility & non-deleted status on the backend
     const eligible = await prisma.problem.findMany({
       where: {
         deletedAt: null,
         status: { not: "draft" },
         ...(body.sourceProblemId ? { id: { not: body.sourceProblemId } } : {}),
-        OR: [{ visibility: "public" }, { submitterId: session.sub }],
+        OR: [
+          { visibility: "public" },
+          { submitterId: session.sub },
+          ...(actor?.organisationId
+            ? [{ visibility: "organisation_only" as const, organisationId: actor.organisationId }]
+            : []),
+          {
+            visibility: "restricted_collaboration" as const,
+            collaborators: { some: { userId: session.sub, status: "accepted" } },
+          },
+        ],
       },
       orderBy: { updatedAt: "desc" },
       take: 60,
