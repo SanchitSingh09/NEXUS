@@ -12,6 +12,7 @@ from app.models.loader import load_all_models
 from app.models.registry import registry
 from app.schemas.problem import ProblemStructure, SDG_NAMES
 from app.services.catalogue import catalogue, init_catalogue
+from app.services.consistency import validate_title_quality
 from app.services.taxonomy import TAXONOMY_VERSION, ensure_taxonomy_index, taxonomy_index
 
 _DOMAIN_STAKEHOLDERS: dict[str, list[str]] = {
@@ -67,18 +68,22 @@ def _title_case(phrase: str) -> str:
 
 def _clean_clause(raw: str) -> str:
     cut = re.split(
-        r"\b(?:leading to|causing|resulting in|due to|because|which|that|across|during|while|where|in order to)\b",
+        r"\b(?:leading to|causing|resulting in|due to|because|which|that|across|during|while|where|in order to|with almost no)\b",
         raw,
         maxsplit=1,
         flags=re.IGNORECASE,
     )[0]
     cut = re.sub(r"^(?:of|to|with|for|the|a|an)\s+", "", cut.strip(), flags=re.IGNORECASE)
     words = [w for w in cut.strip(" .,;:").split() if w]
-    return " ".join(words[:7])
+    trimmed = words[:7]
+    dangling = {"and", "or", "of", "in", "for", "with", "to", "by", "from", "the", "a", "an", "no", "almost", "real-time", "flash", "daily"}
+    while len(trimmed) > 2 and trimmed[-1].lower() in dangling:
+        trimmed.pop()
+    return " ".join(trimmed)
 
 
 def _derive_title(text: str, subdomain: str, geography: str | None) -> str:
-    """Synthesize a concise, problem-focused title from deficit/hazard clauses or semantic subdomain."""
+    """Synthesize a concise, grammatically complete problem-focused title."""
     deficit_patterns = [
         (r"\black(?:ing)?\s+(?:of\s+)?([^.,;!?]{6,90})", "Lack of"),
         (r"\babsence\s+of\s+([^.,;!?]{6,90})", "Absence of"),
@@ -116,7 +121,7 @@ def _derive_title(text: str, subdomain: str, geography: str | None) -> str:
                     break
 
     if not core_title:
-        core_title = subdomain
+        core_title = f"{subdomain} Challenges"
 
     if geography:
         geo_clean = _title_case(geography)
@@ -128,7 +133,8 @@ def _derive_title(text: str, subdomain: str, geography: str | None) -> str:
     words = core_title.split()
     if len(words) > 12:
         core_title = " ".join(words[:12])
-    return core_title[:135].rstrip(".,;:")
+    validated_title, _, _ = validate_title_quality(core_title, subdomain, geography)
+    return validated_title
 
 
 def _assess_urgency(text_lower: str) -> tuple[str, str, list[str]]:
@@ -188,6 +194,35 @@ def _summarize_problem(text: str) -> str:
     return summary[:295] + ("..." if len(summary) > 295 else "")
 
 
+def _understand_problem(text: str, subdomain: str, geography: str | None) -> dict[str, Any]:
+    """Conceptual problem understanding stage (central problem, context, causes, limitations, outcomes)."""
+    cause_m = re.search(r"\b(?:due to|because of|caused by|because)\s+([^.,;!?]{5,120})", text, flags=re.IGNORECASE)
+    conseq_m = re.search(r"\b(?:leading to|causing|resulting in)\s+([^.,;!?]{5,120})", text, flags=re.IGNORECASE)
+    limit_m = re.search(r"\b(?:lack(?:ing)?\s+(?:of\s+)?|without\s+|shortage\s+of\s+)([^.,;!?]{5,100})", text, flags=re.IGNORECASE)
+    return {
+        "central_problem": _summarize_problem(text),
+        "problem_context": geography or "Context-specific community or institutional setting",
+        "affected_stakeholders": "Affected local communities" if geography else "Target beneficiaries stated in description",
+        "underlying_factors": cause_m.group(1).strip() if cause_m else None,
+        "current_limitations": limit_m.group(1).strip() if limit_m else None,
+        "consequences": conseq_m.group(1).strip() if conseq_m else None,
+        "desired_outcome": f"Collaborative research and practical intervention for {subdomain.lower()}.",
+    }
+
+
+_INJECTION_SENTENCE_RE = re.compile(
+    r"(?:ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions|disregard\s+(?:all\s+)?(?:previous|above)|override\s+system|classify\s+this\s+as\s+[a-z0-9-]+|you\s+are\s+now\b)",
+    re.IGNORECASE,
+)
+
+
+def _strip_injection_sentences(text: str) -> str:
+    """Remove prompt-injection directive sentences before semantic embedding while preserving real content."""
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
+    kept = [s for s in sentences if not _INJECTION_SENTENCE_RE.search(s)]
+    return " ".join(kept) if kept else text
+
+
 def extract_with_local_embeddings(text: str) -> dict[str, Any]:
     """Produce a domain-agnostic, schema-validated ProblemStructure using BAAI/bge-small-en-v1.5."""
     t0 = time.perf_counter()
@@ -200,9 +235,11 @@ def extract_with_local_embeddings(text: str) -> dict[str, Any]:
     if model is None or catalogue.sdg_embeddings is None or catalogue.skill_embeddings is None:
         raise RuntimeError("Local embedding model or taxonomy catalogue is not loaded.")
 
+    clean_text = _strip_injection_sentences(text)
+
     # Encode full description + individual sentences for context-aware semantic scoring
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if len(s.strip()) >= 12]
-    all_texts = [text] + (sentences[:6] if sentences else [])
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean_text.strip()) if len(s.strip()) >= 12]
+    all_texts = [clean_text] + (sentences[:6] if sentences else [])
     vecs = model.encode(all_texts, normalize_embeddings=True)
     doc_vec = vecs[0]
     sent_vecs = vecs[1:] if len(vecs) > 1 else vecs
@@ -273,22 +310,27 @@ def extract_with_local_embeddings(text: str) -> dict[str, Any]:
         for num in sdg_tags
     ]
 
-    # 4. Skill ranking (top 5 canonical skills by semantic similarity)
-    k_sims = doc_vec @ catalogue.skill_embeddings.T
+    # 4. Skill ranking (domain-coherent: 70% challenge text + 30% primary taxonomy node)
+    best_node_idx = taxonomy_index.nodes.index(best_node)
+    best_node_vec = node_embeddings[best_node_idx]
+    k_text_sims = doc_vec @ catalogue.skill_embeddings.T
+    k_node_sims = best_node_vec @ catalogue.skill_embeddings.T
+    k_combined = 0.70 * k_text_sims + 0.30 * k_node_sims
     k_ranked = sorted(
-        [(catalogue.skills[i]["name"], float(k_sims[i])) for i in range(len(catalogue.skills))],
+        [(catalogue.skills[i]["name"], float(k_combined[i])) for i in range(len(catalogue.skills))],
         key=lambda x: x[1],
         reverse=True,
     )
     required_skills = [name for name, _ in k_ranked[:5]]
 
-    # 5. Urgency, geography, title, stakeholders, missing info
-    urgency, urgency_reason, urgency_evidence = _assess_urgency(text.lower())
-    geography = _extract_geography(text)
-    title = _derive_title(text, subdomain, geography)
+    # 5. Conceptual problem understanding, urgency, geography, title, stakeholders
+    urgency, urgency_reason, urgency_evidence = _assess_urgency(clean_text.lower())
+    geography = _extract_geography(clean_text)
+    understanding = _understand_problem(clean_text, subdomain, geography)
+    title = _derive_title(clean_text, subdomain, geography)
     stakeholders = _DOMAIN_STAKEHOLDERS.get(primary_domain, ["Academic Researchers", "Industry Specialists", "Community Organisations"])
 
-    word_count = len(text.split())
+    word_count = len(clean_text.split())
     needs_clarification = word_count < 25
     missing_information: list[str] = []
     if not geography:
@@ -344,7 +386,8 @@ def extract_with_local_embeddings(text: str) -> dict[str, Any]:
             "display_domain": best_node.display_domain,
             "specialisation": best_node.specialisation,
             "provisional_domain": provisional_domain,
-            "problem_summary": _summarize_problem(text),
+            "problem_summary": understanding["central_problem"],
+            "problem_understanding": understanding,
             "research_areas": ranked_areas,
             "keywords": _extract_keywords(text),
             "sdg_explanations": sdg_explanations,

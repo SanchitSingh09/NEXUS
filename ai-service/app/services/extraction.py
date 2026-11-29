@@ -20,11 +20,12 @@ from app.models.loader import load_all_models
 from app.models.registry import registry
 from app.schemas.problem import ProblemStructure, ProblemStructureCoT
 from app.services.catalogue import catalogue, init_catalogue
+from app.services.consistency import validate_semantic_consistency
 from app.services.local_semantic_extractor import extract_with_local_embeddings
 from app.services.taxonomy import TAXONOMY_VERSION
 
 SCHEMA_VERSION = "2.0"
-LOCAL_ENGINE_VERSION = "local_semantic_v3"
+LOCAL_ENGINE_VERSION = "local_semantic_v4"
 
 # 24-hour cache keyed by (text_hash, variant, model_id, schema_version, taxonomy_version, engine_version)
 _EXTRACT_CACHE: dict[tuple[str, str, str, str, str, str], tuple[float, dict[str, Any]]] = {}
@@ -250,10 +251,11 @@ async def _run_single_variant(
         "zeroshot": "extract_v1_zeroshot",
         "fewshot": "extract_v1_fewshot",
         "cot": "extract_v1_cot",
-    }.get(variant, "extract_v1_fewshot")
+        "reasoning": "extract_v2_reasoning",
+    }.get(variant, "extract_v2_reasoning")
 
     tpl = get_prompt(prompt_name)
-    schema_cls: type[ProblemStructure] = ProblemStructureCoT if variant == "cot" else ProblemStructure
+    schema_cls: type[ProblemStructure] = ProblemStructureCoT if variant in ("cot", "reasoning") else ProblemStructure
     schema_dict = schema_cls.model_json_schema()
 
     res = await llm.generate(
@@ -403,8 +405,9 @@ async def extract_structure(
             "sdg_tags": kept_sdgs,
         }
     )
+    extended_meta = dict(run_out.get("extended") or {})
+    final_struct, extended_meta = validate_semantic_consistency(norm.normalized, final_struct, extended_meta)
 
-    extended_meta = run_out.get("extended") or {}
     result = {
         "structure": final_struct.model_dump(),
         "meta": {
