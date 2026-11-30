@@ -70,7 +70,7 @@ class Settings(BaseSettings):
     MATCH_TOP_N: int = 8
     MATCH_TTL_DAYS: int = 30
     MATCH_PIPELINE_VERSION: str = "v4.0"
-    MATCH_TOTAL_BUDGET_S: float = 30.0
+    MATCH_TOTAL_BUDGET_S: float = 90.0
     SCORING_CONFIG_PATH: str = "./config/scoring.yaml"
 
     # Phase 5: Match Assistant Agent

@@ -20,3 +20,7 @@
 - Never auto-merge researchers by name alone (`resolve_author_match` requires ORCID, external source ID, or high name+institution+topic agreement).
 - Never convert academic publications into fictional projects or classify academic authors automatically as industry experts.
 - Preserve `external_records` provenance (`source`, `externalId`, `payloadHash`, `licence`, `attributionText`, `retrievedAt`, `status`).
+- **Field-Level Provenance & Freshness (`field_provenance` + `profile-foundation.ts` + `provenance.py`):**
+  - Distinguishes `independently_verified`, `externally_sourced`, `user_confirmed`, `self_declared`, `demonstration_seed`, `unverified`, and `outdated` at the individual field level (`institution`, `availability`, `publication`, `expertise`).
+  - Tracks freshness explicitly (`recently_confirmed` <= 90 days, `externally_updated` <= 180 days, `older_information` > 180 days, `unknown_freshness`).
+  - Conservative entity resolution (`entity_resolution.py` & `resolveEntityConservatively`): requires exact ORCID or OpenAlex ID for automatic confirmation (`confirmed`); name + institution/DOI overlap is flagged as `suggested` for human review; name-only overlap stays `ambiguous` and is never auto-merged.

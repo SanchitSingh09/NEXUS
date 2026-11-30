@@ -1,6 +1,6 @@
 # Current Project Status — NEXUS Match
 
-**Last Updated:** 2026-11-29
+**Last Updated:** 2026-11-30
 
 ## 1. Completed Functionality
 - Public landing page, WorkspaceShell authenticated UI, JWT + CSRF + Email verification auth flow.
@@ -17,6 +17,15 @@
 - **Phase 9 Privacy, Access Control, Consent & Data Ownership:** `ChallengeCollaborator`, `ConsentRecord`, & `DataExportRequest` Prisma models + `organisationId` + 4-mode `Visibility` (`20261129184000_phase9_privacy_consent_access`), centralized `evaluateProblemAccess()` & `sanitizeProblemForViewer()` (`policy.ts`), local `detectPotentialPii()` (`pii.ts`), `recordAuditEvent()` (`audit.ts`), `/privacy` dashboard, collaborator invite/revoke APIs, consent APIs, and 24h expiring JSON export APIs.
 - **Phase 10 System Integration & Deployment Readiness:** Full-system audit completed; `prisma validate`, `tsc --noEmit`, `npm run lint` (0 errors), `npm run build` (110 routes), `npm test` (24/24 suites, 56/56 tests), Python `pytest` suites, and isolated `pg_dump`/restore test all verified. Locally operational and deployable with existing self-hosted/Docker infrastructure (`docker-compose.yml`).
 - Deterministic record provenance classification (`verified_external`, `user_submitted`, `demonstration_seed`).
+- **Researcher Matching Enhancement — Phase 1 (Data Quality & Provenance Foundation):** Additive migration `20261130101003_phase1_researcher_provenance_expertise` adding `ExpertiseClaim`, `ExpertiseEvidenceLink`, `FieldProvenance` models and structured profile/publication/project fields; `profile-foundation.ts` (`classifyFreshness`, `evaluateExpertiseSupport`, `evaluateProfileCompleteness`, `resolveEntityConservatively`, `extractProfileMatchKeywords`); `entity_resolution.py`; provenance enrichment in `GET/PATCH /api/v1/{researchers,experts}/[id]`; unit tests (4/4 Python + 4/4 TS).
+- **Researcher Matching Enhancement — Phase 2 (Multi-Dimensional Scoring & Complementarity):** Scoring engine upgraded to `v2.0` with 8 weighted dimensions; `not_evaluated` tracking for industry experts; `evidence_coverage` tier (`Strong`/`Moderate`/`Limited`); `complementarity.py` (`extract_challenge_requirements`, `analyze_complementary_expertise`); `weights_version`, `evidence_coverage`, `complementarity` surfaced in `MatchesTabPanel.tsx`; tests (3/3 Python).
+- **Researcher Matching Enhancement — Phase 3 (Advanced Profiles, Evidence-Linked Expertise & Explore Challenges):** Researcher and expert profile pages fully rewritten with completeness badges, freshness indicators, ORCID/DOI links (seed DOIs flagged explicitly), evidence-linked `expertiseClaims` with support-level badges, permission-aware `relevantChallenges` (strictly `visibility=public`), and inline owner editing via `PATCH`; `GET /api/v1/problems` + `problemsRepository.list()` upgraded with `subdomain` filter and `sort` (`newest`/`updated`/`urgency`); SDG context badges on Explore Challenges cards; `extractProfileMatchKeywords` for domain-matched challenge discovery; 33 unit tests added (`phase3-profiles-and-explore.test.ts`).
+- **Researcher Matching Enhancement — Phase 4 (Shortlisting, Side-by-Side Comparison & Candidate Selection):**
+  - Additive migration `20261130170000_phase4_shortlist_evaluation_comparison` adding `evaluationStatus` (`saved`, `under_review`, `strong_candidate`, `selected`, `not_selected`), `EvaluationNote`, `EvaluatorAssessment`, `ShortlistDecisionLog`, and `ComparisonCache`.
+  - Backend services: `shortlist-service.ts` (challenge-scoped shortlists, duplicate prevention, candidate enrichment, status transitions, notes, 6-criteria evaluator ratings, decision history) and `candidate-comparison.ts` (side-by-side comparison synthesis for 2-4 candidates, 8-dimension match score reuse, deterministic comparative strengths, complementary synergy analysis, and factual evaluation gaps).
+  - Backend APIs: `GET/POST /api/v1/shortlists`, `POST/DELETE /api/v1/shortlists/items`, `PATCH /api/v1/shortlists/items/[id]/status`, `GET/POST /api/v1/shortlists/items/[id]/notes`, `PATCH/DELETE /api/v1/shortlists/notes/[noteId]`, `PUT /api/v1/shortlists/items/[id]/assessment`, `GET /api/v1/shortlists/items/[id]/history`, `GET/POST /api/v1/problems/[id]/comparison`.
+  - Frontend components: `ShortlistTabPanel.tsx` (counts bar, candidate cards, selection checkboxes, floating comparison bar), `CandidateComparisonView.tsx` (synchronized comparison columns, matching breakdown bars, expertise overlap/unique tags, publications/projects, and comparative insights), `EvaluationNotesModal.tsx`, `StructuredAssessmentModal.tsx`, `DecisionHistoryModal.tsx`, `SelectionConfirmationModal.tsx`, `/problems/[id]/compare/page.tsx`, and connected toggle buttons in `MatchesTabPanel` and `FindCollaboratorsPanel`.
+  - Verification: `tsc --noEmit` (0 errors), `npm run lint` (0 errors), full test suite: **28/28 suites, 111/111 tests passing**, and clean production build (110 routes).
 
 ## 2. Database & External Data Status (Post-Ingestion)
 - **PostgreSQL Totals:** `1,022` researchers (`982` OpenAlex + `40` demo seed), `1,120` publications (`1,000` OpenAlex + `120` demo seed, with `24/25` sampled DOIs verified via Crossref), `684` institutions (`669` OpenAlex/ROR + `15` demo seed), `30` expert profiles, `60` projects, `2,651` `external_records`.
@@ -30,3 +39,9 @@
 - HEIC/HEIF image decoding is not enabled (`pillow-heif` not installed); PNG, JPEG, and WebP are supported.
 - Legacy binary `.doc` format is not supported (native `.docx` is supported).
 - AI-generated translations are assistive (not human-certified); `BAAI/bge-small-en-v1.5` uses canonical English representations for cross-language FAISS retrieval rather than native multilingual embeddings.
+- 187 researchers missing `institutionId`, 400 missing `orcid` — these gaps are displayed as completeness deficits on profile pages and in matching scoring. External re-enrichment from OpenAlex or ORCID would close these gaps.
+- `ExpertiseClaim` records are not yet populated for existing imported researchers; claims are added only when owners edit their profiles or when a future enrichment pipeline runs.
+- `entity_links` table remains empty (0 rows) — conservative entity resolution prevents automatic merging of ambiguous records.
+
+## 4. Next Priorities (Awaiting User Approval)
+- **Phase 5 (Collaboration Outreach & Requests):** Formal outreach workflows, collaborative invitation handling, message exchanges, and mutual agreement steps (deferred until explicit user approval).

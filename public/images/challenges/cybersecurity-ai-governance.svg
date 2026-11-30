@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="55%" stop-color="#131c36"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="75%" cy="25%" r="55%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="20%" cy="80%" r="50%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#grid)"/>
+  <rect width="800" height="450" fill="url(#glowA)"/>
+  <rect width="800" height="450" fill="url(#glowB)"/>
+  <!-- Shield + neural verification nodes -->
+  <path d="M400 105 L515 150 L515 235 C515 295 460 335 400 355 C340 335 285 295 285 235 L285 150 Z" fill="#1e293b" stroke="#818cf8" stroke-width="3"/>
+  <circle cx="400" cy="220" r="38" fill="#0f172a" stroke="#22d3ee" stroke-width="2.5"/>
+  <path d="M384 220 L396 232 L418 206" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="150" y1="170" x2="285" y2="195" stroke="#6366f1" stroke-width="2" opacity="0.55"/>
+  <line x1="650" y1="170" x2="515" y2="195" stroke="#22d3ee" stroke-width="2" opacity="0.55"/>
+</svg>

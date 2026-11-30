@@ -93,3 +93,66 @@ def qualitative_match_strength(score: float, *, low_evidence: bool = False) -> d
         "category": "Insufficient evidence",
         "reason": "Below minimum relevance threshold for strong collaborator recommendation.",
     }
+
+
+def classify_field_provenance(
+    *,
+    field_name: str,
+    source_provider: str,
+    is_demonstration_seed: bool = False,
+    is_user_confirmed: bool = False,
+    has_external_id: bool = False,
+) -> dict[str, Any]:
+    """Classify field-level verification status without conflating retrieval with verification."""
+    if is_demonstration_seed:
+        status = "demonstration_seed"
+    elif is_user_confirmed:
+        status = "user_confirmed"
+    elif source_provider in ("openalex", "crossref", "ror", "orcid") and has_external_id:
+        status = "independently_verified" if source_provider in ("crossref", "ror", "orcid") else "externally_sourced"
+    elif source_provider in ("openalex", "crossref", "ror", "orcid"):
+        status = "externally_sourced"
+    elif source_provider == "user_submitted":
+        status = "self_declared"
+    else:
+        status = "unverified"
+
+    return {
+        "field_name": field_name,
+        "source_provider": source_provider,
+        "verification_status": status,
+        "is_independently_verified": status == "independently_verified",
+    }
+
+
+def evaluate_expertise_support_python(
+    links: list[dict[str, Any]],
+    *,
+    independently_verified: bool = False,
+) -> dict[str, Any]:
+    """Determine support level for an expertise claim without promoting inferred claims."""
+    non_synthetic = [l for l in links if not l.get("is_synthetic")]
+    has_pub = any(l.get("evidence_type") == "publication" for l in non_synthetic)
+    has_proj = any(l.get("evidence_type") in ("project", "experience") for l in non_synthetic)
+    has_ext = any(l.get("evidence_type") == "external_record" for l in non_synthetic)
+    has_user = any(l.get("evidence_type") == "user_statement" for l in non_synthetic)
+    distinct_sources = {(l.get("evidence_type"), l.get("source_provider") or "local") for l in non_synthetic}
+
+    if independently_verified and non_synthetic:
+        level = "independently_verified"
+    elif len(distinct_sources) >= 2 and (has_pub or has_proj or has_ext):
+        level = "multi_source_supported"
+    elif has_pub:
+        level = "publication_supported"
+    elif has_proj:
+        level = "project_supported"
+    elif has_user:
+        level = "self_declared"
+    else:
+        level = "insufficient_evidence"
+
+    return {
+        "support_level": level,
+        "evidence_count": len(links),
+        "non_synthetic_count": len(non_synthetic),
+    }

@@ -4,6 +4,7 @@ import { Prisma, ProblemStatus, ProblemUrgency } from "@prisma/client";
 import prisma from "@/lib/db";
 import { problemsRepository } from "@/lib/repositories/problems.repository";
 import { withApiHandler, apiSuccess, apiError, requireVerified } from "@/lib/api/handler";
+import { selectChallengeCoverImage } from "@/lib/challenges/cover-image-selector";
 
 export const runtime = "nodejs";
 
@@ -32,9 +33,11 @@ const CreateProblemSchema = z
 export const GET = withApiHandler(async (request: NextRequest, ctx) => {
   const { searchParams } = new URL(request.url);
   const domainSlug = searchParams.get("domain") ?? undefined;
+  const subdomain = searchParams.get("subdomain")?.trim() || undefined;
   const statusParam = searchParams.get("status");
   const urgencyParam = searchParams.get("urgency");
   const sdgParam = searchParams.get("sdg");
+  const sortParam = searchParams.get("sort");
   const search = searchParams.get("text") ?? searchParams.get("search") ?? undefined;
   const mine = searchParams.get("mine") === "true";
   const limit = Math.min(Math.max(parseInt(searchParams.get("limit") ?? "12"), 1), 50);
@@ -42,6 +45,7 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
 
   const status = statusParam && ALLOWED_STATUS.has(statusParam) ? (statusParam as ProblemStatus) : undefined;
   const urgency = urgencyParam && ALLOWED_URGENCY.has(urgencyParam) ? (urgencyParam as ProblemUrgency) : undefined;
+  const sort = sortParam === "updated" || sortParam === "urgency" ? sortParam : "newest";
   const sdg = sdgParam ? parseInt(sdgParam) : undefined;
 
   const submitterId = mine && ctx.session ? ctx.session.sub : undefined;
@@ -49,17 +53,39 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
 
   const result = await problemsRepository.list({
     domainSlug,
+    subdomain,
     status,
     urgency,
     sdg: sdg && sdg >= 1 && sdg <= 17 ? sdg : undefined,
     search,
+    sort,
     submitterId,
     includePrivate,
     limit,
     cursor,
   });
 
-  return apiSuccess(result.data, ctx.requestId, 200, {
+  const enriched = result.data.map((p) => {
+    const coverImage = selectChallengeCoverImage({
+      id: p.id,
+      title: p.title,
+      description: p.description,
+      visibility: p.visibility,
+      domainSlug: p.domain?.slug ?? null,
+      domainName: p.domain?.name ?? null,
+      subdomain: p.subdomain ?? null,
+      geography: p.geography ?? null,
+      stakeholders: p.stakeholders ?? [],
+      structured: (p.structured as Record<string, unknown> | null) ?? null,
+      publicAssets: null,
+    });
+    return {
+      ...p,
+      coverImage,
+    };
+  });
+
+  return apiSuccess(enriched, ctx.requestId, 200, {
     limit,
     nextCursor: result.nextCursor,
     hasMore: result.hasMore,

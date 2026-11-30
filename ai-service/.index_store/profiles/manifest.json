@@ -6,7 +6,7 @@
   "dimension": 384,
   "chunker_name": "structure_aware",
   "chunker_version": "1.0",
-  "count": 323,
-  "checksum": "868ce5db1ad6c451",
-  "built_at": "2026-11-28T08:47:28.707714+00:00"
+  "count": 2926,
+  "checksum": "59f1ca373a4ae03a",
+  "built_at": "2026-11-29T09:17:13.705662+00:00"
 }

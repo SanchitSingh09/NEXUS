@@ -57,6 +57,17 @@ type MatchItem = {
     weights_version?: string;
     weights?: Record<string, number>;
     components?: Record<string, number>;
+    not_evaluated?: string[];
+    evidence_coverage?: {
+      tier?: string;
+      supporting_publications_count?: number;
+      supporting_projects_count?: number;
+      has_external_identifier?: boolean;
+    };
+    complementarity?: {
+      covered_requirements?: string[];
+      complementary_to_lead?: string[];
+    };
     fit_label?: string;
     note?: string;
   } | null;
@@ -67,6 +78,9 @@ type MatchItem = {
     suggested_role?: string;
     insufficient_evidence?: boolean;
     facts?: FactItem[];
+    error_category?: string | null;
+    retryable?: boolean;
+    next_retry_at?: string | null;
     verification?: Array<{
       claim?: string;
       passed: boolean;
@@ -97,6 +111,13 @@ function getCsrfToken(): string {
   return m ? decodeURIComponent(m[1]) : "";
 }
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function MatchesTabPanel({ problemId }: { problemId: string }) {
   const { user } = useAuth();
   const [matches, setMatches] = useState<MatchItem[]>([]);
@@ -116,6 +137,9 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
   const [rejectTargetId, setRejectTargetId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState<string>("wrong domain");
   const [ratedIds, setRatedIds] = useState<Record<string, number>>({});
+  const [retryingIds, setRetryingIds] = useState<Record<string, boolean>>({});
+  const [shortlistedMap, setShortlistedMap] = useState<Record<string, string>>({});
+  const [retryErrors, setRetryErrors] = useState<Record<string, string>>({});
   const [announcement, setAnnouncement] = useState<string>("");
 
   const evidenceCloseBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -142,6 +166,19 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
       .finally(() => {
         if (active) setLoading(false);
       });
+
+    fetch(`/api/v1/shortlists?problemId=${problemId}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json?.data?.items) {
+          const map: Record<string, string> = {};
+          for (const it of json.data.items) {
+            map[it.profileId] = it.id;
+          }
+          setShortlistedMap(map);
+        }
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -263,7 +300,26 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
   };
 
   const handleShortlist = async (m: MatchItem) => {
-    await fetch("/api/v1/shortlists/items", {
+    const existingItemId = shortlistedMap[m.profileId];
+    if (existingItemId) {
+      await fetch("/api/v1/shortlists/items", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": getCsrfToken(),
+        },
+        body: JSON.stringify({ shortlistItemId: existingItemId }),
+      });
+      setShortlistedMap((prev) => {
+        const next = { ...prev };
+        delete next[m.profileId];
+        return next;
+      });
+      setAnnouncement(`Removed ${m.displayName} from shortlist`);
+      return;
+    }
+
+    const res = await fetch("/api/v1/shortlists/items", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -275,6 +331,13 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
         profileType: m.profileType,
       }),
     });
+    if (res.ok) {
+      const json = await res.json();
+      const itemId = json?.data?.item?.id;
+      if (itemId) {
+        setShortlistedMap((prev) => ({ ...prev, [m.profileId]: itemId }));
+      }
+    }
     setAnnouncement(`Added ${m.displayName} to shortlist`);
   };
 
@@ -296,6 +359,55 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
     }
   };
 
+  const handleRetryExplanation = async (matchId: string) => {
+    if (retryingIds[matchId]) return;
+    setRetryingIds((prev) => ({ ...prev, [matchId]: true }));
+    setRetryErrors((prev) => {
+      const copy = { ...prev };
+      delete copy[matchId];
+      return copy;
+    });
+
+    try {
+      const res = await fetch(`/api/v1/matches/${matchId}/retry-explanation`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": getCsrfToken(),
+        },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setRetryErrors((prev) => ({
+          ...prev,
+          [matchId]: json?.error?.message || "Match explanation temporarily unavailable.",
+        }));
+        return;
+      }
+      const d = json.data;
+      setMatches((prev) =>
+        prev.map((m) =>
+          m.id === matchId
+            ? {
+                ...m,
+                explanationStatus: d.explanationStatus ?? m.explanationStatus,
+                rationale: d.rationale ?? m.rationale,
+                evidence: d.evidence ?? m.evidence,
+              }
+            : m
+        )
+      );
+      setAnnouncement("Match explanation updated.");
+    } catch {
+      setRetryErrors((prev) => ({
+        ...prev,
+        [matchId]: "Network error while retrying explanation. Existing match data preserved.",
+      }));
+    } finally {
+      setRetryingIds((prev) => ({ ...prev, [matchId]: false }));
+    }
+  };
+
   const stageIdx = Math.max(0, STAGES.indexOf(stageLabel));
 
   return (
@@ -306,10 +418,15 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-indigo-300" aria-hidden="true" />
-            Matched Collaborators
-          </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-indigo-300" aria-hidden="true" />
+              Matched Collaborators
+            </h2>
+            {matches.length > 0 && (
+              <StatusBadge label={`${matches.length} ${matches.length === 1 ? "match" : "matches"}`} variant="info" />
+            )}
+          </div>
           <p className="text-xs text-slate-300 mt-1">
             Searches indexed publications, projects, and profiles, reranks top candidates, and verifies every claim against source evidence.
           </p>
@@ -359,7 +476,7 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-[repeat(auto-fit,minmax(min(100%,480px),1fr))] gap-5 items-stretch">
         {matches.map((m) => {
           const fit = m.scoreBreakdown?.fit_label || "Partial";
           const qualitativeFit =
@@ -382,47 +499,57 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
             <article
               key={m.id}
               tabIndex={0}
-              className="p-5 rounded-2xl bg-slate-900/50 border border-slate-700/60 space-y-4 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+              className="p-5 rounded-2xl bg-slate-900/50 border border-slate-700/60 flex flex-col gap-3.5 min-w-0 focus:outline-none focus:ring-2 focus:ring-indigo-400"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-base font-semibold text-white">{m.displayName}</h3>
-                    <StatusBadge label={m.profileType} variant="info" />
-                    <StatusBadge label={`Availability: ${m.availability}`} variant="neutral" />
-                    <StatusBadge
-                      label={qualitativeFit}
-                      variant={fit === "Strong" ? "success" : fit === "Good" ? "info" : "warning"}
-                    />
-                    {hasSeedEvidence && (
-                      <StatusBadge label="Demonstration / Seed Record" variant="neutral" />
+              {/* SECTION A: Identity Header (Row 1: Full-width Avatar + Name + Designation/Institution; Row 2: Score + Status Badges) */}
+              <div className="space-y-2.5">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div
+                    aria-hidden="true"
+                    className="w-10 h-10 rounded-full bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-xs font-semibold text-indigo-200 shrink-0"
+                  >
+                    {getInitials(m.displayName)}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <h3 className="text-base font-semibold text-white leading-snug break-words">
+                      {m.displayName}
+                    </h3>
+                    {(m.title || m.institutionName) && (
+                      <p className="text-xs text-slate-300 leading-relaxed break-words">
+                        {[m.title, m.institutionName].filter(Boolean).join(" · ")}
+                      </p>
                     )}
                   </div>
-                  <p className="text-xs text-slate-300">
-                    {[m.title, m.institutionName].filter(Boolean).join(" · ")}
-                  </p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                {/* Row 2: Score Dropdown + Availability + Relevance + Type Badges */}
+                <div className="flex flex-wrap items-center gap-2">
                   <div className="relative">
                     <button
                       type="button"
                       onClick={() => setOpenBreakdownId(openBreakdownId === m.id ? null : m.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-600/60"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-600/60"
                     >
                       Score: {m.score.toFixed(2)}
                       <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                     {openBreakdownId === m.id && m.scoreBreakdown?.components && (
-                      <div className="absolute right-0 mt-2 w-72 p-4 rounded-xl bg-slate-900 border border-slate-700 shadow-xl z-20 space-y-2.5">
-                        <p className="text-xs font-semibold text-white">Score Breakdown</p>
+                      <div className="absolute left-0 mt-2 w-76 p-4 rounded-xl bg-slate-900 border border-slate-700 shadow-xl z-20 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-semibold text-white">Score Breakdown</p>
+                          {m.scoreBreakdown.weights_version && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
+                              {m.scoreBreakdown.weights_version}
+                            </span>
+                          )}
+                        </div>
                         {Object.entries(m.scoreBreakdown.components).map(([comp, val]) => {
                           const w = m.scoreBreakdown?.weights?.[comp] ?? 0;
                           return (
                             <div key={comp} className="space-y-1">
                               <div className="flex justify-between text-[11px] text-slate-300">
-                                <span>
-                                  {comp.replace("_", " ")} (w={w})
+                                <span className="capitalize">
+                                  {comp.replace(/_/g, " ")} (w={w})
                                 </span>
                                 <span>{Number(val).toFixed(2)}</span>
                               </div>
@@ -435,12 +562,41 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
                             </div>
                           );
                         })}
+                        {m.scoreBreakdown.not_evaluated && m.scoreBreakdown.not_evaluated.length > 0 && (
+                          <div className="pt-1 border-t border-slate-800 text-[10px] text-slate-400">
+                            Not evaluated: {m.scoreBreakdown.not_evaluated.map((d) => d.replace(/_/g, " ")).join(", ")}
+                          </div>
+                        )}
+                        {m.scoreBreakdown.evidence_coverage?.tier && (
+                          <div className="text-[10px] text-indigo-300">
+                            Evidence coverage: {m.scoreBreakdown.evidence_coverage.tier}
+                          </div>
+                        )}
                         <p className="text-[11px] text-slate-400 pt-1 border-t border-slate-800">
-                          Scores are a ranking aid, not a probability.
+                          {m.scoreBreakdown.note || "Scores are a ranking aid, not a probability."}
                         </p>
                       </div>
                     )}
                   </div>
+                  <StatusBadge label={m.profileType} variant="info" />
+                  <StatusBadge label={`Availability: ${m.availability}`} variant="neutral" />
+                  <StatusBadge
+                    label={qualitativeFit}
+                    variant={fit === "Strong" ? "success" : fit === "Good" ? "info" : "warning"}
+                  />
+                  {m.scoreBreakdown?.evidence_coverage?.tier && (
+                    <StatusBadge label={m.scoreBreakdown.evidence_coverage.tier} variant="neutral" />
+                  )}
+                  {m.scoreBreakdown?.complementarity?.complementary_to_lead &&
+                    m.scoreBreakdown.complementarity.complementary_to_lead.length > 0 && (
+                      <StatusBadge
+                        label={`Complementary: ${m.scoreBreakdown.complementarity.complementary_to_lead.slice(0, 2).join(", ")}`}
+                        variant="info"
+                      />
+                    )}
+                  {hasSeedEvidence && (
+                    <StatusBadge label="Demonstration / Seed Record" variant="neutral" />
+                  )}
                 </div>
               </div>
 
@@ -460,15 +616,41 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
               )}
 
               {m.explanationStatus === "generation_failed" && (
-                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between text-xs text-rose-200">
-                  <span>Explanation generation failed for this candidate.</span>
-                  <button
-                    type="button"
-                    onClick={() => void handleRunMatching(true)}
-                    className="px-2.5 py-1 rounded bg-rose-600/40 hover:bg-rose-600/60 text-white"
-                  >
-                    Retry
-                  </button>
+                <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-700/80 space-y-2 text-xs text-slate-300">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-slate-200 font-medium">
+                      Match explanation temporarily unavailable.
+                    </span>
+                    {m.rationale?.retryable !== false && (
+                      <button
+                        type="button"
+                        disabled={Boolean(retryingIds[m.id])}
+                        onClick={() => void handleRetryExplanation(m.id)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-indigo-200 border border-slate-600/60 text-xs transition-colors"
+                      >
+                        <RefreshCw
+                          className={`w-3 h-3 ${retryingIds[m.id] ? "animate-spin" : ""}`}
+                          aria-hidden="true"
+                        />
+                        {retryingIds[m.id] ? "Retrying..." : "Retry explanation"}
+                      </button>
+                    )}
+                  </div>
+                  {retryErrors[m.id] && (
+                    <p className="text-[11px] text-amber-300">{retryErrors[m.id]}</p>
+                  )}
+                  {m.rationale?.error_category === "PROVIDER_QUOTA_EXHAUSTED" && (
+                    <p className="text-[11px] text-slate-400">
+                      AI explanation quota is currently exhausted. Candidate score, profile, and evidence remain intact.
+                    </p>
+                  )}
+                  {facts.length > 0 && (
+                    <ul className="list-disc list-inside text-slate-400 space-y-0.5 pt-1 border-t border-slate-800">
+                      {facts.map((f) => (
+                        <li key={f.id}>{f.text}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
 
@@ -477,38 +659,42 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
               )}
 
               {claims.length > 0 && (
-                <ul className="space-y-2">
+                <ul className="divide-y divide-slate-800/60 border-t border-slate-800/70 pt-2">
                   {claims.map((cl, idx) => (
-                    <li key={idx} className="text-xs text-slate-200 flex flex-wrap items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-                      <span>{cl.text}</span>
-                      <span className="inline-flex flex-wrap gap-1">
-                        {cl.evidence_ids.map((eid) => {
-                          const ev = evMap.get(eid);
-                          return (
-                            <button
-                              key={eid}
-                              type="button"
-                              onClick={() => ev && setSelectedEvidence(ev)}
-                              className="px-2 py-0.5 rounded-full bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-200 text-[11px] border border-indigo-400/30"
-                            >
-                              {ev ? ev.display_label.split(":")[0] : eid}
-                            </button>
-                          );
-                        })}
-                      </span>
+                    <li key={idx} className="py-2 first:pt-1 last:pb-0 text-xs text-slate-200 flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                      <div className="space-y-1.5 min-w-0 flex-1">
+                        <span className="block leading-relaxed">{cl.text}</span>
+                        {cl.evidence_ids.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {cl.evidence_ids.map((eid) => {
+                              const ev = evMap.get(eid);
+                              return (
+                                <button
+                                  key={eid}
+                                  type="button"
+                                  onClick={() => ev && setSelectedEvidence(ev)}
+                                  className="px-2 py-0.5 rounded-full bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-200 text-[11px] border border-indigo-400/30"
+                                >
+                                  {ev ? ev.display_label.split(":")[0] : eid}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     </li>
                   ))}
                 </ul>
               )}
 
               {gaps.length > 0 && (
-                <p className="text-xs text-slate-400 italic">
+                <div className="p-2.5 rounded-lg bg-slate-950/50 border border-slate-800/80 text-xs text-slate-400 italic leading-relaxed">
                   Not shown in available evidence: {gaps.join(" · ")}
-                </p>
+                </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
                 <div className="flex flex-wrap items-center gap-2">
                   {m.rationale?.suggested_role && m.rationale.suggested_role !== "none" && (
                     <StatusBadge label={`Role: ${m.rationale.suggested_role.replace("_", " ")}`} variant="neutral" />
@@ -561,47 +747,69 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => void handleMatchAction(m.id, "accepted")}
-                  disabled={m.status === "accepted"}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-medium"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  {m.status === "accepted" ? "Accepted" : "Accept"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRejectTargetId(rejectTargetId === m.id ? null : m.id)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs"
-                >
-                  <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                  Not a fit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleShortlist(m)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs"
-                >
-                  <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
-                  Add to shortlist
-                </button>
-                <Link
-                  href={`/${m.profileType === "researcher" ? "researchers" : "experts"}/${m.profileId}`}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs"
-                >
-                  View profile
-                </Link>
-                <button
-                  type="button"
-                  disabled={m.status !== "accepted"}
-                  title={m.status !== "accepted" ? "Accept match first to enable contact" : "Contact collaborator"}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600/70 disabled:opacity-40 text-white text-xs"
-                >
-                  <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-                  Contact
-                </button>
+              {/* SECTION G: Standardised Action Footer */}
+              <div className="space-y-2 pt-2 border-t border-slate-800/70">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleMatchAction(m.id, "accepted")}
+                    disabled={m.status === "accepted"}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-medium"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    {m.status === "accepted" ? "Accepted" : "Accept"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRejectTargetId(rejectTargetId === m.id ? null : m.id)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs"
+                  >
+                    <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                    Not a fit
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleShortlist(m)}
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                      shortlistedMap[m.profileId]
+                        ? "bg-violet-900/60 hover:bg-violet-800/70 text-violet-200 border border-violet-500/50 shadow-sm shadow-violet-950/40"
+                        : "bg-slate-800 hover:bg-slate-700 text-slate-200"
+                    }`}
+                  >
+                    {shortlistedMap[m.profileId] ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-violet-400" aria-hidden="true" />
+                        <span>Shortlisted</span>
+                      </>
+                    ) : (
+                      <>
+                        <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Add to shortlist</span>
+                      </>
+                    )}
+                  </button>
+                  <Link
+                    href={`/${m.profileType === "researcher" ? "researchers" : "experts"}/${m.profileId}`}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs"
+                  >
+                    View profile
+                  </Link>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={m.status !== "accepted"}
+                    title={m.status !== "accepted" ? "Accept match first to enable contact" : "Contact collaborator"}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600/70 disabled:opacity-40 text-white text-xs"
+                  >
+                    <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                    Contact
+                  </button>
+                </div>
               </div>
 
               {rejectTargetId === m.id && (

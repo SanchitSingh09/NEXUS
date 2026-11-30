@@ -126,6 +126,57 @@ class DocumentChallengeExtraction(BaseModel):
     uncertainty_notes: list[str] = Field(default_factory=list)
 
 
+class DocumentEvidenceReference(BaseModel):
+    claim: str
+    source_asset_id: str
+    source_filename: str
+    section_or_page: str
+    supporting_quote_or_summary: str
+
+
+class DocumentAcademicClassification(BaseModel):
+    document_type: Literal[
+        "research_paper",
+        "review_paper",
+        "conference_paper",
+        "thesis_dissertation",
+        "technical_report",
+        "policy_document",
+        "legal_regulatory_document",
+        "case_study",
+        "institutional_report",
+        "other",
+    ] = "other"
+    central_research_problem: str = ""
+    primary_research_question: str = ""
+    principal_contribution: str = ""
+    primary_domain: str = ""
+    primary_domain_label: str = ""
+    secondary_domains: list[str] = Field(default_factory=list)
+    secondary_domain_labels: list[str] = Field(default_factory=list)
+    research_areas: list[str] = Field(default_factory=list)
+    subdomains: list[str] = Field(default_factory=list)
+    research_topics: list[str] = Field(default_factory=list)
+    research_methods: list[str] = Field(default_factory=list)
+    evidence_references: list[DocumentEvidenceReference] = Field(default_factory=list)
+    classification_explanations: dict[str, str] = Field(default_factory=dict)
+    uncertainty_state: Literal[
+        "established",
+        "tentative",
+        "insufficient_content",
+        "ambiguous_primary_discipline",
+        "taxonomy_gap",
+        "extraction_incomplete",
+        "human_review_recommended",
+    ] = "established"
+    uncertainty_reasons: list[str] = Field(default_factory=list)
+    taxonomy_gap_notes: str = ""
+    extraction_completeness: Literal["complete", "partial", "minimal"] = "complete"
+    taxonomy_version: str = "2.0.0"
+    analysis_version: str = "doc_academic_v1"
+    content_fingerprint: str = ""
+
+
 class DocumentSummaryStats(BaseModel):
     documents_processed: int = 0
     pages_or_slides_processed: int = 0
@@ -143,4 +194,5 @@ class DocumentProcessResponse(BaseModel):
     documents: list[ProcessedDocumentResult]
     summary_stats: DocumentSummaryStats
     extraction: DocumentChallengeExtraction | None = None
+    academic_classification: DocumentAcademicClassification | None = None
     meta: dict = Field(default_factory=dict)

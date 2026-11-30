@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback } from "react";
 import Link from "next/link";
-import { Search, BookmarkPlus, ThumbsDown, ChevronDown, ChevronUp, SlidersHorizontal, RefreshCw } from "lucide-react";
+import { Search, BookmarkPlus, CheckCircle2, ThumbsDown, ChevronDown, ChevronUp, SlidersHorizontal, RefreshCw } from "lucide-react";
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { GlassCard, StatusBadge } from "@/components/ui/GlassPrimitives";
@@ -84,10 +84,12 @@ export function FindCollaboratorsPanel({
   problemId,
   defaultQuery = "",
   defaultProfileType,
+  layoutVariant = "list",
 }: {
   problemId?: string;
   defaultQuery?: string;
   defaultProfileType?: "researcher" | "expert";
+  layoutVariant?: "list" | "grid";
 }) {
   const { showToast } = useAuth();
   const [query, setQuery] = useState(defaultQuery);
@@ -96,6 +98,21 @@ export function FindCollaboratorsPanel({
   const [availability, setAvailability] = useState<"" | "open" | "limited">("");
   const [domain, setDomain] = useState("");
   const [minYear, setMinYear] = useState("");
+  const [shortlistedMap, setShortlistedMap] = useState<Record<string, string>>({});
+
+  React.useEffect(() => {
+    if (!problemId) return;
+    apiClient
+      .get<{ items: Array<{ id: string; profileId: string }> }>(`/shortlists?problemId=${problemId}`)
+      .then((res) => {
+        const map: Record<string, string> = {};
+        for (const it of res.data.items || []) {
+          map[it.profileId] = it.id;
+        }
+        setShortlistedMap(map);
+      })
+      .catch(() => {});
+  }, [problemId]);
   const [showMoreFilters, setShowMoreFilters] = useState(false);
 
   const [data, setData] = useState<SearchResponse | null>(null);
@@ -135,12 +152,31 @@ export function FindCollaboratorsPanel({
 
   const handleShortlist = async (hit: SearchHit) => {
     if (!problemId) return;
+    const existingItemId = shortlistedMap[hit.profile_id];
+    if (existingItemId) {
+      try {
+        await apiClient.delete("/shortlists/items", { body: JSON.stringify({ shortlistItemId: existingItemId }) });
+        setShortlistedMap((prev) => {
+          const next = { ...prev };
+          delete next[hit.profile_id];
+          return next;
+        });
+        showToast(`Removed ${hit.full_name} from shortlist.`, "info");
+      } catch (err) {
+        showToast(err instanceof ApiClientError ? err.message : "Could not remove from shortlist.", "error");
+      }
+      return;
+    }
+
     try {
-      await apiClient.post("/shortlists/items", {
+      const res = await apiClient.post<{ item: { id: string } }>("/shortlists/items", {
         problemId,
         profileId: hit.profile_id,
         profileType: hit.profile_type,
       });
+      if (res.data?.item?.id) {
+        setShortlistedMap((prev) => ({ ...prev, [hit.profile_id]: res.data.item.id }));
+      }
       showToast(`Added ${hit.full_name} to shortlist.`, "success");
     } catch (err) {
       showToast(err instanceof ApiClientError ? err.message : "Could not shortlist.", "error");
@@ -148,19 +184,19 @@ export function FindCollaboratorsPanel({
   };
 
   return (
-    <GlassCard className="space-y-5">
+    <GlassCard className="!p-5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-white flex items-center gap-2">
             <Search className="w-5 h-5 text-indigo-300" aria-hidden="true" />
             Search Indexed Profiles
           </h2>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-slate-300 mt-0.5">
             Explore and filter indexed researchers and industry experts with minimum relevance thresholds.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => void runSearch()}
@@ -323,7 +359,13 @@ export function FindCollaboratorsPanel({
       )}
 
       {!loading && data && data.results.length > 0 && (
-        <ul className="space-y-4">
+        <ul
+          className={
+            layoutVariant === "grid"
+              ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch"
+              : "space-y-4"
+          }
+        >
           {data.results.map((hit) => {
             const whyOpen = Boolean(expandedWhy[hit.profile_id]);
             const profileHref =
@@ -332,7 +374,12 @@ export function FindCollaboratorsPanel({
                 : `/experts/${hit.profile_id}`;
 
             return (
-              <li key={hit.profile_id} className="p-4 rounded-xl bg-slate-900/60 border border-slate-700/50 space-y-3">
+              <li
+                key={hit.profile_id}
+                className={`p-4 rounded-xl bg-slate-900/60 border border-slate-700/50 space-y-3 min-w-0 ${
+                  layoutVariant === "grid" ? "flex flex-col" : ""
+                }`}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -413,10 +460,23 @@ export function FindCollaboratorsPanel({
                       <button
                         type="button"
                         onClick={() => handleShortlist(hit)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-600 text-xs text-slate-200 hover:bg-slate-800"
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                          shortlistedMap[hit.profile_id]
+                            ? "bg-violet-900/60 hover:bg-violet-800/70 text-violet-200 border border-violet-500/50"
+                            : "border border-slate-600 text-slate-200 hover:bg-slate-800"
+                        }`}
                       >
-                        <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
-                        Shortlist
+                        {shortlistedMap[hit.profile_id] ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5 text-violet-400" aria-hidden="true" />
+                            <span>Shortlisted</span>
+                          </>
+                        ) : (
+                          <>
+                            <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Shortlist</span>
+                          </>
+                        )}
                       </button>
                     )}
                     <button

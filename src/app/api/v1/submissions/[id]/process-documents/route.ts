@@ -143,6 +143,7 @@ export const POST = withApiHandler(
 
       const docs = (json.documents as Array<Record<string, unknown>>) || [];
       const extraction = (json.extraction as Record<string, unknown> | null) || null;
+      const academicClassification = (json.academic_classification as Record<string, unknown> | null) || null;
       const consolidatedText =
         (typeof extraction?.consolidated_challenge_description === "string" &&
           extraction.consolidated_challenge_description.trim()) ||
@@ -184,6 +185,7 @@ export const POST = withApiHandler(
                 scannedPages: docOut?.scanned_pages ?? [],
                 warnings: docOut?.warnings ?? [],
                 extractionVersion: json.extraction_version ?? "3.0.0",
+                academicClassification: academicClassification ?? existingMeta.academicClassification ?? null,
               } as object,
             },
           });

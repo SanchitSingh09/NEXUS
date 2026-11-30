@@ -236,3 +236,119 @@ def ensure_taxonomy_index() -> np.ndarray:
     taxonomy_index.model_name = active_model
     taxonomy_index.version = TAXONOMY_VERSION
     return taxonomy_index.node_embeddings
+
+
+def get_valid_canonical_domains() -> dict[str, str]:
+    """Return mapping of canonical_domain -> display_domain from TAXONOMY_NODES."""
+    return {n.canonical_domain: n.display_domain for n in TAXONOMY_NODES}
+
+
+def get_taxonomy_reference_summary() -> str:
+    """Build a compact hierarchical taxonomy reference for LLM grounding."""
+    by_domain: dict[str, list[TaxonomyNode]] = {}
+    for node in TAXONOMY_NODES:
+        by_domain.setdefault(node.canonical_domain, []).append(node)
+
+    lines: list[str] = []
+    for canonical, nodes in by_domain.items():
+        display = nodes[0].display_domain
+        lines.append(f"- {canonical} ({display}):")
+        for n in nodes:
+            areas = ", ".join(n.research_areas)
+            lines.append(f"  * Subdomain: {n.subdomain} | Research Areas: {areas}")
+    return "\n".join(lines)
+
+
+def validate_academic_classification_against_taxonomy(
+    primary_domain: str,
+    primary_domain_label: str,
+    secondary_domains: list[str],
+    subdomains: list[str],
+    research_areas: list[str],
+) -> dict[str, object]:
+    """Validate and normalize academic classification fields against the versioned taxonomy."""
+    canonical_map = get_valid_canonical_domains()
+    display_to_canonical = {v.lower(): k for k, v in canonical_map.items()}
+
+    def _resolve_domain(val: str) -> str | None:
+        cleaned = val.strip().lower()
+        if cleaned in canonical_map:
+            return cleaned
+        if cleaned in display_to_canonical:
+            return display_to_canonical[cleaned]
+        slug = cleaned.replace(" ", "-").replace("&", "").replace("--", "-")
+        if slug in canonical_map:
+            return slug
+        return None
+
+    resolved_primary = _resolve_domain(primary_domain) or _resolve_domain(primary_domain_label)
+    taxonomy_gap = resolved_primary is None
+
+    norm_primary = resolved_primary or "unmapped"
+    norm_primary_label = (
+        canonical_map[resolved_primary]
+        if resolved_primary
+        else (primary_domain_label.strip() or primary_domain.strip() or "Unmapped Discipline")
+    )
+
+    norm_secondary: list[str] = []
+    norm_secondary_labels: list[str] = []
+    seen_sec: set[str] = {norm_primary}
+    for s in secondary_domains:
+        rs = _resolve_domain(s)
+        if rs and rs not in seen_sec:
+            seen_sec.add(rs)
+            norm_secondary.append(rs)
+            norm_secondary_labels.append(canonical_map[rs])
+
+    allowed_domains = ({norm_primary} if resolved_primary else set()) | set(norm_secondary)
+    valid_subdomains_by_domain: dict[str, set[str]] = {}
+    valid_areas_by_domain: dict[str, set[str]] = {}
+    for n in TAXONOMY_NODES:
+        valid_subdomains_by_domain.setdefault(n.canonical_domain, set()).add(n.subdomain.lower())
+        for ra in n.research_areas:
+            valid_areas_by_domain.setdefault(n.canonical_domain, set()).add(ra.lower())
+
+    allowed_sub_lower = set()
+    allowed_area_lower = set()
+    for d in allowed_domains:
+        allowed_sub_lower |= valid_subdomains_by_domain.get(d, set())
+        allowed_area_lower |= valid_areas_by_domain.get(d, set())
+
+    # Keep subdomains that belong to allowed taxonomy domains, or preserve non-taxonomy only if taxonomy_gap
+    clean_subdomains: list[str] = []
+    seen_sub: set[str] = set()
+    for sub in subdomains:
+        s_clean = sub.strip()
+        if not s_clean or s_clean.lower() in seen_sub:
+            continue
+        if not taxonomy_gap and allowed_sub_lower and s_clean.lower() not in allowed_sub_lower:
+            # Check if it's a valid subdomain from an unrelated domain -> drop mismatched hierarchy
+            all_known_subs = {n.subdomain.lower() for n in TAXONOMY_NODES}
+            if s_clean.lower() in all_known_subs:
+                continue
+        seen_sub.add(s_clean.lower())
+        clean_subdomains.append(s_clean)
+
+    clean_areas: list[str] = []
+    seen_areas: set[str] = set()
+    for area in research_areas:
+        a_clean = area.strip()
+        if not a_clean or a_clean.lower() in seen_areas:
+            continue
+        if not taxonomy_gap and allowed_area_lower and a_clean.lower() not in allowed_area_lower:
+            all_known_areas = {ra.lower() for n in TAXONOMY_NODES for ra in n.research_areas}
+            if a_clean.lower() in all_known_areas:
+                continue
+        seen_areas.add(a_clean.lower())
+        clean_areas.append(a_clean)
+
+    return {
+        "primary_domain": norm_primary,
+        "primary_domain_label": norm_primary_label,
+        "secondary_domains": norm_secondary,
+        "secondary_domain_labels": norm_secondary_labels,
+        "subdomains": clean_subdomains,
+        "research_areas": clean_areas,
+        "taxonomy_gap": taxonomy_gap,
+    }

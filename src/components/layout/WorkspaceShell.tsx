@@ -462,7 +462,14 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main id="main-content" className="flex-1 px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 lg:pt-10 pb-10 max-w-7xl w-full mx-auto">
+        <main
+          id="main-content"
+          className={`flex-1 px-4 sm:px-6 lg:px-8 pb-10 w-full mx-auto ${
+            pathname.startsWith("/problems/") && pathname !== "/problems/new"
+              ? "pt-4 sm:pt-5 lg:pt-6 max-w-[1720px]"
+              : "pt-6 sm:pt-8 lg:pt-10 max-w-7xl"
+          }`}
+        >
           {children}
         </main>
       </div>

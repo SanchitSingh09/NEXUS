@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="55%" stop-color="#131c36"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="75%" cy="25%" r="55%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="20%" cy="80%" r="50%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#grid)"/>
+  <rect width="800" height="450" fill="url(#glowA)"/>
+  <rect width="800" height="450" fill="url(#glowB)"/>
+  <!-- River bend + treatment membrane tanks -->
+  <path d="M0 300 C180 260 280 350 470 310 C620 280 700 320 800 295 L800 450 L0 450 Z" fill="#0c4a6e" fill-opacity="0.5"/>
+  <path d="M0 340 C200 310 310 385 500 350 C650 325 720 360 800 340 L800 450 L0 450 Z" fill="#0284c7" fill-opacity="0.28"/>
+  <!-- Filtration tanks -->
+  <rect x="140" y="150" width="110" height="140" rx="10" fill="#1e293b" stroke="#6366f1" stroke-width="2.5"/>
+  <rect x="295" y="130" width="110" height="160" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+  <rect x="450" y="160" width="110" height="130" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="2.5"/>
+  <path d="M250 210 L295 210 M405 210 L450 210 M560 230 L640 230 L640 310" stroke="#38bdf8" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- Membrane layers inside middle tank -->
+  <line x1="310" y1="170" x2="390" y2="170" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="5 4"/>
+  <line x1="310" y1="205" x2="390" y2="205" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="5 4"/>
+  <line x1="310" y1="240" x2="390" y2="240" stroke="#34d399" stroke-width="2"/>
+  <circle cx="640" cy="312" r="10" fill="#34d399" fill-opacity="0.6"/>
+</svg>

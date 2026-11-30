@@ -10,15 +10,28 @@ import { TranslationToggle } from "@/components/i18n/TranslationToggle";
 import { localiseDomain } from "@/lib/i18n/domain-labels";
 import type { MessageKey } from "@/lib/i18n";
 
+import { FALLBACK_CHALLENGE_IMAGE_PATH } from "@/lib/challenges/image-library";
+
 type Problem = {
   id: string;
   title: string;
   description: string;
+  subdomain?: string | null;
   geography?: string | null;
   urgency: string;
   status: string;
+  stakeholders?: string[];
   domain?: { slug: string; name: string; icon?: string | null } | null;
   sdgs: Array<{ sdg: { number: number; name: string } }>;
+  _count?: { matches: number; teams: number };
+  coverImage?: {
+    assetId: string;
+    url: string;
+    alt: string;
+    title: string;
+    selectionMethod: string;
+    isFallback: boolean;
+  } | null;
 };
 
 type Domain = { slug: string; name: string };
@@ -27,8 +40,10 @@ export default function ProblemsPage() {
   const { t, locale } = useI18n();
   const [search, setSearch] = useState("");
   const [domain, setDomain] = useState("");
+  const [subdomain, setSubdomain] = useState("");
   const [urgency, setUrgency] = useState("");
   const [status, setStatus] = useState("");
+  const [sort, setSort] = useState<"newest" | "updated" | "urgency">("newest");
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [prevCursors, setPrevCursors] = useState<(string | undefined)[]>([]);
   const [detectedLangChip, setDetectedLangChip] = useState<string | null>(null);
@@ -37,8 +52,10 @@ export default function ProblemsPage() {
   const queryParams = new URLSearchParams({ limit: "12" });
   if (search.trim()) queryParams.set("text", search.trim());
   if (domain) queryParams.set("domain", domain);
+  if (subdomain.trim()) queryParams.set("subdomain", subdomain.trim());
   if (urgency) queryParams.set("urgency", urgency);
   if (status) queryParams.set("status", status);
+  if (sort !== "newest") queryParams.set("sort", sort);
   if (cursor) queryParams.set("cursor", cursor);
 
   const domains = useApiQuery<Domain[]>("/domains?limit=50");
@@ -75,7 +92,7 @@ export default function ProblemsPage() {
   };
 
   const resetFilters = () => {
-    setSearch(""); setDomain(""); setUrgency(""); setStatus("");
+    setSearch(""); setDomain(""); setSubdomain(""); setUrgency(""); setStatus(""); setSort("newest");
     setCursor(undefined); setPrevCursors([]); setDetectedLangChip(null);
   };
 
@@ -197,6 +214,32 @@ export default function ProblemsPage() {
             </select>
           </div>
         </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-3 pt-3 border-t border-slate-800/70">
+          <div className="lg:col-span-2">
+            <label htmlFor="filter-subdomain" className="sr-only">Filter by research area or subdomain</label>
+            <input
+              id="filter-subdomain"
+              type="text"
+              value={subdomain}
+              onChange={(e) => { setSubdomain(e.target.value); setCursor(undefined); setPrevCursors([]); }}
+              placeholder="Filter by research area / subdomain..."
+              className="glass-input w-full px-3 py-2 rounded-xl text-xs"
+            />
+          </div>
+          <div>
+            <label htmlFor="sort-problems" className="sr-only">Sort challenges</label>
+            <select
+              id="sort-problems"
+              value={sort}
+              onChange={(e) => { setSort(e.target.value as "newest" | "updated" | "urgency"); setCursor(undefined); setPrevCursors([]); }}
+              className="glass-input w-full px-3 py-2 rounded-xl text-xs"
+            >
+              <option value="newest">Sort: Recently Submitted</option>
+              <option value="updated">Sort: Last Updated</option>
+              <option value="urgency">Sort: Urgency</option>
+            </select>
+          </div>
+        </div>
       </GlassCard>
 
       <StateView
@@ -218,49 +261,98 @@ export default function ProblemsPage() {
         {(items) => (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {items.map((p) => (
-                <Link key={p.id} href={`/problems/${p.id}`} className="group block">
-                  <GlassCard className="h-full flex flex-col justify-between hover:border-indigo-400/50 transition-colors">
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <StatusBadge
-                          label={localiseUrgency(p.urgency)}
-                          variant={p.urgency === "critical" ? "danger" : p.urgency === "high" ? "warning" : "neutral"}
-                        />
-                        <StatusBadge label={localiseStatus(p.status)} variant="info" />
-                      </div>
-                      <h2 className="text-lg font-semibold text-white group-hover:text-indigo-300 transition-colors mb-2 line-clamp-2">
-                        {p.title}
-                      </h2>
-                      <div className="mb-3">
-                        <p className="text-sm text-slate-300 line-clamp-3">{p.description}</p>
-                        {isIndic && (
-                          <TranslationToggle
-                            originalText={p.description}
-                            targetLocale={indicLocale}
-                            variant="compact"
-                            className="mt-1"
-                          />
-                        )}
-                      </div>
+              {items.map((p, idx) => {
+                const imgSrc = p.coverImage?.url || FALLBACK_CHALLENGE_IMAGE_PATH;
+                const imgAlt = p.coverImage?.alt || `${p.title} — Societal challenge illustration`;
+                return (
+                <Link key={p.id} href={`/problems/${p.id}`} className="group block h-full">
+                  <GlassCard className="!p-0 overflow-hidden h-full flex flex-col hover:border-indigo-400/50 transition-colors">
+                    <div className="relative aspect-video w-full overflow-hidden bg-slate-900/90 border-b border-slate-700/50 shrink-0">
+                      <img
+                        src={imgSrc}
+                        alt={imgAlt}
+                        width={800}
+                        height={450}
+                        loading={idx < 3 ? "eager" : "lazy"}
+                        decoding="async"
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          if (!target.dataset.fallbackApplied) {
+                            target.dataset.fallbackApplied = "1";
+                            target.src = FALLBACK_CHALLENGE_IMAGE_PATH;
+                          }
+                        }}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                      />
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-slate-700/50 space-y-2">
-                      {p.domain && (
-                        <div className="text-xs text-indigo-300 font-medium">
-                          {p.domain.icon} {localDomainName(p.domain.slug, p.domain.name)}
+                    <div className="p-5 flex-1 flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-3">
+                          <StatusBadge
+                            label={localiseUrgency(p.urgency)}
+                            variant={p.urgency === "critical" ? "danger" : p.urgency === "high" ? "warning" : "neutral"}
+                          />
+                          <StatusBadge label={localiseStatus(p.status)} variant="info" />
                         </div>
-                      )}
-                      {p.geography && (
-                        <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                          <Globe2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{p.geography}</span>
+                        <h2 className="text-lg font-semibold text-white group-hover:text-indigo-300 transition-colors mb-2 line-clamp-2">
+                          {p.title}
+                        </h2>
+                        <div className="mb-3">
+                          <p className="text-sm text-slate-300 line-clamp-3">{p.description}</p>
+                          {isIndic && (
+                            <TranslationToggle
+                              originalText={p.description}
+                              targetLocale={indicLocale}
+                              variant="compact"
+                              className="mt-1"
+                            />
+                          )}
                         </div>
-                      )}
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-slate-700/50 space-y-2">
+                        {p.domain && (
+                          <div className="text-xs text-indigo-300 font-medium">
+                            {p.domain.icon} {localDomainName(p.domain.slug, p.domain.name)}
+                            {p.subdomain ? <span className="text-slate-400 font-normal"> · {p.subdomain}</span> : null}
+                          </div>
+                        )}
+                        {p.sdgs && p.sdgs.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {p.sdgs.slice(0, 2).map((item) => (
+                              <StatusBadge
+                                key={item.sdg.number}
+                                label={`SDG ${item.sdg.number}`}
+                                variant="success"
+                              />
+                            ))}
+                            {p.sdgs.length > 2 && (
+                              <StatusBadge label={`+${p.sdgs.length - 2} SDGs`} variant="neutral" />
+                            )}
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                          {p.geography ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              <Globe2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>{p.geography}</span>
+                            </span>
+                          ) : (
+                            <span />
+                          )}
+                          {p._count && p._count.matches > 0 && (
+                            <span className="text-[11px] text-indigo-300/90">
+                              {p._count.matches} {p._count.matches === 1 ? "match" : "matches"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </GlassCard>
                 </Link>
-              ))}
+                );
+              })}
             </div>
 
             {/* Pagination */}

@@ -99,6 +99,38 @@ type DocumentChallengeExtraction = {
   uncertainty_notes: string[];
 };
 
+type DocumentEvidenceReference = {
+  claim: string;
+  source_asset_id: string;
+  source_filename: string;
+  section_or_page: string;
+  supporting_quote_or_summary: string;
+};
+
+type DocumentAcademicClassification = {
+  document_type: string;
+  central_research_problem: string;
+  primary_research_question: string;
+  principal_contribution: string;
+  primary_domain: string;
+  primary_domain_label: string;
+  secondary_domains: string[];
+  secondary_domain_labels: string[];
+  research_areas: string[];
+  subdomains: string[];
+  research_topics: string[];
+  research_methods: string[];
+  evidence_references: DocumentEvidenceReference[];
+  classification_explanations: Record<string, string>;
+  uncertainty_state: string;
+  uncertainty_reasons: string[];
+  taxonomy_gap_notes: string;
+  extraction_completeness: string;
+  taxonomy_version: string;
+  analysis_version: string;
+  content_fingerprint: string;
+};
+
 type ProcessDocumentsResponse = {
   submission_id: string;
   extraction_version: string;
@@ -114,6 +146,7 @@ type ProcessDocumentsResponse = {
     warnings: string[];
   };
   extraction: DocumentChallengeExtraction | null;
+  academic_classification?: DocumentAcademicClassification | null;
   meta: {
     model?: string;
     tokens_in?: number;
@@ -168,11 +201,18 @@ export function DocumentUploadWorkspace({
   const [isEditingDesc, setIsEditingDesc] = useState(false);
   const [confirmedBanner, setConfirmedBanner] = useState(false);
 
+  const [academicCls, setAcademicCls] = useState<DocumentAcademicClassification | null>(null);
+  const [isEditingAcademic, setIsEditingAcademic] = useState(false);
+  const [academicConfirmed, setAcademicConfirmed] = useState(false);
+
   const uploadFiles = async (files: FileList | File[]) => {
     const list = Array.from(files);
     if (list.length === 0) return;
     setUploading(true);
     setErrorMsg(null);
+    // Reset stale classification state when new files are added
+    setAcademicCls(null);
+    setAcademicConfirmed(false);
 
     try {
       const sid = submissionId || (await ensureDraftSubmission("document"));
@@ -243,6 +283,9 @@ export function DocumentUploadWorkspace({
     setProcessing(true);
     setErrorMsg(null);
     setConfirmedBanner(false);
+    setAcademicCls(null);
+    setAcademicConfirmed(false);
+    setIsEditingAcademic(false);
 
     try {
       const res = await apiClient.post<ProcessDocumentsResponse>(`/submissions/${submissionId}/process-documents`, {
@@ -251,6 +294,7 @@ export function DocumentUploadWorkspace({
         assetIds: opts?.assetIds,
       });
       setResult(res.data);
+      setAcademicCls(res.data.academic_classification ?? null);
 
       const consolidated =
         res.data.extraction?.consolidated_challenge_description?.trim() ||
@@ -782,6 +826,155 @@ export function DocumentUploadWorkspace({
               {confirmedBanner && (
                 <div className="text-[11px] text-emerald-300">
                   Confirmed text applied to your challenge description below.
+                </div>
+              )}
+
+              {academicCls && (
+                <div className="mt-3 pt-3 border-t border-slate-800 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-white">Document Academic Classification</span>
+                      <StatusBadge
+                        label={academicCls.document_type.replace(/_/g, " ")}
+                        variant="info"
+                      />
+                      <StatusBadge
+                        label={academicCls.uncertainty_state.replace(/_/g, " ")}
+                        variant={academicCls.uncertainty_state === "established" ? "success" : "warning"}
+                      />
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingAcademic((v) => !v)}
+                        className="text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200"
+                      >
+                        {isEditingAcademic ? "Done" : "Edit"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => runProcessing({ forceReprocess: true })}
+                        className="text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 inline-flex items-center gap-1"
+                      >
+                        <RefreshCw className="w-3 h-3" /> Reanalyse
+                      </button>
+                    </div>
+                  </div>
+
+                  <p className="text-[10px] text-slate-400">
+                    Describes the uploaded document&apos;s own research discipline (kept separate from your challenge classification).
+                  </p>
+
+                  {isEditingAcademic ? (
+                    <div className="space-y-2 text-xs">
+                      <label className="block space-y-1">
+                        <span className="text-[11px] text-slate-300">Primary Discipline / Domain</span>
+                        <input
+                          type="text"
+                          value={academicCls.primary_domain_label}
+                          onChange={(e) =>
+                            setAcademicCls((prev) =>
+                              prev ? { ...prev, primary_domain_label: e.target.value } : prev
+                            )
+                          }
+                          className="w-full rounded bg-slate-900 border border-indigo-500/40 px-2 py-1 text-xs text-slate-100"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-[11px] text-slate-300">Research Areas (comma-separated)</span>
+                        <input
+                          type="text"
+                          value={academicCls.research_areas.join(", ")}
+                          onChange={(e) =>
+                            setAcademicCls((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    research_areas: e.target.value
+                                      .split(",")
+                                      .map((s) => s.trim())
+                                      .filter(Boolean),
+                                  }
+                                : prev
+                            )
+                          }
+                          className="w-full rounded bg-slate-900 border border-indigo-500/40 px-2 py-1 text-xs text-slate-100"
+                        />
+                      </label>
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5 text-[11px] text-slate-300">
+                      <div>
+                        <span className="text-violet-300 font-semibold">Primary Discipline: </span>
+                        <span className="text-white font-medium">{academicCls.primary_domain_label || "Unmapped"}</span>
+                        {academicCls.secondary_domain_labels.length > 0 && (
+                          <span className="text-slate-400">
+                            {" "}
+                            · Secondary: {academicCls.secondary_domain_labels.join(", ")}
+                          </span>
+                        )}
+                      </div>
+                      {academicCls.central_research_problem && (
+                        <div>
+                          <span className="text-violet-300 font-semibold">Central Research Subject: </span>
+                          {academicCls.central_research_problem}
+                        </div>
+                      )}
+                      {academicCls.principal_contribution && (
+                        <div>
+                          <span className="text-violet-300 font-semibold">Contribution: </span>
+                          {academicCls.principal_contribution}
+                        </div>
+                      )}
+                      {academicCls.subdomains.length > 0 && (
+                        <div>
+                          <span className="text-violet-300 font-semibold">Subdomains: </span>
+                          {academicCls.subdomains.join(" · ")}
+                        </div>
+                      )}
+                      {academicCls.research_areas.length > 0 && (
+                        <div>
+                          <span className="text-violet-300 font-semibold">Research Areas: </span>
+                          {academicCls.research_areas.join(", ")}
+                        </div>
+                      )}
+                      {academicCls.research_methods.length > 0 && (
+                        <div>
+                          <span className="text-violet-300 font-semibold">Methods: </span>
+                          {academicCls.research_methods.join(", ")}
+                        </div>
+                      )}
+                      {academicCls.uncertainty_reasons.length > 0 && (
+                        <div className="p-2 rounded bg-amber-950/30 border border-amber-500/30 text-amber-200 text-[10px]">
+                          {academicCls.uncertainty_reasons.join(" ")}
+                        </div>
+                      )}
+                      {academicCls.evidence_references.length > 0 && (
+                        <div className="space-y-1">
+                          <div className="text-violet-300 font-semibold">Classification Evidence:</div>
+                          {academicCls.evidence_references.slice(0, 3).map((ev, idx) => (
+                            <div key={idx} className="p-1.5 rounded bg-slate-900/70 border border-slate-800 text-[10px]">
+                              <span className="text-slate-100">{ev.claim}</span>
+                              <span className="block text-slate-400 mt-0.5">
+                                {ev.source_filename} ({ev.section_or_page}) — {ev.supporting_quote_or_summary}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAcademicConfirmed(true)}
+                      className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-medium inline-flex items-center gap-1"
+                    >
+                      <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                      {academicConfirmed ? "Document Classification Confirmed" : "Accept Document Classification"}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

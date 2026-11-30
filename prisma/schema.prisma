@@ -196,6 +196,9 @@ model User {
   collaboratorGrants ChallengeCollaborator[]
   consentRecords     ConsentRecord[]
   dataExports        DataExportRequest[]
+  evaluationNotes    EvaluationNote[]    @relation("EvaluationNoteAuthor")
+  evaluatorAssessments EvaluatorAssessment[] @relation("EvaluatorAssessmentUser")
+  decisionLogs       ShortlistDecisionLog[] @relation("DecisionLogActor")
 
   @@index([email])
   @@index([role])
@@ -237,9 +240,15 @@ model ResearcherProfile {
   department           String?
   bio                  String?
   researchAreas        String[]
+  secondaryResearchAreas String[]   @default([])
+  researchMethods      String[]     @default([])
+  researchInterests    String[]     @default([])
   hIndex               Int?
   availability         Availability @default(open)
   weeklyHoursCapacity  Int          @default(10)
+  availabilityConfirmedAt DateTime?
+  affiliationConfirmedAt  DateTime?
+  lastExternalSyncAt      DateTime?
   languages            String[]
   orcid                String?
   links                Json?
@@ -272,8 +281,14 @@ model ExpertProfile {
   yearsExperience     Int?
   bio                 String?
   industrySector      String?
+  specialisations     String[]     @default([])
+  collaborationInterests String[]  @default([])
+  workHistory         Json?
+  certifications      Json?
   availability        Availability @default(open)
   weeklyHoursCapacity Int          @default(10)
+  availabilityConfirmedAt DateTime?
+  affiliationConfirmedAt  DateTime?
   engagementTypes     String[]
   languages           String[]
   links               Json?
@@ -332,9 +347,13 @@ model Publication {
   abstract            String
   year                Int
   venue               String?
+  publisher           String?
+  source              String?
   url                 String?
   doi                 String?
   keywords            String[]
+  authors             Json?
+  retrievedAt         DateTime?
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
 
@@ -353,6 +372,12 @@ model Project {
   year           Int
   domain         String?
   status         ProjectStatus @default(completed)
+  source         String?
+  externalId     String?
+  projectUrl     String?
+  fundingInfo    String?
+  participatingInstitutions String[] @default([])
+  verificationStatus String    @default("self_declared")
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -775,17 +800,100 @@ model Shortlist {
 }
 
 model ShortlistItem {
-  id          String      @id @default(uuid())
-  shortlistId String
-  shortlist   Shortlist   @relation(fields: [shortlistId], references: [id], onDelete: Cascade)
-  profileId   String
-  profileType ProfileType
-  note        String?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id               String                @id @default(uuid())
+  shortlistId      String
+  shortlist        Shortlist             @relation(fields: [shortlistId], references: [id], onDelete: Cascade)
+  profileId        String
+  profileType      ProfileType
+  evaluationStatus CandidateEvalStatus   @default(saved)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
 
+  evaluationNotes     EvaluationNote[]
+  evaluatorAssessments EvaluatorAssessment[]
+  decisionHistory     ShortlistDecisionLog[]
+
+  @@unique([shortlistId, profileId, profileType])
   @@index([shortlistId])
+  @@index([profileId])
   @@map("shortlist_items")
+}
+
+enum CandidateEvalStatus {
+  saved
+  under_review
+  strong_candidate
+  selected
+  not_selected
+}
+
+model EvaluationNote {
+  id              String        @id @default(uuid())
+  shortlistItemId String
+  shortlistItem   ShortlistItem @relation(fields: [shortlistItemId], references: [id], onDelete: Cascade)
+  authorId        String
+  author          User          @relation("EvaluationNoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  content         String        @db.Text
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([shortlistItemId])
+  @@index([authorId])
+  @@map("evaluation_notes")
+}
+
+model EvaluatorAssessment {
+  id              String        @id @default(uuid())
+  shortlistItemId String
+  shortlistItem   ShortlistItem @relation(fields: [shortlistItemId], references: [id], onDelete: Cascade)
+  evaluatorId     String
+  evaluator       User          @relation("EvaluatorAssessmentUser", fields: [evaluatorId], references: [id], onDelete: Cascade)
+  researchRelevance      Int?  // 1-5 scale
+  methodologicalFit      Int?
+  practicalExperience    Int?
+  evidenceStrength       Int?
+  interdisciplinaryValue Int?
+  overallImpression      Int?
+  qualitativeComment     String? @db.Text
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([shortlistItemId, evaluatorId])
+  @@index([shortlistItemId])
+  @@index([evaluatorId])
+  @@map("evaluator_assessments")
+}
+
+model ShortlistDecisionLog {
+  id              String              @id @default(uuid())
+  shortlistItemId String
+  shortlistItem   ShortlistItem       @relation(fields: [shortlistItemId], references: [id], onDelete: Cascade)
+  actorId         String
+  actor           User                @relation("DecisionLogActor", fields: [actorId], references: [id], onDelete: Cascade)
+  action          String              // e.g. "added", "removed", "status_changed", "note_updated", "selected", "deselected"
+  previousStatus  CandidateEvalStatus?
+  newStatus       CandidateEvalStatus?
+  meta            Json?
+  createdAt       DateTime            @default(now())
+
+  @@index([shortlistItemId])
+  @@index([actorId])
+  @@index([shortlistItemId, createdAt])
+  @@map("shortlist_decision_log")
+}
+
+model ComparisonCache {
+  id              String   @id @default(uuid())
+  problemId       String
+  profileIds      String[] // sorted array of profileIds being compared
+  cacheKey        String   @unique // hash of problemId + sorted profileIds + data version
+  insightsSummary Json?    // AI-generated insights, nullable
+  dataVersion     String   // bump when underlying Match/Profile data changes
+  generatedAt     DateTime @default(now())
+  expiresAt       DateTime
+
+  @@index([problemId])
+  @@map("comparison_cache")
 }
 
 model FeedbackEvent {
@@ -2118,4 +2226,63 @@ model DeletionLedger {
 
   @@index([entityType, entityId])
   @@map("deletion_ledger")
+}
+
+model ExpertiseClaim {
+  id            String      @id @default(uuid())
+  profileId     String
+  profileType   ProfileType
+  claimLabel    String
+  claimType     String      @default("primary_area")
+  supportLevel  String      @default("self_declared")
+  evidenceCount Int         @default(0)
+  sourceSummary String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  evidenceLinks ExpertiseEvidenceLink[]
+
+  @@unique([profileId, profileType, claimLabel, claimType])
+  @@index([profileId, profileType])
+  @@index([supportLevel])
+  @@map("expertise_claims")
+}
+
+model ExpertiseEvidenceLink {
+  id             String         @id @default(uuid())
+  claimId        String
+  claim          ExpertiseClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  evidenceType   String
+  evidenceId     String
+  sourceProvider String?
+  confidence     Float          @default(1.0)
+  note           String?
+  createdAt      DateTime       @default(now())
+
+  @@unique([claimId, evidenceType, evidenceId])
+  @@index([claimId])
+  @@index([evidenceType, evidenceId])
+  @@map("expertise_evidence_links")
+}
+
+model FieldProvenance {
+  id                 String    @id @default(uuid())
+  entityType         String
+  entityId           String
+  fieldName          String
+  sourceProvider     String
+  externalRecordId   String?
+  sourceUrl          String?
+  verificationStatus String    @default("unverified")
+  verificationMethod String?
+  retrievedAt        DateTime?
+  confirmedAt        DateTime?
+  recordVersion      String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@unique([entityType, entityId, fieldName])
+  @@index([entityType, entityId])
+  @@index([sourceProvider, verificationStatus])
+  @@map("field_provenance")
 }

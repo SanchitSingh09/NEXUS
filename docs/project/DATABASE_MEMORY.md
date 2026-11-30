@@ -3,7 +3,7 @@
 ## 1. Database Engine & Migrations
 - **Engine:** PostgreSQL (`nexus_match`) accessed by Next.js via Prisma `6.19.3` (`@prisma/client`) and by `ai-service` via `psycopg` v3.
 - **Backup Location:** `backups/nexus_pre_ingestion_backup.sql` (2.3 MB pre-ingestion snapshot, git-ignored).
-- **Migrations (`prisma/migrations/`):** `init`, `phase3_indexing`, `phase4_matching`, `phase5_agent`, `phase6_multi_agent`, `phase7_learning`, `phase8_safety_eval`, `phase11_multilingual`, `phase12_model_data_api_integrations`, `20261129173000_phase1_multimodal_foundation`, `20261129181000_phase6_guided_sessions`, `20261129182000_phase7_drafts_versions_jobs`, `20261129183000_phase8_challenge_relationships`, `20261129184000_phase9_privacy_consent_access`.
+- **Migrations (`prisma/migrations/`):** `init`, `phase3_indexing`, `phase4_matching`, `phase5_agent`, `phase6_multi_agent`, `phase7_learning`, `phase8_safety_eval`, `phase11_multilingual`, `phase12_model_data_api_integrations`, `20261129173000_phase1_multimodal_foundation`, `20261129181000_phase6_guided_sessions`, `20261129182000_phase7_drafts_versions_jobs`, `20261129183000_phase8_challenge_relationships`, `20261129184000_phase9_privacy_consent_access`, `20261130101003_phase1_researcher_provenance_expertise`, `20261130170000_phase4_shortlist_evaluation_comparison`.
 
 ## 2. Core Domain & Provenance Tables
 - **`users`** (`id`, `email` unique, `passwordHash`, `fullName`, `role`, `emailVerified`, `deletedAt`): Auth & ownership root.
@@ -21,9 +21,19 @@
 - **`challenge_collaborators`, `consent_records` & `data_export_requests`**: Phase 9 granular collaborator grants (`view`/`comment`/`edit`, SHA-256 `inviteTokenHash`, immediate revocation), persistent Google Gemini processing consent records (`granted`/`withdrawn`, `noticeVersion`), and 24-hour expiring JSON data export requests. `Visibility` enum supports `public`, `private`, `organisation_only`, and `restricted_collaboration`, with `organisationId` on `users` and `problems`.
 - **`chunks`**: Indexed text chunks (`entityType`, `entityId`, `sourceType`, `faissId`, `contentHash`, `metadata` JSONB).
 - **`matches` / `match_runs` / `explanation_cache` / `shortlists` / `feedback_events`**: Matching runs, grounded evidence explanations, shortlists, and relevance feedback.
+- **`shortlist_items` / `evaluation_notes` / `evaluator_assessments` / `shortlist_decision_log` / `comparison_cache`** *(Phase 4 Shortlist Evaluation & Comparison)*:
+  - `shortlist_items`: Unique challenge shortlist membership (`shortlistId`, `profileId`, `profileType`, `evaluationStatus` enum `CandidateEvalStatus` (`saved`, `under_review`, `strong_candidate`, `selected`, `not_selected`), `@@unique([shortlistId, profileId, profileType])`).
+  - `evaluation_notes`: Private challenge-internal qualitative notes (`shortlistItemId`, `authorId`, `content`, `createdAt`, `updatedAt`).
+  - `evaluator_assessments`: Multi-criteria structured evaluator scoring on 1-5 scale (`shortlistItemId`, `evaluatorId`, `researchRelevance`, `methodologicalFit`, `practicalExperience`, `evidenceStrength`, `interdisciplinaryValue`, `overallImpression`, `qualitativeComment`, `@@unique([shortlistItemId, evaluatorId])`).
+  - `shortlist_decision_log`: Immutable timeline of evaluation transitions and selection milestones (`shortlistItemId`, `actorId`, `action`, `previousStatus`, `newStatus`, `meta` JSONB, `createdAt`).
+  - `comparison_cache`: Side-by-side comparison synthesis cache (`problemId`, `profileIds`, `cacheKey` unique, `insightsSummary` JSONB, `dataVersion`, `expiresAt`).
 - **`external_sources` / `external_records` / `import_jobs` / `entity_links`**:
   - `external_records` enforces `@@unique([source, externalId, entityType])` for idempotent ingestion and links external IDs (`openalex`, `crossref`, `ror`, `orcid`) to internal `entityId` with `payloadHash`, `licence`, `attributionText`, `retrievedAt`, and `status`.
   - `import_jobs` tracks ingestion runs (`source`, `type`, `params`, `status`, `counters`, `startedAt`, `finishedAt`, `error`).
+- **`expertise_claims` / `expertise_evidence_links` / `field_provenance`** *(Phase 1 Researcher Foundation)*:
+  - `expertise_claims` (`profileId`, `profileType`, `claimLabel`, `claimType`, `supportLevel`, `evidenceCount`, `sourceSummary`) and `expertise_evidence_links` (`claimId`, `evidenceType`, `evidenceId`, `sourceProvider`, `confidence`, `note`) link researcher/expert expertise claims to publications, projects, external records, or user statements without promoting inferred claims to verified expertise.
+  - `field_provenance` (`entityType`, `entityId`, `fieldName`, `sourceProvider`, `externalRecordId`, `sourceUrl`, `verificationStatus`, `verificationMethod`, `retrievedAt`, `confirmedAt`, `recordVersion`) stores field-level source attribution and freshness.
+  - `ResearcherProfile` and `ExpertProfile` also store `secondaryResearchAreas`, `researchMethods`, `researchInterests`, `specialisations`, `collaborationInterests`, `workHistory`, `certifications`, `availabilityConfirmedAt`, `affiliationConfirmedAt`, and `lastExternalSyncAt`.
 
 ## 3. Database Record Counts & Provenance Reconciliation (2026-11-29)
 | Model / Table | Baseline (Demo Seed) | Post-Ingestion Total | External Verified (`OpenAlex/Crossref/ROR`) |

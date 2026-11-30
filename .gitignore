@@ -2,6 +2,9 @@
 
 # dependencies
 /node_modules
+venv/
+.venv/
+__pycache__/
 /.pnp
 .pnp.*
 .yarn/*
@@ -30,6 +33,8 @@ yarn-error.log*
 
 # env files — keep .env.example in git, ignore all others
 .env
+.env.*
+!.env.example
 .env*.local
 .env.development
 .env.test
@@ -70,3 +75,19 @@ ai-service/.ruff_cache/
 ai-service/**/__pycache__/
 backups/
 .nexus_storage/
+
+# Python
+*.pyc
+
+# Build files
+dist/
+build/
+
+# IDE
+.vscode/
+
+# Logs
+*.log
+
+# OS
+.DS_Store

@@ -3,10 +3,12 @@ import { Prisma, ProblemStatus, ProblemUrgency, Visibility } from "@prisma/clien
 
 export type ProblemListFilters = {
   domainSlug?: string;
+  subdomain?: string;
   status?: ProblemStatus;
   urgency?: ProblemUrgency;
   sdg?: number;
   search?: string;
+  sort?: "newest" | "updated" | "urgency";
   submitterId?: string;
   includePrivate?: boolean;
   limit: number;
@@ -26,6 +28,9 @@ export const problemsRepository = {
     if (filters.domainSlug) {
       where.domain = { slug: filters.domainSlug };
     }
+    if (filters.subdomain) {
+      where.subdomain = { contains: filters.subdomain, mode: "insensitive" };
+    }
     if (filters.status) {
       where.status = filters.status;
     }
@@ -39,16 +44,24 @@ export const problemsRepository = {
       where.OR = [
         { title: { contains: filters.search, mode: "insensitive" } },
         { description: { contains: filters.search, mode: "insensitive" } },
+        { subdomain: { contains: filters.search, mode: "insensitive" } },
         { geography: { contains: filters.search, mode: "insensitive" } },
       ];
     }
+
+    const orderBy: Prisma.ProblemOrderByWithRelationInput[] =
+      filters.sort === "updated"
+        ? [{ updatedAt: "desc" }, { id: "asc" }]
+        : filters.sort === "urgency"
+        ? [{ urgency: "desc" }, { createdAt: "desc" }, { id: "asc" }]
+        : [{ createdAt: "desc" }, { id: "asc" }];
 
     const [items, total] = await Promise.all([
       prisma.problem.findMany({
         where,
         take: filters.limit + 1,
         ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
-        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        orderBy,
         include: {
           domain: { select: { id: true, slug: true, name: true, icon: true } },
           submitter: { select: { id: true, fullName: true, role: true } },

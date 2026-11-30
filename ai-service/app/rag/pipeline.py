@@ -18,6 +18,7 @@ from app.retrieval.db_loader import get_pg_conn
 from app.retrieval.fusion import aggregate_profiles, build_problem_queries, rrf_fuse
 from app.retrieval.indexer import index_manager
 from app.retrieval.rerank import RerankCandidate, get_reranker
+from app.scoring.complementarity import analyze_complementary_expertise, extract_challenge_requirements
 from app.scoring.final_score import load_scoring_config, score_candidates
 from app.verification.grounding import verify_explanation
 
@@ -549,23 +550,31 @@ class MatchRunManager:
                     }
                 )
 
+            challenge_reqs = extract_challenge_requirements(problem_row, problem_structure)
             scored = score_candidates(
                 score_inputs,
-                required_skills=problem_structure.get("required_skills") or [],
+                required_skills=challenge_reqs.get("required_skills") or [],
+                required_areas=challenge_reqs.get("distinct_facets") or [],
                 urgency=str(problem_row.get("urgency", "medium")),
                 config=scoring_cfg,
             )[:k]
+            scored, uncovered_reqs = analyze_complementary_expertise(challenge_reqs, scored)
+            stats["uncovered_requirements"] = uncovered_reqs
+            stats["scoring_version"] = scoring_cfg.get("version", "v2.0")
 
             # Stage 4: Package + Generate + Verify concurrently
             state["progress"] = {"stage": "generating", "done": 0, "total": len(scored)}
             self._emit(run_id, "stage", {"stage": "Checking evidence"})
             llm_ok, _ = await llm_client.health_check()
             stats["llm_unavailable"] = not llm_ok
+            stats["quota_exhausted"] = False
+            quota_exhausted_flag = False
             sem_lock = asyncio.Semaphore(settings.LLM_MAX_CONCURRENCY)
             gen_variant = str(params.get("generation_variant", "g1"))
             prompt_ver = PROMPT_VERSION_G2 if gen_variant == "g2" else PROMPT_VERSION_G1
 
             async def _process_one(rank_idx: int, cand: dict[str, Any]) -> dict[str, Any] | None:
+                nonlocal quota_exhausted_flag
                 p_row = cand["profile_row"]
                 pack: EvidencePack | None = build_evidence_pack(
                     p_row,
@@ -609,53 +618,92 @@ class MatchRunManager:
                         expl_status = cached.get("explanation_status", "generated")
 
                 if rationale_json is None:
-                    if not llm_ok or (time.perf_counter() - t_start) > settings.MATCH_TOTAL_BUDGET_S:
+                    if quota_exhausted_flag:
+                        expl_status = "generation_failed"
+                        rationale_json = {
+                            "facts": facts_payload,
+                            "error_category": "PROVIDER_QUOTA_EXHAUSTED",
+                            "retryable": False,
+                            "attempt_count": 0,
+                            "last_attempt_at": datetime.now(timezone.utc).isoformat(),
+                            "content_fingerprint": cache_key,
+                        }
+                    elif not llm_ok or (time.perf_counter() - t_start) > settings.MATCH_TOTAL_BUDGET_S:
                         expl_status = "not_generated"
                     else:
                         async with sem_lock:
-                            gen_out = await generate_explanation(
-                                llm_client,
-                                problem_structure,
-                                pack,
-                                variant=gen_variant,
-                                timeout=12.0,
-                            )
-                        if gen_out.status == "generation_failed" or gen_out.explanation is None:
-                            expl_status = "generation_failed"
-                        else:
-                            ver = verify_explanation(
-                                gen_out.explanation,
-                                pack.id_to_text,
-                                embedder=index_manager.embedder,
-                                semantic_threshold=settings.SEMANTIC_SUPPORT_THRESHOLD,
-                                nli_threshold=settings.NLI_ENTAILMENT_THRESHOLD,
-                                use_nli=True,
-                                nli_model_name=settings.NLI_MODEL_NAME,
-                            )
-                            expl_status = ver.explanation_status
-                            stats["generated"] += 1
-                            stats["verified_claims"] += len(ver.surviving_claims)
-                            stats["dropped_claims"] += len(ver.dropped_claims)
-                            for dc in ver.dropped_claims:
-                                stats["dropped_claim_details"].append(
-                                    {"profile_id": pack.profile_id, "claim": dc.claim, "reason": dc.drop_reason}
+                            if quota_exhausted_flag:
+                                expl_status = "generation_failed"
+                                rationale_json = {
+                                    "facts": facts_payload,
+                                    "error_category": "PROVIDER_QUOTA_EXHAUSTED",
+                                    "retryable": False,
+                                    "attempt_count": 0,
+                                    "last_attempt_at": datetime.now(timezone.utc).isoformat(),
+                                    "content_fingerprint": cache_key,
+                                }
+                            else:
+                                gen_out = await generate_explanation(
+                                    llm_client,
+                                    problem_structure,
+                                    pack,
+                                    variant=gen_variant,
+                                    timeout=25.0,
                                 )
-                            rationale_json = {
-                                **ver.explanation.model_dump(),
-                                "facts": facts_payload,
-                                "verification": [
-                                    {
-                                        "claim": r.claim.get("text"),
-                                        "passed": r.passed,
-                                        "semantic_score": r.semantic_score,
-                                        "entailment_score": r.entailment_score,
-                                        "drop_reason": r.drop_reason,
+                                if gen_out.status == "generation_failed" or gen_out.explanation is None:
+                                    expl_status = "generation_failed"
+                                    if gen_out.error_category == "PROVIDER_QUOTA_EXHAUSTED":
+                                        quota_exhausted_flag = True
+                                        stats["quota_exhausted"] = True
+                                    next_retry_at = (
+                                        (datetime.now(timezone.utc) + timedelta(seconds=float(gen_out.retry_after_s))).isoformat()
+                                        if gen_out.retryable and gen_out.retry_after_s
+                                        else None
+                                    )
+                                    rationale_json = {
+                                        "facts": facts_payload,
+                                        "error_category": gen_out.error_category or "UNKNOWN_INTERNAL_ERROR",
+                                        "retryable": gen_out.retryable,
+                                        "attempt_count": gen_out.attempt_count,
+                                        "last_attempt_at": datetime.now(timezone.utc).isoformat(),
+                                        "next_retry_at": next_retry_at,
+                                        "content_fingerprint": cache_key,
                                     }
-                                    for r in ver.all_records
-                                ],
-                            }
-                            if expl_status in ("generated", "low_evidence"):
-                                _cache_put(cache_key, {"rationale": rationale_json, "explanation_status": expl_status})
+                                else:
+                                    ver = verify_explanation(
+                                        gen_out.explanation,
+                                        pack.id_to_text,
+                                        embedder=index_manager.embedder,
+                                        semantic_threshold=settings.SEMANTIC_SUPPORT_THRESHOLD,
+                                        nli_threshold=settings.NLI_ENTAILMENT_THRESHOLD,
+                                        use_nli=True,
+                                        nli_model_name=settings.NLI_MODEL_NAME,
+                                    )
+                                    expl_status = ver.explanation_status
+                                    stats["generated"] += 1
+                                    stats["verified_claims"] += len(ver.surviving_claims)
+                                    stats["dropped_claims"] += len(ver.dropped_claims)
+                                    for dc in ver.dropped_claims:
+                                        stats["dropped_claim_details"].append(
+                                            {"profile_id": pack.profile_id, "claim": dc.claim, "reason": dc.drop_reason}
+                                        )
+                                    rationale_json = {
+                                        **ver.explanation.model_dump(),
+                                        "facts": facts_payload,
+                                        "content_fingerprint": cache_key,
+                                        "verification": [
+                                            {
+                                                "claim": r.claim.get("text"),
+                                                "passed": r.passed,
+                                                "semantic_score": r.semantic_score,
+                                                "entailment_score": r.entailment_score,
+                                                "drop_reason": r.drop_reason,
+                                            }
+                                            for r in ver.all_records
+                                        ],
+                                    }
+                                    if expl_status in ("generated", "low_evidence"):
+                                        _cache_put(cache_key, {"rationale": rationale_json, "explanation_status": expl_status})
 
                 if rationale_json is None:
                     rationale_json = {"facts": facts_payload}
