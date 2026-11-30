@@ -11,8 +11,21 @@ export const GET = withApiHandler(async (request: NextRequest, ctx, routeParams)
 
   const problem = await prisma.problem.findUnique({ where: { id }, select: { submitterId: true } });
   if (!problem) return apiError("NOT_FOUND", "Problem not found", 404, ctx.requestId);
-  if (session.role !== "admin" && problem.submitterId !== session.sub) {
-    return apiError("FORBIDDEN", "Only the problem owner or admin can view matches", 403, ctx.requestId);
+  const isOwner = problem.submitterId === session.sub;
+  const isAdmin = session.role === "admin";
+  let isCollaborator = false;
+  if (!isOwner && !isAdmin) {
+    const collab = await prisma.challengeCollaborator.findFirst({
+      where: {
+        problemId: id,
+        userId: session.sub,
+        status: "accepted",
+      },
+    });
+    isCollaborator = Boolean(collab);
+  }
+  if (!isOwner && !isAdmin && !isCollaborator) {
+    return apiError("FORBIDDEN", "Only the problem owner, admin, or authorized collaborator can view matches", 403, ctx.requestId);
   }
 
   const page = Math.max(1, Number(request.nextUrl.searchParams.get("page") || 1));

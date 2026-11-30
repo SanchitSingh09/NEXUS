@@ -20,11 +20,21 @@ function getCsrfToken(): string {
   return m ? decodeURIComponent(m[1]) : "";
 }
 
-export function TeamInvitationsPanel({ initialInvites = [] }: { initialInvites?: TeamInvite[] }) {
-  const [invites, setInvites] = useState<TeamInvite[]>(initialInvites);
+export function TeamInvitationsPanel({ initialInvites }: { initialInvites?: TeamInvite[] }) {
+  const [invites, setInvites] = useState<TeamInvite[]>(initialInvites || []);
+  const [loading, setLoading] = useState(initialInvites === undefined);
   const [reason, setReason] = useState("capacity");
 
-  if (invites.length === 0) return null;
+  React.useEffect(() => {
+    if (initialInvites !== undefined) return;
+    fetch("/api/v1/teams/invitations")
+      .then((r) => (r.ok ? r.json() : { data: { items: [] } }))
+      .then((j) => setInvites(j.data?.items ?? []))
+      .catch(() => setInvites([]))
+      .finally(() => setLoading(false));
+  }, [initialInvites]);
+
+  if (loading || invites.length === 0) return null;
 
   const respond = async (id: string, action: "accept" | "decline") => {
     const res = await fetch(`/api/v1/teams/members/${id}/respond`, {

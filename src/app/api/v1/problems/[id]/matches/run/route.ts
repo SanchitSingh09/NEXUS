@@ -14,8 +14,22 @@ export const POST = withApiHandler(
 
     const problem = await prisma.problem.findUnique({ where: { id } });
     if (!problem) return apiError("NOT_FOUND", "Problem not found", 404, ctx.requestId);
-    if (session.role !== "admin" && problem.submitterId !== session.sub) {
-      return apiError("FORBIDDEN", "Only the problem owner or admin can run matching", 403, ctx.requestId);
+    const isOwner = problem.submitterId === session.sub;
+    const isAdmin = session.role === "admin";
+    let isEditor = false;
+    if (!isOwner && !isAdmin) {
+      const collab = await prisma.challengeCollaborator.findFirst({
+        where: {
+          problemId: id,
+          userId: session.sub,
+          status: "accepted",
+          permissionLevel: "edit",
+        },
+      });
+      isEditor = Boolean(collab);
+    }
+    if (!isOwner && !isAdmin && !isEditor) {
+      return apiError("FORBIDDEN", "Only the problem owner, admin, or editor collaborator can run matching", 403, ctx.requestId);
     }
 
     // Rate limit: 5/hr per problem, 20/day per user (admin exempt)

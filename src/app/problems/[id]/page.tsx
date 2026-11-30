@@ -9,6 +9,7 @@ import { useApiQuery } from "@/hooks/useApi";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
 import { RelatedChallengesPanel } from "@/components/submissions/RelatedChallengesPanel";
+import { CollaborationRequestButton } from "@/components/collaborators/CollaborationRequestButton";
 
 const HowNexusReadsPanel = dynamic(
   () => import("@/components/ai/HowNexusReadsPanel").then((m) => m.HowNexusReadsPanel),
@@ -439,6 +440,12 @@ export default function ProblemDetailPage() {
                         <Shield className="w-3.5 h-3.5" aria-hidden="true" />
                         Manage Privacy &amp; Sharing
                       </Link>
+                    </div>
+                  )}
+
+                  {!isOwnerOrAdmin && user && (
+                    <div className="pt-2 space-y-2 border-t border-slate-800">
+                      <CollaborationRequestButton problemId={p.id} problemTitle={p.title} />
                     </div>
                   )}
                 </GlassCard>

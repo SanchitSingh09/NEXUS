@@ -25,6 +25,7 @@ import { useI18n } from "@/components/i18n/I18nProvider";
 import { localiseDomain, localiseUrgency } from "@/lib/i18n/domain-labels";
 import { StatusBadge } from "@/components/ui/GlassPrimitives";
 import { MatchInvitationsPanel } from "@/components/matches/MatchInvitationsPanel";
+import { TeamInvitationsPanel } from "@/components/teams/TeamInvitationsPanel";
 
 type Problem = {
   id: string;
@@ -513,7 +514,12 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            {isSpecialist && <MatchInvitationsPanel />}
+            {isSpecialist && (
+              <>
+                <MatchInvitationsPanel />
+                <TeamInvitationsPanel />
+              </>
+            )}
 
             {activeTeams.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

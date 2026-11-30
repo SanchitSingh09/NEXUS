@@ -86,7 +86,15 @@ export async function proxyToAiService(
       }).catch(() => {});
 
       if (res.status >= 500) {
-        const passthroughCodes = new Set(["AI_NOT_CONFIGURED", "AI_AUTH_ERROR", "AI_TIMEOUT", "AI_BAD_OUTPUT"]);
+        const passthroughCodes = new Set([
+          "AI_NOT_CONFIGURED",
+          "AI_AUTH_ERROR",
+          "AI_TIMEOUT",
+          "AI_BAD_OUTPUT",
+          "AI_QUOTA_EXHAUSTED",
+          "AI_RATE_LIMITED",
+          "AI_OVERLOADED",
+        ]);
         const safeCode = errObj?.code && passthroughCodes.has(errObj.code) ? errObj.code : "AI_UNAVAILABLE";
         const safeMessage =
           errObj?.code && passthroughCodes.has(errObj.code) && errObj.message
@@ -130,10 +138,19 @@ export async function proxyToAiService(
       },
     }).catch(() => {});
 
+    const isTimeout =
+      err instanceof Error &&
+      (err.name === "TimeoutError" ||
+        err.name === "AbortError" ||
+        err.message?.toLowerCase().includes("timeout") ||
+        err.message?.toLowerCase().includes("aborted"));
+
     return apiError(
-      "AI_UNAVAILABLE",
-      "The AI analysis service is temporarily unavailable. You can still submit your challenge normally.",
-      503,
+      isTimeout ? "AI_TIMEOUT" : "AI_UNAVAILABLE",
+      isTimeout
+        ? "The AI analysis service timed out. You can continue using the form normally or retry."
+        : "The AI analysis service is temporarily unavailable. You can still submit your challenge normally.",
+      isTimeout ? 504 : 503,
       ctx.requestId
     );
   }
