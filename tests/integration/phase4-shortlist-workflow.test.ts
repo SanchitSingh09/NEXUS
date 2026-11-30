@@ -17,18 +17,18 @@
 import { NextRequest } from "next/server";
 import prisma from "@/lib/db";
 import { signAccessToken } from "@/lib/auth/tokens";
-import { GET as getShortlists, POST as createShortlist } from "@/app/api/v1/shortlists/route";
+import { GET as getShortlists } from "@/app/api/v1/shortlists/route";
 import { POST as addShortlistItem, DELETE as removeShortlistItem } from "@/app/api/v1/shortlists/items/route";
 import { PATCH as updateStatus } from "@/app/api/v1/shortlists/items/[id]/status/route";
 import { GET as getNotes, POST as addNote } from "@/app/api/v1/shortlists/items/[id]/notes/route";
 import { PATCH as updateNote, DELETE as deleteNote } from "@/app/api/v1/shortlists/notes/[noteId]/route";
 import { PUT as saveAssessment } from "@/app/api/v1/shortlists/items/[id]/assessment/route";
 import { GET as getHistory } from "@/app/api/v1/shortlists/items/[id]/history/route";
-import { POST as runComparison, GET as getComparison } from "@/app/api/v1/problems/[id]/comparison/route";
+import { POST as runComparison } from "@/app/api/v1/problems/[id]/comparison/route";
 
 describe("Phase 4: Researcher Shortlisting, Comparison & Evaluation Workflow", () => {
-  let ownerUser: { id: string; email: string; role: any };
-  let otherUser: { id: string; email: string; role: any };
+  let ownerUser: { id: string; email: string; role: string };
+  let otherUser: { id: string; email: string; role: string };
   let testProblem: { id: string; submitterId: string };
   let candidateResearcher: { id: string };
   let candidateExpert: { id: string };
@@ -181,7 +181,7 @@ describe("Phase 4: Researcher Shortlisting, Comparison & Evaluation Workflow", (
     expect(json.data.items).toBeDefined();
     expect(json.data.items.length).toBeGreaterThanOrEqual(2);
 
-    const item = json.data.items.find((i: any) => i.profileId === candidateResearcher.id);
+    const item = json.data.items.find((i: { profileId: string }) => i.profileId === candidateResearcher.id);
     expect(item).toBeDefined();
     expect(item.displayName).toBeDefined();
     expect(item.evaluationStatus).toBeDefined();
@@ -341,7 +341,7 @@ describe("Phase 4: Researcher Shortlisting, Comparison & Evaluation Workflow", (
     expect(Array.isArray(json.data)).toBe(true);
     expect(json.data.length).toBeGreaterThanOrEqual(2);
 
-    const actions = json.data.map((d: any) => d.action);
+    const actions = json.data.map((d: { action: string }) => d.action);
     expect(actions).toContain("added");
     expect(actions).toContain("selected");
   });

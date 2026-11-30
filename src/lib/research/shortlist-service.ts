@@ -125,6 +125,18 @@ export async function assertProblemShortlistAccess(
     throw new Error("ACCESS_DENIED: Only challenge owners, permitted collaborators, or administrators can access private candidate shortlists.");
   }
 
+  if (
+    requiredOperation === "edit" &&
+    isCollaborator &&
+    !isOwner &&
+    !isAdmin &&
+    grant?.permissionLevel === "view"
+  ) {
+    throw new Error(
+      "ACCESS_DENIED: View-only collaborators cannot modify candidate shortlists or evaluations."
+    );
+  }
+
   return { problem };
 }
 
