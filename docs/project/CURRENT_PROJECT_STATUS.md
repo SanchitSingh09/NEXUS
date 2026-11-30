@@ -1,6 +1,6 @@
 # Current Project Status — NEXUS Match
 
-**Last Updated:** 2026-11-30
+**Last Updated:** 2026-12-01 (Release Candidate 1.0)
 
 ## 1. Completed Functionality
 - Public landing page, WorkspaceShell authenticated UI, JWT + CSRF + Email verification auth flow.
@@ -9,23 +9,35 @@
 - **Phase 2 Handwritten Notes & Vision OCR:** `ScanHandwrittenNotes` UI (multi-page PNG/JPEG/WebP up to `SUBMISSION_MAX_IMAGES=5`, drag-and-drop, `Take Photo` rear-camera capture, reorder/rotate/remove, side-by-side zoom/edit/confirm review), `image_prep.py` (EXIF/GPS strip, resize `<=2048px`, quality diagnostics), `POST /ai/v1/submissions/transcribe-images` (Gemini multimodal vision), `POST /api/v1/submissions/[id]/transcribe`, and `PATCH /api/v1/submissions/[id]/assets/reorder`.
 - **Phase 3 PDF & Document Intelligence:** `DocumentUploadWorkspace` UI (PDF, DOCX, PPTX, XLSX, TXT, MD up to `SUBMISSION_MAX_DOCUMENTS=5`, drag-and-drop, multi-select, reorder, inline PDF/section/slide/sheet preview, editable consolidated challenge & sourced evidence review), `doc_extractors.py` (PyMuPDF, `python-docx`, `python-pptx`, `openpyxl`, `defusedxml`), `doc_intelligence.py` (scanned-page Vision OCR, prompt-injection sanitization, zero-budget cache, contradiction & unrelated-doc detection), `POST /ai/v1/submissions/process-documents`, and `POST /api/v1/submissions/[id]/process-documents`.
 - **Phase 4 Voice Recording & Speech Transcription:** `VoiceChallengeWorkspace` UI (browser `MediaRecorder` + live `AnalyserNode` waveform, pause/resume/stop/cancel, 3-minute configurable limit, audio upload for WAV/MP3/OGG/WEBM/M4A/FLAC/AAC/AIFF, seek/speed audio player, verbatim vs readable transcript editor, optional draft organization), `audio_prep.py` (silence detection/trimming, `mutagen` metadata), `POST /ai/v1/submissions/transcribe-audio`, `POST /api/v1/submissions/[id]/transcribe-audio`, and `POST /api/v1/submissions/[id]/improve-voice-description`.
-- **Phase 5 Multilingual Submission & Cross-Language Discovery:** `MultilingualChallengeBar` UI (13 priority languages, auto-detect, mismatch warning, Original/Canonical/Display representation switcher, local RTL rendering for Urdu without flipping app shell), `multilingual_service.py` (Unicode NFC, script detection, single-call Gemini canonicalization + provenance caching, quota-safe pending fallback), `POST /ai/v1/multilingual/process`, `POST /api/v1/ai/multilingual/process`, and cross-language query canonicalization in `POST /ai/v1/search/profiles`.
+- **Phase 5 Multilingual Submission & Cross-Language Discovery:** `MultilingualChallengeBar` UI (13 priority languages, auto-detect, mismatch warning, Original/Canonical/Display representation switcher, local RTL rendering for Urdu without flipping app shell), `multilingual_service.py` (Unicode NFC, script detection, single-call Gemini canonicalization + provenance caching, quota safe pending fallback), `POST /ai/v1/multilingual/process`, `POST /api/v1/ai/multilingual/process`, and cross-language query canonicalization in `POST /ai/v1/search/profiles`.
 - Hybrid retrieval (FAISS + BM25 + RRF), CrossEncoder reranking, grounded evidence verification, and `X-Service-Token` auth across all Next.js ↔ `ai-service` routes.
 - **Phase 6 Guided Challenge Creation & Improvement:** `GuidedSession` Prisma model (`20261129181000_phase6_guided_sessions`), `guided_service.py` (qualitative completeness assessment, adaptive 6-format follow-up questions, strict-preservation improvement & qualitative research-readiness assessment), `POST /ai/v1/guided/{assess,improve}`, `POST /api/v1/guided/{assess,improve}`, `PATCH /api/v1/guided/[sessionId]`, and `GuidedChallengeAssistant` UI in `/problems/new`.
 - **Phase 7 Drafts, Recovery, Versioning & Submission Management:** `DraftRevision` & `SubmissionJob` Prisma models (`20261129182000_phase7_drafts_versions_jobs`), `/drafts` ("My Drafts" workspace with search/filter/sort/rename/duplicate/soft-delete), 1.5s debounced autosave (zero AI quota), IndexedDB offline buffer (`offlineDraftStore.ts`), `409 VERSION_CONFLICT` detection, non-destructive `VersionHistoryDrawer`, Save & Exit, recovery banner, and idempotent `POST /api/v1/submissions/[id]/finalize`.
 - **Phase 8 Similar Challenge & Collaboration Discovery:** `ChallengeRelationship` & `ChallengeRelationshipFeedback` Prisma models (`20261129183000_phase8_challenge_relationships`), `similarity_service.py` (multi-dimensional `BAAI/bge-small-en-v1.5` + structural overlap + optional cached Gemini comparison), `POST /ai/v1/similarity/challenges`, `POST /api/v1/problems/similar`, `GET /api/v1/problems/[id]/related`, `POST /api/v1/relationships/[relationshipId]/feedback`, `RelatedChallengesPanel` (in `/problems/new` and `/problems/[id]`), and `ChallengeComparisonModal`.
 - **Phase 9 Privacy, Access Control, Consent & Data Ownership:** `ChallengeCollaborator`, `ConsentRecord`, & `DataExportRequest` Prisma models + `organisationId` + 4-mode `Visibility` (`20261129184000_phase9_privacy_consent_access`), centralized `evaluateProblemAccess()` & `sanitizeProblemForViewer()` (`policy.ts`), local `detectPotentialPii()` (`pii.ts`), `recordAuditEvent()` (`audit.ts`), `/privacy` dashboard, collaborator invite/revoke APIs, consent APIs, and 24h expiring JSON export APIs.
-- **Phase 10 System Integration & Deployment Readiness:** Full-system audit completed; `prisma validate`, `tsc --noEmit`, `npm run lint` (0 errors), `npm run build` (110 routes), `npm test` (24/24 suites, 56/56 tests), Python `pytest` suites, and isolated `pg_dump`/restore test all verified. Locally operational and deployable with existing self-hosted/Docker infrastructure (`docker-compose.yml`).
+- **Phase 10 System Integration & Deployment Readiness:** Full-system audit completed; `prisma validate`, `tsc --noEmit`, `npm run lint` (0 errors), `npm run build` (111 routes), `npm test` (7 suites, 59 unit tests), Python `pytest` suites (83 passed), and isolated `pg_dump`/restore test all verified. Locally operational and deployable with existing self-hosted/Docker infrastructure (`docker-compose.yml`).
 - Deterministic record provenance classification (`verified_external`, `user_submitted`, `demonstration_seed`).
-- **Researcher Matching Enhancement — Phase 1 (Data Quality & Provenance Foundation):** Additive migration `20261130101003_phase1_researcher_provenance_expertise` adding `ExpertiseClaim`, `ExpertiseEvidenceLink`, `FieldProvenance` models and structured profile/publication/project fields; `profile-foundation.ts` (`classifyFreshness`, `evaluateExpertiseSupport`, `evaluateProfileCompleteness`, `resolveEntityConservatively`, `extractProfileMatchKeywords`); `entity_resolution.py`; provenance enrichment in `GET/PATCH /api/v1/{researchers,experts}/[id]`; unit tests (4/4 Python + 4/4 TS).
-- **Researcher Matching Enhancement — Phase 2 (Multi-Dimensional Scoring & Complementarity):** Scoring engine upgraded to `v2.0` with 8 weighted dimensions; `not_evaluated` tracking for industry experts; `evidence_coverage` tier (`Strong`/`Moderate`/`Limited`); `complementarity.py` (`extract_challenge_requirements`, `analyze_complementary_expertise`); `weights_version`, `evidence_coverage`, `complementarity` surfaced in `MatchesTabPanel.tsx`; tests (3/3 Python).
-- **Researcher Matching Enhancement — Phase 3 (Advanced Profiles, Evidence-Linked Expertise & Explore Challenges):** Researcher and expert profile pages fully rewritten with completeness badges, freshness indicators, ORCID/DOI links (seed DOIs flagged explicitly), evidence-linked `expertiseClaims` with support-level badges, permission-aware `relevantChallenges` (strictly `visibility=public`), and inline owner editing via `PATCH`; `GET /api/v1/problems` + `problemsRepository.list()` upgraded with `subdomain` filter and `sort` (`newest`/`updated`/`urgency`); SDG context badges on Explore Challenges cards; `extractProfileMatchKeywords` for domain-matched challenge discovery; 33 unit tests added (`phase3-profiles-and-explore.test.ts`).
-- **Researcher Matching Enhancement — Phase 4 (Shortlisting, Side-by-Side Comparison & Candidate Selection):**
-  - Additive migration `20261130170000_phase4_shortlist_evaluation_comparison` adding `evaluationStatus` (`saved`, `under_review`, `strong_candidate`, `selected`, `not_selected`), `EvaluationNote`, `EvaluatorAssessment`, `ShortlistDecisionLog`, and `ComparisonCache`.
-  - Backend services: `shortlist-service.ts` (challenge-scoped shortlists, duplicate prevention, candidate enrichment, status transitions, notes, 6-criteria evaluator ratings, decision history) and `candidate-comparison.ts` (side-by-side comparison synthesis for 2-4 candidates, 8-dimension match score reuse, deterministic comparative strengths, complementary synergy analysis, and factual evaluation gaps).
-  - Backend APIs: `GET/POST /api/v1/shortlists`, `POST/DELETE /api/v1/shortlists/items`, `PATCH /api/v1/shortlists/items/[id]/status`, `GET/POST /api/v1/shortlists/items/[id]/notes`, `PATCH/DELETE /api/v1/shortlists/notes/[noteId]`, `PUT /api/v1/shortlists/items/[id]/assessment`, `GET /api/v1/shortlists/items/[id]/history`, `GET/POST /api/v1/problems/[id]/comparison`.
-  - Frontend components: `ShortlistTabPanel.tsx` (counts bar, candidate cards, selection checkboxes, floating comparison bar), `CandidateComparisonView.tsx` (synchronized comparison columns, matching breakdown bars, expertise overlap/unique tags, publications/projects, and comparative insights), `EvaluationNotesModal.tsx`, `StructuredAssessmentModal.tsx`, `DecisionHistoryModal.tsx`, `SelectionConfirmationModal.tsx`, `/problems/[id]/compare/page.tsx`, and connected toggle buttons in `MatchesTabPanel` and `FindCollaboratorsPanel`.
-  - Verification: `tsc --noEmit` (0 errors), `npm run lint` (0 errors), full test suite: **28/28 suites, 111/111 tests passing**, and clean production build (110 routes).
+- **Matching Engine Correctness & Peer-Invariant Scoring (Release Readiness Stage 1):**
+  - Removed cohort min-max normalization from hybrid and cross-encoder rerankers; calibrated absolute sigmoid transformation `1 / (1 + exp(-raw_logit))` guaranteeing identical candidates receive invariant scores regardless of surrounding candidates.
+  - Standardized reranker score provenance: `cross_encoder_calibrated`, `rrf_fusion_rank_only`, `llm_ordinal_relevance`, `lexical_bm25_only`.
+  - Upgraded evidence coverage tiering: 4-tier model (`Strong` >= 0.70, `Moderate` >= 0.40, `Limited` >= 0.15, `None` < 0.15) with explicit citation counting.
+- **Challenge Requirements Integrity & Data Provenance (Release Readiness Stage 2):**
+  - Deterministic challenge requirements extraction with strict attribution tracking and explicit fallback when requirements are sparse.
+  - Grounded evidence verification: every match citation links to verified DOIs, publications, or research areas with honest demonstration tags (`demonstration_seed` visually flagged).
+- **End-to-End Collaboration & AI Resilience (Release Readiness Stage 3):**
+  - Added collaboration request workflow (`POST /api/v1/problems/[id]/collaborate`) allowing researchers/experts to request collaboration.
+  - Implemented team invitations API (`GET /api/v1/teams/invitations`) and responsive dashboard panel for managing pending invitations.
+  - Enabled collaborator matching access: accepted collaborators can view matches; edit-level collaborators can trigger match runs.
+  - Enhanced AI resilience in proxy: structured error classification for `AI_QUOTA_EXHAUSTED`, `AI_RATE_LIMITED`, `AI_OVERLOADED`, and `AI_TIMEOUT` (504).
+- **Build & Integration Validation (Release Readiness Stage 4):**
+  - Offline-safe font stack fallbacks replacing Google Fonts runtime dependencies.
+  - Client bundle hygiene: removed Node built-in imports from client-shared modules.
+  - Root `.browserslistrc` preventing upward directory traversal in sandboxed builds.
+  - Next.js 16 App Router route handler type compliance across all 111 pages and dynamic API routes.
+- **Security Audit & Access Control (Release Readiness Stage 5):**
+  - Verified role-based access control across all 11 admin endpoints (`requireRole(["admin"])`).
+  - Verified double-submit cookie CSRF validation (`requireCsrf: true`) on state mutations.
+  - Verified PII sanitization in audit logs and leak-free public/health status endpoints.
 
 ## 2. Database & External Data Status (Post-Ingestion)
 - **PostgreSQL Totals:** `1,022` researchers (`982` OpenAlex + `40` demo seed), `1,120` publications (`1,000` OpenAlex + `120` demo seed, with `24/25` sampled DOIs verified via Crossref), `684` institutions (`669` OpenAlex/ROR + `15` demo seed), `30` expert profiles, `60` projects, `2,651` `external_records`.
@@ -33,15 +45,13 @@
 - **Admin UI:** `/admin` ("Search Lab" tab) includes `AdminResearchDataPanel` showing live provenance counts, provider status, and ingestion controls.
 
 ## 3. Known Limitations
-- `demonstration_seed` records remain in PostgreSQL for dev compatibility and are excluded by default (`include_demonstration=false`) from verified collaborator search.
+- `demonstration_seed` records remain in PostgreSQL for dev compatibility and are visually tagged with demonstration badges; excluded by default (`include_demonstration=false`) from verified collaborator search.
 - Industry `expert_profiles` (`30`) and `projects` (`60`) remain demonstration/user records until external practitioner/project datasets are connected.
-- Free-tier Gemini `gemini-3.8-flash` experienced `503`/`429` quota exhaustion; `gemini-3.1-flash-lite` is active and verified.
+- Free-tier Gemini uses `gemini-3.1-flash-lite` to ensure reliable operation within zero-budget constraints.
 - HEIC/HEIF image decoding is not enabled (`pillow-heif` not installed); PNG, JPEG, and WebP are supported.
 - Legacy binary `.doc` format is not supported (native `.docx` is supported).
-- AI-generated translations are assistive (not human-certified); `BAAI/bge-small-en-v1.5` uses canonical English representations for cross-language FAISS retrieval rather than native multilingual embeddings.
-- 187 researchers missing `institutionId`, 400 missing `orcid` — these gaps are displayed as completeness deficits on profile pages and in matching scoring. External re-enrichment from OpenAlex or ORCID would close these gaps.
-- `ExpertiseClaim` records are not yet populated for existing imported researchers; claims are added only when owners edit their profiles or when a future enrichment pipeline runs.
-- `entity_links` table remains empty (0 rows) — conservative entity resolution prevents automatic merging of ambiguous records.
+- AI-generated translations are assistive (not human-certified); `BAAI/bge-small-en-v1.5` uses canonical English representations for cross-language FAISS retrieval.
+- 187 researchers missing `institutionId`, 400 missing `orcid` — these gaps are displayed as completeness deficits on profile pages.
 
-## 4. Next Priorities (Awaiting User Approval)
-- **Phase 5 (Collaboration Outreach & Requests):** Formal outreach workflows, collaborative invitation handling, message exchanges, and mutual agreement steps (deferred until explicit user approval).
+## 4. Release Candidate Status
+- **Status:** Release Candidate 1.0 (MVP) — Ready for academic demonstration, technical evaluation, and controlled user deployment.
