@@ -113,7 +113,7 @@ def compute_recency(years: list[int], current_year: int | None = None) -> float:
 def compute_research_expertise_score(
     cand: dict[str, Any],
     required_areas: list[str],
-    rel_norm: float,
+    rel_norm: float | None,
     sem_norm: float,
 ) -> float:
     p_row = cand.get("profile_row") or {}
@@ -123,7 +123,7 @@ def compute_research_expertise_score(
         *(p_row.get("research_methods") or []),
         *(p_row.get("specialisations") or []),
     ]
-    base = 0.55 * rel_norm + 0.45 * sem_norm
+    base = (0.55 * rel_norm + 0.45 * sem_norm) if rel_norm is not None else sem_norm
     if not required_areas or not cand_areas:
         return round(base, 4)
 
@@ -220,25 +220,24 @@ def score_candidates(
 ) -> list[dict[str, Any]]:
     """
     Compute transparent, versioned [0,1] multi-dimensional score + score_breakdown.
+    Evaluates candidate relevance deterministically without peer-set min-max distortion.
     Handles missing dimensions honestly as 'not_evaluated' (redistributing active weights)
     and never penalizes industry experts for lacking academic publications.
     """
+    if not candidates:
+        return []
+
     cfg = config or DEFAULT_SCORING_CONFIG
     base_weights: dict[str, float] = cfg["weights"]
     version = str(cfg.get("version", "v2.0"))
     thresholds = cfg.get("fit_thresholds", DEFAULT_SCORING_CONFIG["fit_thresholds"])
 
-    raw_rel = [float(c.get("rerank_score", 0.0)) for c in candidates]
-    if not raw_rel:
-        return []
-    lo, hi = min(raw_rel), max(raw_rel)
-
     scored: list[dict[str, Any]] = []
-    for cand, r_val in zip(candidates, raw_rel):
-        if hi <= lo:
-            rel_norm = 1.0 if r_val > 0 else 0.0
-        else:
-            rel_norm = (r_val - lo) / (hi - lo)
+    for cand in candidates:
+        raw_rerank = cand.get("rerank_score")
+        rel_norm: float | None = (
+            round(max(0.0, min(1.0, float(raw_rerank))), 4) if raw_rerank is not None else None
+        )
 
         sem_norm = max(0.0, min(1.0, float(cand.get("semantic_score", 0.0))))
         skill_ov = compute_skill_overlap(required_skills, cand.get("profile_skills") or [])
@@ -247,8 +246,9 @@ def score_candidates(
 
         # Backward compatibility if a v1.0 config is explicitly passed
         if "relevance" in base_weights and "research_expertise" not in base_weights:
+            eff_rel = rel_norm if rel_norm is not None else sem_norm
             components = {
-                "relevance": round(rel_norm, 4),
+                "relevance": round(eff_rel, 4),
                 "semantic": round(sem_norm, 4),
                 "skill_overlap": round(skill_ov, 4),
                 "availability_fit": round(avail_fit, 4),
@@ -258,6 +258,7 @@ def score_candidates(
             breakdown = {
                 "weights_version": version,
                 "weights": base_weights,
+                "evaluated_weight_mass": 1.0,
                 "components": components,
                 "fit_label": fit_label(final, thresholds),
                 "note": "Scores are a ranking aid, not a probability.",
@@ -269,7 +270,7 @@ def score_candidates(
         pub_rel, pub_count = compute_publication_relevance(cand, sem_norm)
         proj_rel, proj_count = compute_project_relevance(cand, sem_norm)
         exp_rel = compute_experience_relevance(cand, sem_norm, skill_ov)
-        ctx_rel = round(0.5 * rel_norm + 0.5 * sem_norm, 4)
+        ctx_rel = round(0.5 * rel_norm + 0.5 * sem_norm, 4) if rel_norm is not None else round(sem_norm, 4)
 
         raw_dims: dict[str, float | None] = {
             "research_expertise": research_exp,
@@ -283,8 +284,11 @@ def score_candidates(
         }
 
         evaluated: dict[str, float] = {k: v for k, v in raw_dims.items() if v is not None}
-        evaluated["relevance"] = round(rel_norm, 4)
+        if rel_norm is not None:
+            evaluated["relevance"] = rel_norm
         not_evaluated = [k for k, v in raw_dims.items() if v is None]
+        if rel_norm is None:
+            not_evaluated.append("relevance")
 
         # Normalize active weights so missing/not-applicable dimensions (e.g. publications for experts)
         # do not drag down the candidate's relevance score
@@ -302,6 +306,7 @@ def score_candidates(
         breakdown = {
             "weights_version": version,
             "weights": effective_weights,
+            "evaluated_weight_mass": round(active_weight_sum, 4),
             "components": evaluated,
             "not_evaluated": not_evaluated,
             "evidence_coverage": evidence_cov,

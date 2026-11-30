@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -36,8 +37,8 @@ class RerankCandidate:
 class RerankedCandidate:
     profile_id: str
     profile_type: str
-    rerank_score: float
-    fused_score: float
+    rerank_score: float | None = None
+    fused_score: float = 0.0
     chunks: list[dict[str, Any]] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
     reranked: bool = True
@@ -79,11 +80,17 @@ class NoneReranker(Reranker):
         problem_structure: dict[str, Any] | None = None,
         time_budget_s: float = 4.0,
     ) -> tuple[list[RerankedCandidate], bool]:
+        """
+        Baseline pass-through when reranking is disabled or unavailable.
+        Maintains fused_score for relative ordering, but sets rerank_score to None
+        so downstream multi-dimensional scoring treats relevance as not_evaluated
+        instead of manufacturing an artificial absolute relevance score from RRF values.
+        """
         out = [
             RerankedCandidate(
                 profile_id=c.profile_id,
                 profile_type=c.profile_type,
-                rerank_score=c.fused_score,
+                rerank_score=None,
                 fused_score=c.fused_score,
                 chunks=c.chunks,
                 metadata=c.metadata,
@@ -91,7 +98,7 @@ class NoneReranker(Reranker):
             )
             for c in candidates
         ]
-        out.sort(key=lambda x: (-x.rerank_score, x.profile_id))
+        out.sort(key=lambda x: (-x.fused_score, x.profile_id))
         return out, False
 
 
@@ -156,18 +163,36 @@ class CrossEncoderReranker(Reranker):
                 else:
                     top3 = sc_list[:3]
                     agg = 0.7 * sc_list[0] + 0.3 * (sum(top3) / len(top3))
+
+                # Monotonic sigmoid squashing maps raw cross-encoder logits into [0, 1]
+                # preserving candidate rank without peer-set dependence.
+                # NOTE: This is a monotonic squash for scale compatibility,
+                # NOT an empirically calibrated posterior probability.
+                if agg < -50.0:
+                    squashed = 0.0
+                elif agg > 50.0:
+                    squashed = 1.0
+                else:
+                    squashed = round(1.0 / (1.0 + math.exp(-agg)), 4)
+
                 out.append(
                     RerankedCandidate(
                         profile_id=cand.profile_id,
                         profile_type=cand.profile_type,
-                        rerank_score=agg,
+                        rerank_score=squashed,
                         fused_score=cand.fused_score,
                         chunks=cand.chunks,
                         metadata=cand.metadata,
                         reranked=True,
                     )
                 )
-            out.sort(key=lambda x: (-x.rerank_score, -x.fused_score, x.profile_id))
+            out.sort(
+                key=lambda x: (
+                    -(x.rerank_score if x.rerank_score is not None else -1.0),
+                    -x.fused_score,
+                    x.profile_id,
+                )
+            )
             return out, False
         except Exception as exc:
             logger.warning("rerank_cross_encoder_fallback", error=str(exc))
@@ -253,7 +278,7 @@ class LLMReranker(Reranker):
                     RerankedCandidate(
                         profile_id=cand.profile_id,
                         profile_type=cand.profile_type,
-                        rerank_score=cand.fused_score,
+                        rerank_score=None,
                         fused_score=cand.fused_score,
                         chunks=cand.chunks,
                         metadata=cand.metadata,
@@ -266,21 +291,33 @@ class LLMReranker(Reranker):
                 RerankedCandidate(
                     profile_id=cand.profile_id,
                     profile_type=cand.profile_type,
-                    rerank_score=cand.fused_score * 0.25,
+                    rerank_score=None,
                     fused_score=cand.fused_score,
                     chunks=cand.chunks,
                     metadata=cand.metadata,
                     reranked=False,
                 )
             )
-        out.sort(key=lambda x: (-x.rerank_score, -x.fused_score, x.profile_id))
+        out.sort(
+            key=lambda x: (
+                -(x.rerank_score if x.rerank_score is not None else -1.0),
+                -x.fused_score,
+                x.profile_id,
+            )
+        )
         return out, False
 
 
 class HybridReranker(Reranker):
+    """
+    DEPRECATED / DISABLED:
+    Combining uncalibrated cross-encoder logits with discrete LLM ordinal scores
+    using candidate-set min-max normalization lacks empirical joint calibration
+    and violates candidate peer-invariance.
+    """
     name = "hybrid"
 
-    def __init__(self, r1: Reranker, r2: Reranker) -> None:
+    def __init__(self, r1: Reranker | None = None, r2: Reranker | None = None) -> None:
         self.r1 = r1
         self.r2 = r2
 
@@ -292,51 +329,32 @@ class HybridReranker(Reranker):
         problem_structure: dict[str, Any] | None = None,
         time_budget_s: float = 4.0,
     ) -> tuple[list[RerankedCandidate], bool]:
-        res1, fb1 = await self.r1.rerank(
-            problem_text, candidates, problem_structure=problem_structure, time_budget_s=time_budget_s * 0.5
+        raise ValueError(
+            "Hybrid reranking is disabled: Combining uncalibrated cross-encoder logits with LLM ordinal scores "
+            "without empirical joint calibration is mathematically indefensible and candidate-set dependent. "
+            "Supported production strategies are 'cross_encoder', 'llm', and 'none'."
         )
-        res2, fb2 = await self.r2.rerank(
-            problem_text, candidates, problem_structure=problem_structure, time_budget_s=time_budget_s * 0.5
-        )
-        s1_map = _minmax_map({c.profile_id: c.rerank_score for c in res1})
-        s2_map = _minmax_map({c.profile_id: c.rerank_score for c in res2})
-        r2_by_id = {c.profile_id: c for c in res2}
-        out: list[RerankedCandidate] = []
-        for c in res1:
-            r2c = r2_by_id.get(c.profile_id)
-            avg = 0.5 * s1_map.get(c.profile_id, 0.0) + 0.5 * s2_map.get(c.profile_id, 0.0)
-            out.append(
-                RerankedCandidate(
-                    profile_id=c.profile_id,
-                    profile_type=c.profile_type,
-                    rerank_score=avg,
-                    fused_score=c.fused_score,
-                    chunks=c.chunks,
-                    metadata=c.metadata,
-                    reranked=c.reranked or (r2c.reranked if r2c else False),
-                    one_line_reason=r2c.one_line_reason if r2c else None,
-                    tokens_used=r2c.tokens_used if r2c else 0,
-                )
-            )
-        out.sort(key=lambda x: (-x.rerank_score, -x.fused_score, x.profile_id))
-        return out, (fb1 and fb2)
 
 
-def _minmax_map(scores: dict[str, float]) -> dict[str, float]:
-    if not scores:
-        return {}
-    vals = list(scores.values())
-    lo, hi = min(vals), max(vals)
-    if hi <= lo:
-        return {k: (1.0 if v > 0 else 0.0) for k, v in scores.items()}
-    return {k: (v - lo) / (hi - lo) for k, v in scores.items()}
-
-
-def get_reranker(strategy: str, *, model_name: str, max_length: int, agg_mode: str, llm: LLMClient | None = None) -> Reranker:
+def get_reranker(
+    strategy: str,
+    *,
+    model_name: str,
+    max_length: int,
+    agg_mode: str,
+    llm: LLMClient | None = None,
+) -> Reranker:
     if strategy == "none":
         return NoneReranker()
-    if strategy == "llm" and llm is not None:
+    if strategy == "llm":
+        if llm is None:
+            logger.warning("llm_reranker_missing_client_fallback_to_none")
+            return NoneReranker()
         return LLMReranker(llm)
-    if strategy == "hybrid" and llm is not None:
-        return HybridReranker(CrossEncoderReranker(model_name, max_length, agg_mode), LLMReranker(llm))
+    if strategy == "hybrid":
+        raise ValueError(
+            "Hybrid reranking is disabled: Combining uncalibrated cross-encoder logits with LLM ordinal scores "
+            "without empirical joint calibration is mathematically indefensible and candidate-set dependent. "
+            "Supported production strategies are 'cross_encoder', 'llm', and 'none'."
+        )
     return CrossEncoderReranker(model_name, max_length, agg_mode)

@@ -105,3 +105,111 @@ def test_complementary_expertise_and_uncovered_facets() -> None:
     enriched, uncovered = analyze_complementary_expertise(reqs, cands)
     assert "Acoustic Signalling" in enriched[1]["score_breakdown"]["complementarity"]["complementary_to_lead"]
     assert "Policy Governance" in uncovered
+
+
+def test_scoring_is_peer_invariant_against_weak_and_strong_candidates() -> None:
+    """A fixed candidate must receive the exact same score and breakdown regardless of surrounding peers."""
+    cand_fixed = {
+        "profile_id": "fixed-target",
+        "profile_type": "researcher",
+        "rerank_score": 0.75,
+        "semantic_score": 0.70,
+        "availability": "open",
+        "profile_skills": [{"name": "Hydrology", "level": 4}],
+        "years": [2023],
+        "chunks": [
+            {"score": 0.72, "text": "Aquifer recharge investigation", "metadata": {"source_type": "publication"}},
+        ],
+        "profile_row": {
+            "research_areas": ["Groundwater Hydrology"],
+        },
+    }
+    cand_weaker = {
+        "profile_id": "weaker-peer",
+        "profile_type": "researcher",
+        "rerank_score": 0.15,
+        "semantic_score": 0.20,
+        "availability": "limited",
+        "profile_skills": [{"name": "General Science", "level": 1}],
+        "years": [2012],
+        "chunks": [],
+        "profile_row": {"research_areas": ["Basic Science"]},
+    }
+    cand_stronger = {
+        "profile_id": "stronger-peer",
+        "profile_type": "researcher",
+        "rerank_score": 0.98,
+        "semantic_score": 0.95,
+        "availability": "open",
+        "profile_skills": [{"name": "Hydrology", "level": 5}],
+        "years": [2025],
+        "chunks": [
+            {"score": 0.96, "text": "National aquifer survey", "metadata": {"source_type": "publication"}},
+            {"score": 0.94, "text": "Hydrological pilot", "metadata": {"source_type": "project"}},
+        ],
+        "profile_row": {
+            "research_areas": ["Groundwater Hydrology", "Water Quality"],
+            "orcid": "0000-0002-9999-1111",
+        },
+    }
+
+    req_skills = ["Hydrology"]
+    req_areas = ["Groundwater Hydrology"]
+
+    # 1. Evaluated alone
+    res_alone = score_candidates([cand_fixed], required_skills=req_skills, required_areas=req_areas)
+    # 2. Evaluated alongside weaker candidate
+    res_with_weak = score_candidates([cand_fixed, cand_weaker], required_skills=req_skills, required_areas=req_areas)
+    # 3. Evaluated alongside stronger candidate
+    res_with_strong = score_candidates([cand_fixed, cand_stronger], required_skills=req_skills, required_areas=req_areas)
+
+    target_alone = res_alone[0]
+    target_with_weak = next(c for c in res_with_weak if c["profile_id"] == "fixed-target")
+    target_with_strong = next(c for c in res_with_strong if c["profile_id"] == "fixed-target")
+
+    # Scores must be strictly invariant to peer composition
+    assert target_alone["final_score"] == target_with_weak["final_score"] == target_with_strong["final_score"]
+    assert target_alone["score_breakdown"]["components"] == target_with_weak["score_breakdown"]["components"] == target_with_strong["score_breakdown"]["components"]
+    assert target_alone["score_breakdown"]["evaluated_weight_mass"] == target_with_weak["score_breakdown"]["evaluated_weight_mass"] == target_with_strong["score_breakdown"]["evaluated_weight_mass"]
+    assert target_alone["score_breakdown"]["components"]["relevance"] == 0.75
+
+
+def test_missing_rerank_score_treated_as_not_evaluated_without_rrf_bias() -> None:
+    """When reranking is absent (NoneReranker), relevance must be 'not_evaluated' and active weights renormalized."""
+    cand_no_rerank = {
+        "profile_id": "p-norerank",
+        "profile_type": "researcher",
+        "rerank_score": None,  # no reranker ran or fallback triggered
+        "semantic_score": 0.70,
+        "availability": "open",
+        "profile_skills": [{"name": "Hydrology", "level": 4}],
+        "years": [2023],
+        "chunks": [
+            {"score": 0.72, "text": "Aquifer recharge investigation", "metadata": {"source_type": "publication"}},
+        ],
+        "profile_row": {
+            "research_areas": ["Groundwater Hydrology"],
+        },
+    }
+    scored = score_candidates([cand_no_rerank], required_skills=["Hydrology"], required_areas=["Groundwater Hydrology"])
+    assert len(scored) == 1
+    bd = scored[0]["score_breakdown"]
+    assert "relevance" in bd["not_evaluated"]
+    assert "relevance" not in bd["weights"]
+    assert 0.0 < bd["evaluated_weight_mass"] <= 1.0
+    assert 0.0 < scored[0]["final_score"] <= 1.0
+
+
+def test_hybrid_reranker_disabled_with_informative_rejection() -> None:
+    """Hybrid reranking must be rejected with an explanatory ValueError per architectural requirements."""
+    import pytest
+    from app.retrieval.rerank import get_reranker, HybridReranker
+
+    with pytest.raises(ValueError, match="Hybrid reranking is disabled"):
+        get_reranker("hybrid", model_name="dummy", max_length=128, agg_mode="max")
+
+    hr = HybridReranker()
+    with pytest.raises(ValueError, match="Hybrid reranking is disabled"):
+        import asyncio
+        asyncio.run(hr.rerank("water", []))
+

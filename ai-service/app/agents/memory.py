@@ -5,7 +5,10 @@ from typing import Any
 
 import numpy as np
 
+from app.core.logging import get_logger
 from app.retrieval.db_loader import get_pg_conn
+
+logger = get_logger("memory")
 
 
 def estimate_tokens(text: str) -> int:
@@ -51,20 +54,24 @@ def retrieve_user_memories(
     threshold: float = 0.30,
 ) -> list[dict[str, Any]]:
     """Retrieve up to 3 user-scoped memories (180-day active window, strict user_id isolation)."""
-    with get_pg_conn() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT id, key, value, scope::text, "problemId"
-                FROM agent_memory
-                WHERE "userId" = %s
-                  AND "lastUsedAt" >= NOW() - INTERVAL '180 days'
-                ORDER BY "lastUsedAt" DESC
-                LIMIT 25
-                """,
-                (user_id,),
-            )
-            rows = [dict(r) for r in cur.fetchall()]
+    try:
+        with get_pg_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, key, value, scope::text, "problemId"
+                    FROM agent_memory
+                    WHERE "userId" = %s
+                      AND "lastUsedAt" >= NOW() - INTERVAL '180 days'
+                    ORDER BY "lastUsedAt" DESC
+                    LIMIT 25
+                    """,
+                    (user_id,),
+                )
+                rows = [dict(r) for r in cur.fetchall()]
+    except Exception as exc:
+        logger.warning("retrieve_user_memories_db_unavailable", error=str(exc))
+        return []
 
     if not rows:
         return []
@@ -92,24 +99,30 @@ def retrieve_user_memories(
     scored.sort(key=lambda x: -x[0])
     chosen = [r for _, r in scored[:limit]]
     if chosen:
-        with get_pg_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    'UPDATE agent_memory SET "lastUsedAt" = NOW(), "useCount" = "useCount" + 1 WHERE id = ANY(%s)',
-                    ([c["id"] for c in chosen],),
-                )
-            conn.commit()
+        try:
+            with get_pg_conn() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        'UPDATE agent_memory SET "lastUsedAt" = NOW(), "useCount" = "useCount" + 1 WHERE id = ANY(%s)',
+                        ([c["id"] for c in chosen],),
+                    )
+                conn.commit()
+        except Exception as exc:
+            logger.warning("update_user_memories_db_unavailable", error=str(exc))
     return chosen
 
 
 def detect_memory_conflict(user_id: str, key: str, new_value: str) -> dict[str, Any] | None:
-    with get_pg_conn() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                'SELECT id, key, value FROM agent_memory WHERE "userId" = %s AND LOWER(key) = LOWER(%s) LIMIT 1',
-                (user_id, key),
-            )
-            row = cur.fetchone()
-            if row and row["value"].strip().lower() != new_value.strip().lower():
-                return dict(row)
+    try:
+        with get_pg_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    'SELECT id, key, value FROM agent_memory WHERE "userId" = %s AND LOWER(key) = LOWER(%s) LIMIT 1',
+                    (user_id, key),
+                )
+                row = cur.fetchone()
+                if row and row["value"].strip().lower() != new_value.strip().lower():
+                    return dict(row)
+    except Exception as exc:
+        logger.warning("detect_memory_conflict_db_unavailable", error=str(exc))
     return None

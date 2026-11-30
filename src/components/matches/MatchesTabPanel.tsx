@@ -56,6 +56,7 @@ type MatchItem = {
   scoreBreakdown?: {
     weights_version?: string;
     weights?: Record<string, number>;
+    evaluated_weight_mass?: number;
     components?: Record<string, number>;
     not_evaluated?: string[];
     evidence_coverage?: {
@@ -564,16 +565,28 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
                         })}
                         {m.scoreBreakdown.not_evaluated && m.scoreBreakdown.not_evaluated.length > 0 && (
                           <div className="pt-1 border-t border-slate-800 text-[10px] text-slate-400">
-                            Not evaluated: {m.scoreBreakdown.not_evaluated.map((d) => d.replace(/_/g, " ")).join(", ")}
+                            <span className="font-medium text-slate-300">Unavailable dimensions: </span>
+                            {m.scoreBreakdown.not_evaluated.map((d) => d.replace(/_/g, " ")).join(", ")}
                           </div>
                         )}
-                        {m.scoreBreakdown.evidence_coverage?.tier && (
-                          <div className="text-[10px] text-indigo-300">
-                            Evidence coverage: {m.scoreBreakdown.evidence_coverage.tier}
+                        {typeof m.scoreBreakdown.evaluated_weight_mass === "number" && (
+                          <div className="text-[10px] text-slate-400">
+                            Active dimension coverage: {Math.round(m.scoreBreakdown.evaluated_weight_mass * 100)}% of scoring model
+                          </div>
+                        )}
+                        {m.scoreBreakdown.evidence_coverage && (
+                          <div className="pt-1 border-t border-slate-800 space-y-0.5 text-[10px]">
+                            <div className="text-indigo-300 font-medium">
+                              Evidence coverage: {m.scoreBreakdown.evidence_coverage.tier || "Standard"}
+                            </div>
+                            <div className="text-slate-400">
+                              Publications: {m.scoreBreakdown.evidence_coverage.supporting_publications_count ?? 0} · Projects: {m.scoreBreakdown.evidence_coverage.supporting_projects_count ?? 0}
+                              {m.scoreBreakdown.evidence_coverage.has_external_identifier && " · Verified ID linked"}
+                            </div>
                           </div>
                         )}
                         <p className="text-[11px] text-slate-400 pt-1 border-t border-slate-800">
-                          {m.scoreBreakdown.note || "Scores are a ranking aid, not a probability."}
+                          {m.scoreBreakdown.note || "Scores are a multi-dimensional ranking aid, not a collaboration probability."}
                         </p>
                       </div>
                     )}
@@ -585,7 +598,19 @@ export function MatchesTabPanel({ problemId }: { problemId: string }) {
                     variant={fit === "Strong" ? "success" : fit === "Good" ? "info" : "warning"}
                   />
                   {m.scoreBreakdown?.evidence_coverage?.tier && (
-                    <StatusBadge label={m.scoreBreakdown.evidence_coverage.tier} variant="neutral" />
+                    <StatusBadge
+                      label={m.scoreBreakdown.evidence_coverage.tier}
+                      variant={
+                        m.scoreBreakdown.evidence_coverage.tier === "Strong coverage"
+                          ? "success"
+                          : m.scoreBreakdown.evidence_coverage.tier === "Limited coverage"
+                          ? "warning"
+                          : "neutral"
+                      }
+                    />
+                  )}
+                  {m.scoreBreakdown?.evidence_coverage?.tier === "Limited coverage" && fit === "Strong" && (
+                    <StatusBadge label="High Alignment / Limited Docs" variant="warning" />
                   )}
                   {m.scoreBreakdown?.complementarity?.complementary_to_lead &&
                     m.scoreBreakdown.complementarity.complementary_to_lead.length > 0 && (

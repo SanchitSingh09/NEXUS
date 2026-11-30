@@ -52,7 +52,7 @@ def test_final_score_fixtures_bounds_and_forbidden_features():
     )
     assert len(single) == 1
     assert 0.0 <= single[0]["final_score"] <= 1.0
-    assert single[0]["score_breakdown"]["components"]["relevance"] == 1.0
+    assert single[0]["score_breakdown"]["components"]["relevance"] == 0.8
     assert compute_availability_fit("limited", "high") < compute_availability_fit("limited", "low")
     assert compute_recency([2025], current_year=2026) == 1.0
     assert compute_recency([2010], current_year=2026) == 0.3
