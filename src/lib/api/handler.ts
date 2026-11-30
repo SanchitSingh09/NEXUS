@@ -108,7 +108,7 @@ export function withApiHandler(
 ) {
   return async (
     request: NextRequest,
-    routeParams?: { params: Promise<Record<string, string>> }
+    routeParams?: unknown
   ): Promise<NextResponse> => {
     const requestId = request.headers.get("x-request-id") || uuidv4();
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
@@ -130,7 +130,7 @@ export function withApiHandler(
       const response = await handler(
         request,
         { requestId, session, ip, userAgent },
-        routeParams
+        routeParams as { params: Promise<Record<string, string>> } | undefined
       );
       return withRequestId(response, requestId);
     } catch (error) {

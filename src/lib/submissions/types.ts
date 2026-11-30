@@ -1,5 +1,3 @@
-import path from "node:path";
-
 export type InputMethod = "text" | "image" | "document" | "voice";
 
 export type SubmissionProcessingStatus =
@@ -59,7 +57,9 @@ export function getAudioLimits() {
 }
 
 export function sanitizeFilename(rawName: string): string {
-  const base = path.basename(rawName || "upload.bin").replace(/[\x00-\x1f<>:"/\\|?*]+/g, "_");
+  const lastSlash = Math.max((rawName || "").lastIndexOf("/"), (rawName || "").lastIndexOf("\\"));
+  const rawBase = lastSlash >= 0 ? rawName.slice(lastSlash + 1) : rawName;
+  const base = (rawBase || "upload.bin").replace(/[\x00-\x1f<>:"/\\|?*]+/g, "_");
   const cleaned = base.replace(/\.{2,}/g, ".").trim();
   return (cleaned || "upload.bin").slice(0, 180);
 }
@@ -233,7 +233,8 @@ export function validateUploadedFile(
   if (normMime === "audio/x-flac") normMime = "audio/flac";
   if (normMime === "audio/x-aiff") normMime = "audio/aiff";
   if (normMime === "video/webm" && requestedCategory === "voice") normMime = "audio/webm";
-  const extFromName = path.extname(cleanName).replace(/^\./, "").toLowerCase();
+  const dotIdx = cleanName.lastIndexOf(".");
+  const extFromName = dotIdx >= 0 ? cleanName.slice(dotIdx + 1).toLowerCase() : "";
   const normalizedExt = extFromName === "jpeg" ? "jpg" : extFromName;
 
   const spec =
