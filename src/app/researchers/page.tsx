@@ -27,6 +27,7 @@ type ResearcherItem = {
   institution?: { name: string; country: string } | null;
   skills: Array<{ id: string; name: string; level: number }>;
   _count?: { publications: number };
+  provenanceTier?: "demonstration_seed" | "verified_external" | "user_submitted";
 };
 
 export default function ResearchersPage() {
@@ -143,14 +144,22 @@ export default function ResearchersPage() {
                   <GlassCard className="h-full flex flex-col justify-between hover:border-indigo-400/50 transition-colors">
                     <div>
                       <div className="flex items-start justify-between gap-2 mb-2">
-                        <StatusBadge
-                          label={
-                            r.availability === "open" ? t("researchers.avail.open")
-                            : r.availability === "limited" ? t("researchers.avail.limited")
-                            : t("researchers.avail.closed")
-                          }
-                          variant={r.availability === "open" ? "success" : r.availability === "limited" ? "warning" : "neutral"}
-                        />
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <StatusBadge
+                            label={
+                              r.availability === "open" ? t("researchers.avail.open")
+                              : r.availability === "limited" ? t("researchers.avail.limited")
+                              : t("researchers.avail.closed")
+                            }
+                            variant={r.availability === "open" ? "success" : r.availability === "limited" ? "warning" : "neutral"}
+                          />
+                          {r.provenanceTier === "demonstration_seed" && (
+                            <StatusBadge label="Demonstration Seed" variant="neutral" />
+                          )}
+                          {r.provenanceTier === "verified_external" && (
+                            <StatusBadge label="Verified Profile" variant="success" />
+                          )}
+                        </div>
                         {r.hIndex !== null && r.hIndex !== undefined && (
                           <span className="text-xs text-slate-300 font-mono">
                             {t("researchers.hIndex", { value: String(r.hIndex) })}

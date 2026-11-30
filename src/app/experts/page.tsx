@@ -26,6 +26,7 @@ type ExpertItem = {
   user: { id: string; fullName: string };
   institution?: { name: string; country: string } | null;
   skills: Array<{ id: string; name: string; level: number }>;
+  provenanceTier?: "demonstration_seed" | "verified_external" | "user_submitted";
 };
 
 export default function ExpertsPage() {
@@ -142,14 +143,22 @@ export default function ExpertsPage() {
                   <GlassCard className="h-full flex flex-col justify-between hover:border-indigo-400/50 transition-colors">
                     <div>
                       <div className="flex items-start justify-between gap-2 mb-2">
-                        <StatusBadge
-                          label={
-                            e.availability === "open" ? t("researchers.avail.open")
-                            : e.availability === "limited" ? t("researchers.avail.limited")
-                            : t("researchers.avail.closed")
-                          }
-                          variant={e.availability === "open" ? "success" : e.availability === "limited" ? "warning" : "neutral"}
-                        />
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <StatusBadge
+                            label={
+                              e.availability === "open" ? t("researchers.avail.open")
+                              : e.availability === "limited" ? t("researchers.avail.limited")
+                              : t("researchers.avail.closed")
+                            }
+                            variant={e.availability === "open" ? "success" : e.availability === "limited" ? "warning" : "neutral"}
+                          />
+                          {e.provenanceTier === "demonstration_seed" && (
+                            <StatusBadge label="Demonstration Seed" variant="neutral" />
+                          )}
+                          {e.provenanceTier === "verified_external" && (
+                            <StatusBadge label="Verified Profile" variant="success" />
+                          )}
+                        </div>
                         {e.yearsExperience && (
                           <span className="text-xs text-slate-300">
                             {t("experts.yrsExp", { years: String(e.yearsExperience) })}

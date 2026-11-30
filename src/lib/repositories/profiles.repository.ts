@@ -1,5 +1,6 @@
 import prisma from "@/lib/db";
 import { Availability, Prisma, ProfileType } from "@prisma/client";
+import { classifyProvenanceTier, isSyntheticDoi } from "@/lib/research/profile-foundation";
 
 export type ProfileListFilters = {
   search?: string;
@@ -76,7 +77,7 @@ export const profilesRepository = {
         ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
         orderBy: [{ hIndex: "desc" }, { id: "asc" }],
         include: {
-          user: { select: { id: true, fullName: true, avatarUrl: true } },
+          user: { select: { id: true, fullName: true, avatarUrl: true, email: true } },
           institution: { select: { id: true, name: true, type: true, country: true, city: true } },
           _count: { select: { publications: true } },
         },
@@ -86,7 +87,14 @@ export const profilesRepository = {
 
     const hasMore = items.length > filters.limit;
     const sliced = hasMore ? items.slice(0, -1) : items;
-    const data = await attachSkills(sliced, "researcher");
+    const attached = await attachSkills(sliced, "researcher");
+    const data = attached.map((p) => ({
+      ...p,
+      provenanceTier: classifyProvenanceTier({
+        email: p.user.email,
+        orcid: p.orcid,
+      }),
+    }));
     const nextCursor = hasMore && data.length > 0 ? data[data.length - 1].id : undefined;
 
     return { data, nextCursor, hasMore, total };
@@ -96,7 +104,7 @@ export const profilesRepository = {
     const profile = await prisma.researcherProfile.findUnique({
       where: { id },
       include: {
-        user: { select: { id: true, fullName: true, avatarUrl: true, locale: true } },
+        user: { select: { id: true, fullName: true, avatarUrl: true, locale: true, email: true } },
         institution: true,
         publications: { orderBy: { year: "desc" } },
       },
@@ -115,8 +123,16 @@ export const profilesRepository = {
       }),
     ]);
 
+    const isSeedDoi = profile.publications.some((pub) => isSyntheticDoi(pub.doi));
+    const provenanceTier = classifyProvenanceTier({
+      email: profile.user.email,
+      orcid: profile.orcid,
+      isSeedDoi,
+    });
+
     return {
       ...profile,
+      provenanceTier,
       skills: skills.map((s) => ({
         id: s.skill.id,
         name: s.skill.name,
@@ -162,7 +178,7 @@ export const profilesRepository = {
         ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
         orderBy: [{ yearsExperience: "desc" }, { id: "asc" }],
         include: {
-          user: { select: { id: true, fullName: true, avatarUrl: true } },
+          user: { select: { id: true, fullName: true, avatarUrl: true, email: true } },
           institution: { select: { id: true, name: true, type: true, country: true, city: true } },
         },
       }),
@@ -171,7 +187,13 @@ export const profilesRepository = {
 
     const hasMore = items.length > filters.limit;
     const sliced = hasMore ? items.slice(0, -1) : items;
-    const data = await attachSkills(sliced, "expert");
+    const attached = await attachSkills(sliced, "expert");
+    const data = attached.map((e) => ({
+      ...e,
+      provenanceTier: classifyProvenanceTier({
+        email: e.user.email,
+      }),
+    }));
     const nextCursor = hasMore && data.length > 0 ? data[data.length - 1].id : undefined;
 
     return { data, nextCursor, hasMore, total };
@@ -181,7 +203,7 @@ export const profilesRepository = {
     const profile = await prisma.expertProfile.findUnique({
       where: { id },
       include: {
-        user: { select: { id: true, fullName: true, avatarUrl: true, locale: true } },
+        user: { select: { id: true, fullName: true, avatarUrl: true, locale: true, email: true } },
         institution: true,
       },
     });
@@ -199,8 +221,13 @@ export const profilesRepository = {
       }),
     ]);
 
+    const provenanceTier = classifyProvenanceTier({
+      email: profile.user.email,
+    });
+
     return {
       ...profile,
+      provenanceTier,
       skills: skills.map((s) => ({
         id: s.skill.id,
         name: s.skill.name,

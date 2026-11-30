@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
 import { problemsRepository } from "@/lib/repositories/problems.repository";
 import { withApiHandler, apiSuccess, apiError, requireVerified } from "@/lib/api/handler";
@@ -20,6 +21,8 @@ const UpdateProblemSchema = z
     visibility: z.enum(["public", "private", "organisation_only", "restricted_collaboration"]).optional(),
     status: z.enum(["draft", "submitted", "under_review", "matched", "in_progress", "resolved", "closed"]).optional(),
     sdgNumbers: z.array(z.number().int().min(1).max(17)).max(17).optional(),
+    structured: z.record(z.string(), z.unknown()).optional(),
+    userConfirmedText: z.string().max(10000).optional(),
   })
   .strict();
 
@@ -93,7 +96,10 @@ export const PATCH = withApiHandler(
       return apiError("FORBIDDEN", "Only administrators can set moderation status", 403, ctx.requestId);
     }
 
-    const updated = await problemsRepository.update(id, parsed.data);
+    const updated = await problemsRepository.update(id, {
+      ...parsed.data,
+      structured: parsed.data.structured as Prisma.InputJsonValue | undefined,
+    });
 
     if (parsed.data.visibility && parsed.data.visibility !== existing.visibility) {
       const action =

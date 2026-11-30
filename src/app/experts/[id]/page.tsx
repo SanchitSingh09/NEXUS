@@ -47,6 +47,11 @@ type ExpertDetail = {
     claimType: string;
     supportLevel: string;
   }>;
+  fieldProvenance?: Array<{
+    fieldName: string;
+    sourceProvider: string;
+    verificationStatus: string;
+  }>;
   relevantChallenges?: Array<{
     id: string;
     title: string;
@@ -56,6 +61,7 @@ type ExpertDetail = {
     subdomain?: string | null;
     domain?: { slug: string; name: string } | null;
   }>;
+  provenanceTier?: "demonstration_seed" | "verified_external" | "user_submitted";
 };
 
 export default function ExpertDetailPage() {
@@ -126,6 +132,13 @@ export default function ExpertDetailPage() {
                       label={t("detail.availability", { value: e.availability })}
                       variant={e.availability === "open" ? "success" : e.availability === "limited" ? "warning" : "neutral"}
                     />
+                    {e.provenanceTier === "demonstration_seed" ? (
+                      <StatusBadge label="Demonstration / Seed Record" variant="neutral" />
+                    ) : e.provenanceTier === "verified_external" ? (
+                      <StatusBadge label="Verified Industry Profile" variant="success" />
+                    ) : (
+                      <StatusBadge label="User-Submitted Profile" variant="info" />
+                    )}
                     {e.completeness && (
                       <StatusBadge label={`Profile completeness: ${e.completeness.score}%`} variant="info" />
                     )}
@@ -161,14 +174,30 @@ export default function ExpertDetailPage() {
                   )}
                 </div>
 
-                {e.completeness && (
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                    <ShieldCheck className="w-3.5 h-3.5 text-indigo-300" aria-hidden="true" />
-                    <span>Availability freshness: {e.completeness.availabilityFreshness.replace(/_/g, " ")}</span>
-                    <span>·</span>
-                    <span>Affiliation freshness: {e.completeness.affiliationFreshness.replace(/_/g, " ")}</span>
-                  </div>
-                )}
+                {/* Freshness & Provenance Summary */}
+                <div className="space-y-2">
+                  {e.completeness && (
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                      <ShieldCheck className="w-3.5 h-3.5 text-indigo-300" aria-hidden="true" />
+                      <span>Availability freshness: {e.completeness.availabilityFreshness.replace(/_/g, " ")}</span>
+                      <span>·</span>
+                      <span>Affiliation freshness: {e.completeness.affiliationFreshness.replace(/_/g, " ")}</span>
+                    </div>
+                  )}
+                  {e.fieldProvenance && e.fieldProvenance.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
+                      <span className="font-semibold text-slate-300">Field Provenance:</span>
+                      {e.fieldProvenance.map((fp) => (
+                        <span
+                          key={fp.fieldName}
+                          className="px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-700/60"
+                        >
+                          {fp.fieldName}: {fp.verificationStatus.replace(/_/g, " ")} ({fp.sourceProvider})
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
                 {editing ? (
                   <div className="p-4 rounded-xl bg-slate-900/70 border border-indigo-500/40 space-y-3 text-xs">

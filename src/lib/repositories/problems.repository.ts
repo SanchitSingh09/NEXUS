@@ -146,6 +146,8 @@ export const problemsRepository = {
       status?: ProblemStatus;
       visibility?: Visibility;
       sdgNumbers?: number[];
+      structured?: Prisma.InputJsonValue;
+      userConfirmedText?: string;
     }
   ) {
     const { sdgNumbers, ...rest } = data;

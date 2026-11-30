@@ -120,7 +120,12 @@ export default function ProblemDetailPage() {
           const submittedDate = new Date(p.submittedAt ?? p.createdAt).toLocaleDateString();
           const updatedDate = p.updatedAt ? new Date(p.updatedAt).toLocaleDateString() : null;
 
-          const s = p.structured ?? {};
+          const rawS = (p.structured ?? {}) as Record<string, unknown>;
+          const s: StructuredAnalysis =
+            (rawS.ai_suggestion as StructuredAnalysis) ?? (rawS as StructuredAnalysis) ?? {};
+          const finalValues = (rawS.final_values ?? {}) as Record<string, unknown>;
+          const accepted = (rawS.suggestion_accepted ?? {}) as Record<string, boolean>;
+
           const centralProblem =
             (typeof s.central_societal_problem === "string" && s.central_societal_problem.trim()) ||
             (typeof s.central_problem === "string" && s.central_problem.trim()) ||
@@ -128,10 +133,16 @@ export default function ProblemDetailPage() {
             null;
           const rootCauses = asStringList(s.root_causes ?? s.underlying_causes);
           const secondaryDomains = asStringList(s.secondary_domains);
-          const researchAreas = asStringList(s.research_areas);
-          const requiredExpertise = asStringList(s.required_expertise ?? s.skills_needed);
+          const researchAreas = asStringList(finalValues.research_areas ?? s.research_areas);
+          const requiredExpertise = asStringList(
+            finalValues.required_skills ?? s.required_expertise ?? s.skills_needed
+          );
           const researchObjectives = asStringList(s.research_objectives);
-          const desiredOutcome = typeof s.desired_outcome === "string" && s.desired_outcome.trim() ? s.desired_outcome : null;
+          const desiredOutcome =
+            (typeof finalValues.desired_outcome === "string" && finalValues.desired_outcome.trim()) ||
+            (typeof s.desired_outcome === "string" && s.desired_outcome.trim()) ||
+            null;
+          const isConfirmedRequirements = Boolean(finalValues.required_skills || accepted.skills);
 
           const hasStructuredAnalysis = Boolean(
             centralProblem ||
@@ -250,7 +261,10 @@ export default function ProblemDetailPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <Sparkles className="w-4 h-4 text-indigo-300" aria-hidden="true" />
                         <h2 className="text-sm font-semibold text-white">Structured Challenge Analysis</h2>
-                        <StatusBadge label="AI-Generated Analysis" variant="info" />
+                        <StatusBadge
+                          label={isConfirmedRequirements ? "User-Confirmed Requirements" : "AI-Generated Analysis (Review Pending)"}
+                          variant={isConfirmedRequirements ? "success" : "info"}
+                        />
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-200">
@@ -298,10 +312,16 @@ export default function ProblemDetailPage() {
                         )}
                         {requiredExpertise.length > 0 && (
                           <div className="p-3 rounded-xl bg-slate-900/50 border border-slate-700/50 space-y-2">
-                            <div className="font-semibold text-indigo-300">Required Expertise</div>
+                            <div className="flex items-center justify-between">
+                              <div className="font-semibold text-indigo-300">Required Expertise &amp; Skills</div>
+                              <StatusBadge
+                                label={isConfirmedRequirements ? "Confirmed by Submitter" : "AI Suggested"}
+                                variant={isConfirmedRequirements ? "success" : "neutral"}
+                              />
+                            </div>
                             <div className="flex flex-wrap gap-1.5">
                               {requiredExpertise.map((ex) => (
-                                <StatusBadge key={ex} label={ex} variant="neutral" />
+                                <StatusBadge key={ex} label={ex} variant={isConfirmedRequirements ? "info" : "neutral"} />
                               ))}
                             </div>
                           </div>

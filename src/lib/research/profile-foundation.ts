@@ -279,3 +279,35 @@ const STOPWORDS_PROFILE = new Set([
   "research", "studies", "science", "engineering", "technology", "management",
   "development", "analysis", "system", "systems", "applied", "general", "with", "from",
 ]);
+
+export type ProvenanceTier = "demonstration_seed" | "verified_external" | "user_submitted";
+
+export function isSyntheticDoi(doi?: string | null): boolean {
+  return Boolean(doi && /^10\.1016\/j\.nexus\.\d{4}\.\d+$/i.test(doi.trim()));
+}
+
+export function classifyProvenanceTier(params: {
+  email?: string | null;
+  orcid?: string | null;
+  isSeedDoi?: boolean;
+  fieldProvenanceStatus?: string | null;
+}): ProvenanceTier {
+  if (
+    params.isSeedDoi ||
+    params.fieldProvenanceStatus === "demonstration_seed" ||
+    params.email?.includes("@example.com") ||
+    params.email?.includes("@nexusmatch.dev") ||
+    params.email?.endsWith(".nexus.local")
+  ) {
+    return "demonstration_seed";
+  }
+  if (
+    params.fieldProvenanceStatus === "independently_verified" ||
+    params.fieldProvenanceStatus === "externally_sourced" ||
+    (params.orcid && /^\d{4}-\d{4}-\d{4}-[\dX]{4}$/.test(params.orcid.trim()))
+  ) {
+    return "verified_external";
+  }
+  return "user_submitted";
+}
+

@@ -1,7 +1,9 @@
 import {
   classifyFreshness,
+  classifyProvenanceTier,
   evaluateExpertiseSupport,
   evaluateProfileCompleteness,
+  isSyntheticDoi,
   resolveEntityConservatively,
 } from "@/lib/research/profile-foundation";
 
@@ -74,5 +76,36 @@ describe("Phase 1: Profile Completeness, Freshness, Expertise Evidence & Entity 
     );
     expect(nameOnly.action).toBe("keep_separate");
     expect(nameOnly.linkStatus).toBe("ambiguous");
+  });
+
+  it("identifies synthetic demonstration DOIs and classifies provenance tiers accurately", () => {
+    expect(isSyntheticDoi("10.1016/j.nexus.2024.1001")).toBe(true);
+    expect(isSyntheticDoi("10.1038/s41586-023-06747-5")).toBe(false);
+    expect(isSyntheticDoi(null)).toBe(false);
+
+    // Seed email
+    expect(classifyProvenanceTier({ email: "researcher.aditya@example.com" })).toBe("demonstration_seed");
+    expect(classifyProvenanceTier({ email: "admin@nexusmatch.dev" })).toBe("demonstration_seed");
+    expect(classifyProvenanceTier({ email: "expert@domain.nexus.local" })).toBe("demonstration_seed");
+
+    // Synthetic DOI
+    expect(classifyProvenanceTier({ email: "real.user@university.edu", isSeedDoi: true })).toBe("demonstration_seed");
+
+    // Verified external
+    expect(
+      classifyProvenanceTier({
+        email: "real.user@university.edu",
+        orcid: "0000-0002-1825-0097",
+      })
+    ).toBe("verified_external");
+    expect(
+      classifyProvenanceTier({
+        email: "real.user@university.edu",
+        fieldProvenanceStatus: "independently_verified",
+      })
+    ).toBe("verified_external");
+
+    // User-submitted
+    expect(classifyProvenanceTier({ email: "real.user@university.edu" })).toBe("user_submitted");
   });
 });

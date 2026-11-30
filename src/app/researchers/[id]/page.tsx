@@ -21,6 +21,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { TranslationToggle } from "@/components/i18n/TranslationToggle";
 import { GlassCard, StateView, StatusBadge } from "@/components/ui/GlassPrimitives";
+import { isSyntheticDoi } from "@/lib/research/profile-foundation";
 
 type ResearcherDetail = {
   id: string;
@@ -87,11 +88,8 @@ type ResearcherDetail = {
     subdomain?: string | null;
     domain?: { slug: string; name: string } | null;
   }>;
+  provenanceTier?: "demonstration_seed" | "verified_external" | "user_submitted";
 };
-
-function isSyntheticDoi(doi?: string | null): boolean {
-  return Boolean(doi && /^10\.1016\/j\.nexus\.\d{4}\.\d+$/i.test(doi.trim()));
-}
 
 export default function ResearcherDetailPage() {
   const { t, locale } = useI18n();
@@ -161,6 +159,13 @@ export default function ResearcherDetailPage() {
                       label={t("detail.availability", { value: r.availability })}
                       variant={r.availability === "open" ? "success" : r.availability === "limited" ? "warning" : "neutral"}
                     />
+                    {r.provenanceTier === "demonstration_seed" ? (
+                      <StatusBadge label="Demonstration / Seed Record" variant="neutral" />
+                    ) : r.provenanceTier === "verified_external" ? (
+                      <StatusBadge label="Verified External Profile" variant="success" />
+                    ) : (
+                      <StatusBadge label="User-Submitted Profile" variant="info" />
+                    )}
                     {r.completeness && (
                       <StatusBadge
                         label={`Profile completeness: ${r.completeness.score}%`}
@@ -211,20 +216,35 @@ export default function ResearcherDetailPage() {
                 </div>
 
                 {/* Freshness & Provenance Summary */}
-                {r.completeness && (
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                    <ShieldCheck className="w-3.5 h-3.5 text-indigo-300" aria-hidden="true" />
-                    <span>Availability freshness: {r.completeness.availabilityFreshness.replace(/_/g, " ")}</span>
-                    <span>·</span>
-                    <span>Affiliation freshness: {r.completeness.affiliationFreshness.replace(/_/g, " ")}</span>
-                    {r.lastExternalSyncAt && (
-                      <>
-                        <span>·</span>
-                        <span>Last external sync: {new Date(r.lastExternalSyncAt).toLocaleDateString()}</span>
-                      </>
-                    )}
-                  </div>
-                )}
+                <div className="space-y-2">
+                  {r.completeness && (
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                      <ShieldCheck className="w-3.5 h-3.5 text-indigo-300" aria-hidden="true" />
+                      <span>Availability freshness: {r.completeness.availabilityFreshness.replace(/_/g, " ")}</span>
+                      <span>·</span>
+                      <span>Affiliation freshness: {r.completeness.affiliationFreshness.replace(/_/g, " ")}</span>
+                      {r.lastExternalSyncAt && (
+                        <>
+                          <span>·</span>
+                          <span>Last external sync: {new Date(r.lastExternalSyncAt).toLocaleDateString()}</span>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {r.fieldProvenance && r.fieldProvenance.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
+                      <span className="font-semibold text-slate-300">Field Provenance:</span>
+                      {r.fieldProvenance.map((fp) => (
+                        <span
+                          key={fp.fieldName}
+                          className="px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-700/60"
+                        >
+                          {fp.fieldName}: {fp.verificationStatus.replace(/_/g, " ")} ({fp.sourceProvider})
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
                 {editing ? (
                   <div className="p-4 rounded-xl bg-slate-900/70 border border-indigo-500/40 space-y-3 text-xs">
@@ -387,7 +407,9 @@ export default function ResearcherDetailPage() {
                             </a>
                           )}
                           {pub.doi && seedDoi && (
-                            <span className="text-slate-500">Demonstration Seed DOI: {pub.doi}</span>
+                            <span className="text-amber-400 font-mono text-[11px] px-2 py-0.5 rounded bg-amber-950/40 border border-amber-500/30">
+                              Demonstration Seed DOI: {pub.doi} (Non-Crossref)
+                            </span>
                           )}
                         </div>
                         <p className="text-sm text-slate-300 leading-relaxed">{pub.abstract}</p>

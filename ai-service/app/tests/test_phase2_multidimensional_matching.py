@@ -107,6 +107,33 @@ def test_complementary_expertise_and_uncovered_facets() -> None:
     assert "Policy Governance" in uncovered
 
 
+def test_extract_challenge_requirements_prioritizes_user_confirmed_intent() -> None:
+    """User-confirmed final_values must take precedence over raw AI suggestion guesses."""
+    reqs = extract_challenge_requirements(
+        {
+            "subdomain": "Groundwater Governance",
+            "structured": {
+                "ai_suggestion": {
+                    "required_skills": ["Machine Learning", "Cloud Architecture"],
+                    "research_areas": ["Data Mining"],
+                },
+                "final_values": {
+                    "required_skills": ["Participatory Hydrology", "Community Water Policy"],
+                    "research_areas": ["Aquifer Management"],
+                },
+            },
+        },
+        {"domain": "water", "required_skills": ["Machine Learning"]},
+    )
+
+    assert reqs["required_skills"] == ["Participatory Hydrology", "Community Water Policy"]
+    assert reqs["confirmed_skills"] == ["Participatory Hydrology", "Community Water Policy"]
+    assert reqs["suggested_skills"] == []
+    assert reqs["is_user_confirmed"] is True
+    assert "Participatory Hydrology" in reqs["distinct_facets"]
+    assert "Machine Learning" not in reqs["distinct_facets"]
+
+
 def test_scoring_is_peer_invariant_against_weak_and_strong_candidates() -> None:
     """A fixed candidate must receive the exact same score and breakdown regardless of surrounding peers."""
     cand_fixed = {
