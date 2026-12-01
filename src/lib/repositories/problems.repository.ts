@@ -33,6 +33,8 @@ export const problemsRepository = {
     }
     if (filters.status) {
       where.status = filters.status;
+    } else if (filters.excludeDrafts || !filters.includePrivate) {
+      where.status = { not: ProblemStatus.draft };
     }
     if (filters.urgency) {
       where.urgency = filters.urgency;

@@ -140,7 +140,10 @@ export default function DashboardPage() {
   }
 
   const firstName = user.fullName.split(" ")[0] || user.fullName;
-  const submittedCount = myProblems.data?.length ?? 0;
+  const submittedProblems = (myProblems.data ?? []).filter((p) => p.status !== "draft");
+  const draftProblems = (myProblems.data ?? []).filter((p) => p.status === "draft");
+  const submittedCount = submittedProblems.length;
+  const draftCount = draftProblems.length;
   const invitationList = invitations.data?.items ?? [];
   const pendingInvites = invitationList.filter((i) => i.status === "suggested").length;
   const activeTeams = teams.data ?? [];
@@ -194,7 +197,10 @@ export default function DashboardPage() {
     user.expertProfile?.jobTitle ||
     null;
 
-  const myTopDomain = myProblems.data?.find((p) => p.domain)?.domain?.name ?? null;
+  const myTopDomain =
+    submittedProblems.find((p) => p.domain)?.domain?.name ??
+    myProblems.data?.find((p) => p.domain)?.domain?.name ??
+    null;
 
   return (
     <div className="space-y-6">
@@ -239,9 +245,16 @@ export default function DashboardPage() {
       <section aria-label="Account overview statistics" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Link
           href="/my-problems"
-          className="rounded-xl border border-slate-800 bg-slate-900/60 hover:border-slate-700 p-4 transition-colors"
+          className="rounded-xl border border-slate-800 bg-slate-900/60 hover:border-slate-700 p-4 transition-colors group"
         >
-          <p className="text-xs text-slate-400">Challenges Submitted</p>
+          <div className="flex items-center justify-between gap-1">
+            <p className="text-xs text-slate-400">Challenges Submitted</p>
+            {draftCount > 0 && (
+              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 shrink-0">
+                +{draftCount} {draftCount === 1 ? "draft" : "drafts"}
+              </span>
+            )}
+          </div>
           <p className="text-2xl font-bold text-white mt-1 tabular-nums">{submittedCount}</p>
         </Link>
 
@@ -462,9 +475,9 @@ export default function DashboardPage() {
 
             {myProblems.loading ? (
               <p className="text-xs text-slate-400">Loading your challenges…</p>
-            ) : myProblems.data && myProblems.data.length > 0 ? (
+            ) : submittedProblems.length > 0 ? (
               <div className="divide-y divide-slate-800">
-                {myProblems.data.slice(0, 5).map((p) => (
+                {submittedProblems.slice(0, 5).map((p) => (
                   <div key={p.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="min-w-0">
                       <Link
@@ -484,6 +497,28 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 ))}
+                {draftCount > 0 && (
+                  <div className="pt-3 flex items-center justify-between text-xs text-slate-400">
+                    <span>You have {draftCount} saved {draftCount === 1 ? "draft" : "drafts"} in progress.</span>
+                    <Link href="/drafts" className="text-indigo-400 hover:text-indigo-300 font-medium inline-flex items-center gap-1">
+                      Open Drafts ({draftCount}) →
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ) : draftCount > 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center space-y-2">
+                <p className="text-sm font-medium text-slate-200">Drafts pending submission</p>
+                <p className="text-xs text-slate-400">
+                  You have {draftCount} saved {draftCount === 1 ? "draft" : "drafts"} waiting to be finalized and submitted.
+                </p>
+                <Link
+                  href="/drafts"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-300 hover:underline pt-1"
+                >
+                  <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                  Review &amp; Submit Drafts ({draftCount})
+                </Link>
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center space-y-2">

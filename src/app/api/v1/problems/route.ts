@@ -47,6 +47,7 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
   const urgency = urgencyParam && ALLOWED_URGENCY.has(urgencyParam) ? (urgencyParam as ProblemUrgency) : undefined;
   const sort = sortParam === "updated" || sortParam === "urgency" ? sortParam : "newest";
   const sdg = sdgParam ? parseInt(sdgParam) : undefined;
+  const excludeDrafts = searchParams.get("excludeDrafts") === "true";
 
   if (mine && !ctx.session) {
     return apiError("UNAUTHORIZED", "Authentication required to view your challenges", 401, ctx.requestId);
@@ -65,6 +66,7 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
     sort,
     submitterId,
     includePrivate,
+    excludeDrafts,
     limit,
     cursor,
   });
