@@ -9,9 +9,14 @@ import { GET as listProblemsGET, POST as createProblemPOST } from "@/app/api/v1/
 import { GET as listUsersGET } from "@/app/api/v1/users/route";
 import { getDevEmails } from "@/lib/auth/dev-mailbox";
 
+// Integration tests that create database records MUST run against an isolated test database (TEST_DATABASE_URL)
+// to protect the development database from fixture pollution.
+const hasTestDb = Boolean(process.env.TEST_DATABASE_URL);
+const testSuite = hasTestDb ? describe : describe.skip;
+
 const prisma = new PrismaClient({
   datasources: {
-    db: { url: process.env.TEST_DATABASE_URL || process.env.DATABASE_URL },
+    db: { url: process.env.TEST_DATABASE_URL || "postgresql://nexus:nexus@localhost:5432/nexus_match_test" },
   },
 });
 
@@ -32,13 +37,35 @@ function makeJsonRequest(url: string, method: string, body?: unknown, cookies?: 
   });
 }
 
-describe("API Integration Tests", () => {
+testSuite("API Integration Tests (isolated test database)", () => {
   const testEmail = `integration.${Date.now()}@example.com`;
   const testPassword = "StrongTestPassword@2026!";
 
+  async function cleanUpTestUser(email: string) {
+    try {
+      const user = await prisma.user.findUnique({ where: { email } });
+      if (!user) return;
+      const problems = await prisma.problem.findMany({ where: { submitterId: user.id }, select: { id: true } });
+      const problemIds = problems.map((p) => p.id);
+      await prisma.auditLog.deleteMany({ where: { actorId: user.id } });
+      await prisma.refreshToken.deleteMany({ where: { userId: user.id } });
+      await prisma.emailVerificationToken.deleteMany({ where: { userId: user.id } });
+      if (problemIds.length > 0) {
+        await prisma.problemSdg.deleteMany({ where: { problemId: { in: problemIds } } });
+        await prisma.problem.deleteMany({ where: { id: { in: problemIds } } });
+      }
+      await prisma.user.deleteMany({ where: { id: user.id } });
+    } catch {
+      // Ignored in cleanup
+    }
+  }
+
+  beforeAll(async () => {
+    await cleanUpTestUser(testEmail);
+  });
+
   afterAll(async () => {
-    await prisma.problem.deleteMany({ where: { submitter: { email: testEmail } } });
-    await prisma.user.deleteMany({ where: { email: testEmail } });
+    await cleanUpTestUser(testEmail);
     await prisma.$disconnect();
   });
 

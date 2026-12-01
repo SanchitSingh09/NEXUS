@@ -48,7 +48,11 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
   const sort = sortParam === "updated" || sortParam === "urgency" ? sortParam : "newest";
   const sdg = sdgParam ? parseInt(sdgParam) : undefined;
 
-  const submitterId = mine && ctx.session ? ctx.session.sub : undefined;
+  if (mine && !ctx.session) {
+    return apiError("UNAUTHORIZED", "Authentication required to view your challenges", 401, ctx.requestId);
+  }
+
+  const submitterId = mine ? ctx.session?.sub : undefined;
   const includePrivate = ctx.session?.role === "admin" || Boolean(submitterId);
 
   const result = await problemsRepository.list({
