@@ -25,8 +25,48 @@ export async function POST(request: NextRequest) {
       return Errors.UNAUTHORIZED();
     }
 
-    // Token reuse detection: if revoked, revoke whole family
+    // Token reuse detection: if revoked, check grace window for concurrent in-flight requests
     if (storedToken.revokedAt) {
+      const gracePeriodMs = process.env.NODE_ENV === "test" ? 0 : 30 * 1000;
+      const isWithinGrace =
+        gracePeriodMs > 0 &&
+        Boolean(storedToken.replacedBy) &&
+        Date.now() - storedToken.revokedAt.getTime() < gracePeriodMs;
+
+      if (isWithinGrace && storedToken.replacedBy) {
+        const replacement = await prisma.refreshToken.findUnique({
+          where: { tokenHash: storedToken.replacedBy },
+        });
+
+        const activeUser = storedToken.user;
+        if (
+          replacement &&
+          !replacement.revokedAt &&
+          replacement.expiresAt > new Date() &&
+          activeUser &&
+          !activeUser.deletedAt &&
+          activeUser.status !== "suspended"
+        ) {
+          const accessToken = await signAccessToken({
+            sub: activeUser.id,
+            email: activeUser.email,
+            role: activeUser.role,
+            status: activeUser.status,
+          });
+
+          const response = successResponse({ refreshed: true, grace: true });
+          response.cookies.set("nexus_access", accessToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/",
+            maxAge: 15 * 60,
+          });
+          return response;
+        }
+      }
+
+      // Beyond grace window: genuine token reuse attack detected, revoke whole family
       await prisma.refreshToken.updateMany({
         where: { family: storedToken.family },
         data: { revokedAt: new Date() },

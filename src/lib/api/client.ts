@@ -36,6 +36,23 @@ function getCookie(name: string): string | null {
   return match ? decodeURIComponent(match[2]) : null;
 }
 
+let inFlightRefreshPromise: Promise<boolean> | null = null;
+
+async function requestTokenRefresh(): Promise<boolean> {
+  if (!inFlightRefreshPromise) {
+    inFlightRefreshPromise = fetch("/api/v1/auth/refresh", {
+      method: "POST",
+      credentials: "include",
+    })
+      .then((res) => res.ok)
+      .catch(() => false)
+      .finally(() => {
+        inFlightRefreshPromise = null;
+      });
+  }
+  return inFlightRefreshPromise;
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -61,11 +78,8 @@ async function request<T>(
   });
 
   if (res.status === 401 && retryOn401 && !url.includes("/auth/refresh") && !url.includes("/auth/login")) {
-    const refreshRes = await fetch("/api/v1/auth/refresh", {
-      method: "POST",
-      credentials: "include",
-    });
-    if (refreshRes.ok) {
+    const refreshed = await requestTokenRefresh();
+    if (refreshed) {
       return request<T>(path, options, false);
     }
   }

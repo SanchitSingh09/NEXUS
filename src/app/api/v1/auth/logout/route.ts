@@ -14,13 +14,22 @@ export async function POST(request: NextRequest) {
     // Logout all devices
     const logoutAll = new URL(request.url).searchParams.get("all") === "true";
 
-    if (session && rawRefreshToken) {
+    let targetUserId = session?.sub;
+
+    if (rawRefreshToken) {
       const tokenHash = hashToken(rawRefreshToken);
-      
-      if (logoutAll) {
+      if (!targetUserId) {
+        const storedToken = await prisma.refreshToken.findUnique({
+          where: { tokenHash },
+          select: { userId: true },
+        });
+        targetUserId = storedToken?.userId;
+      }
+
+      if (logoutAll && targetUserId) {
         // Revoke all refresh tokens for this user
         await prisma.refreshToken.updateMany({
-          where: { userId: session.sub, revokedAt: null },
+          where: { userId: targetUserId, revokedAt: null },
           data: { revokedAt: new Date() },
         });
       } else {
@@ -31,16 +40,18 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      await prisma.auditLog.create({
-        data: {
-          actorId: session.sub,
-          action: logoutAll ? "auth.logout.all_devices" : "auth.logout",
-          entityType: "User",
-          entityId: session.sub,
-          ip: request.headers.get("x-forwarded-for") ?? undefined,
-          userAgent: request.headers.get("user-agent") ?? undefined,
-        },
-      });
+      if (targetUserId) {
+        await prisma.auditLog.create({
+          data: {
+            actorId: targetUserId,
+            action: logoutAll ? "auth.logout.all_devices" : "auth.logout",
+            entityType: "User",
+            entityId: targetUserId,
+            ip: request.headers.get("x-forwarded-for") ?? undefined,
+            userAgent: request.headers.get("user-agent") ?? undefined,
+          },
+        });
+      }
     }
 
     const response = successResponse({ loggedOut: true });

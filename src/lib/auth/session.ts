@@ -39,6 +39,9 @@ export function setAuthCookies(
 }
 
 export function clearAuthCookies(response: NextResponse) {
+  response.cookies.set(ACCESS_COOKIE, "", { ...COOKIE_OPTIONS, maxAge: 0 });
+  response.cookies.set(REFRESH_COOKIE, "", { ...COOKIE_OPTIONS, maxAge: 0 });
+  response.cookies.set(CSRF_COOKIE, "", { ...COOKIE_OPTIONS, httpOnly: false, maxAge: 0 });
   response.cookies.delete(ACCESS_COOKIE);
   response.cookies.delete(REFRESH_COOKIE);
   response.cookies.delete(CSRF_COOKIE);

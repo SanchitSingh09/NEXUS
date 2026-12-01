@@ -3,7 +3,7 @@
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/components/i18n/I18nProvider";
@@ -12,11 +12,14 @@ import { GlassCard } from "@/components/ui/GlassPrimitives";
 
 function LoginForm() {
   const { t } = useI18n();
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const rawCallback = searchParams.get("callbackUrl");
+  // Sanitize callbackUrl to prevent open redirects (must start with single /)
+  const callbackUrl = (rawCallback && rawCallback.startsWith("/") && !rawCallback.startsWith("//"))
+    ? rawCallback
+    : "/dashboard";
   const oauthError = searchParams.get("error");
-  const { refreshUser, showToast } = useAuth();
+  const { user, loading: authLoading, refreshUser, showToast } = useAuth();
   const providers = useApiQuery<{ google: boolean }>("/auth/providers");
 
   const [email, setEmail] = useState("");
@@ -28,6 +31,13 @@ function LoginForm() {
     oauthError ? "Google sign-in could not be completed. Please try again." : null
   );
 
+  // If already authenticated, redirect to destination
+  React.useEffect(() => {
+    if (!authLoading && user) {
+      window.location.href = callbackUrl;
+    }
+  }, [authLoading, user, callbackUrl]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -36,17 +46,38 @@ function LoginForm() {
       await apiClient.post("/auth/login", { email, password, rememberMe });
       await refreshUser();
       showToast("Welcome back to NEXUS Match!", "success");
-      router.push(callbackUrl);
+      // Use window.location.href to bypass Next.js client-side router cache
+      // and ensure clean server-side session cookie evaluation
+      window.location.href = callbackUrl;
     } catch (err) {
       if (err instanceof ApiClientError) {
         setError(err.message);
       } else {
         setError("Unable to sign in. Please try again.");
       }
-    } finally {
       setSubmitting(false);
     }
   };
+
+  if (user) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-14 text-center">
+        <GlassCard className="space-y-4">
+          <div className="inline-block w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <h2 className="text-lg font-semibold text-white">Already signed in</h2>
+          <p className="text-sm text-slate-300">
+            Welcome back, {user.fullName}. Redirecting...
+          </p>
+          <a
+            href={callbackUrl}
+            className="inline-block mt-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors"
+          >
+            Click here if you are not redirected
+          </a>
+        </GlassCard>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-md mx-auto px-4 py-14">

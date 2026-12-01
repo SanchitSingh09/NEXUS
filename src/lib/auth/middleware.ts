@@ -34,10 +34,14 @@ export async function authMiddleware(request: NextRequest): Promise<NextResponse
     if (refreshCookie) {
       try {
         const refreshUrl = new URL("/api/v1/auth/refresh", request.url);
+        const incomingCookie = request.headers.get("cookie") || "";
+        const cookieHeader = incomingCookie.includes("nexus_refresh=")
+          ? incomingCookie
+          : `${incomingCookie ? `${incomingCookie}; ` : ""}nexus_refresh=${encodeURIComponent(refreshCookie)}`;
         const refreshRes = await fetch(refreshUrl, {
           method: "POST",
           headers: {
-            cookie: request.headers.get("cookie") || "",
+            cookie: cookieHeader,
           },
         });
 

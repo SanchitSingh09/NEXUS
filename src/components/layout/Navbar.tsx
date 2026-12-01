@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Menu, X, Bell, Shield, LogOut, User, PlusCircle } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
@@ -12,7 +12,6 @@ export function Navbar() {
   const { user, loading, logout } = useAuth();
   const { t, locale } = useI18n();
   const pathname = usePathname();
-  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -45,7 +44,8 @@ export function Navbar() {
   const handleLogout = async () => {
     await logout(false);
     setMobileOpen(false);
-    router.push("/");
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = "/";
   };
 
   return (

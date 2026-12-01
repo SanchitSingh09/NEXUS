@@ -1,12 +1,16 @@
-import { getSession } from "@/lib/auth/session";
+import { NextRequest } from "next/server";
+import { getSession, getSessionFromRequest } from "@/lib/auth/session";
 import prisma from "@/lib/db";
 import { successResponse, Errors } from "@/lib/api/response";
 
 export const runtime = "nodejs";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const session = await getSession();
+    let session = await getSessionFromRequest(request);
+    if (!session) {
+      session = await getSession().catch(() => null);
+    }
     if (!session) return Errors.UNAUTHORIZED();
 
     const user = await prisma.user.findUnique({
