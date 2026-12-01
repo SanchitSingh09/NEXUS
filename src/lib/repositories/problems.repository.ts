@@ -89,12 +89,6 @@ export const problemsRepository = {
         matches: {
           orderBy: { score: "desc" },
         },
-        shortlists: {
-          include: { items: true },
-        },
-        teams: {
-          include: { members: true },
-        },
       },
     });
   },
