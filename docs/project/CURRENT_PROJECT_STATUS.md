@@ -38,6 +38,11 @@
   - Verified role-based access control across all 11 admin endpoints (`requireRole(["admin"])`).
   - Verified double-submit cookie CSRF validation (`requireCsrf: true`) on state mutations.
   - Verified PII sanitization in audit logs and leak-free public/health status endpoints.
+- **Critical Regression Recovery: My Challenges Scoping, Dashboard Auth Synchronization & Test Isolation (2026-12-01):**
+  - **Issue A Resolution (My Challenges Scoping):** Fixed `src/app/api/v1/problems/route.ts` where unauthenticated requests with `mine=true` erroneously set `submitterId: undefined`, returning up to 50 public problems. Added explicit 401 guard requiring an authenticated session for personal challenges.
+  - **Issue B Resolution (Dashboard Auth Synchronization):** Enhanced Next.js `authMiddleware` in `src/lib/auth/middleware.ts` with silent token rotation via `/api/v1/auth/refresh` when `nexus_access` has expired but `nexus_refresh` is valid, eliminating auth desync between Navbar and protected routes (`/dashboard`, `/my-problems`, etc.). Added missing protected routes to `PROTECTED_ROUTES`.
+  - **Test Database Isolation & Pollution Prevention:** Updated `tests/integration/api.test.ts` to strictly require `TEST_DATABASE_URL` (skipping in environments where isolated test DB is not configured) and implemented robust pre/post cascading cleanup to ensure integration tests never pollute development or production databases.
+  - **Database State Verified:** Safely purged 58 leaked test users and 58 test challenges (`Integration Test Clean Water Sensor`). Genuine user challenges (e.g. Sanchit's 3 challenges including target challenge `242c0529-83bc-4d05-9b2e-6b7d561dde0c` with 8 matches) and all 1,022 researcher profiles remain 100% intact.
 
 ## 2. Database & External Data Status (Post-Ingestion)
 - **PostgreSQL Totals:** `1,022` researchers (`982` OpenAlex + `40` demo seed), `1,120` publications (`1,000` OpenAlex + `120` demo seed, with `24/25` sampled DOIs verified via Crossref), `684` institutions (`669` OpenAlex/ROR + `15` demo seed), `30` expert profiles, `60` projects, `2,651` `external_records`.
